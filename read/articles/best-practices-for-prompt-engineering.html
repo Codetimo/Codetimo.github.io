@@ -1,0 +1,579 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>2026 年提示词工程最佳实践 · Claude 最佳实践</title>
+<meta name="description" content="Get better AI results with prompt engineering techniques from the team behind Claude."/>
+<meta name="theme-color" content="#0a0b0d"/>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23e0795c'/></svg>"/>
+<script>(function(){try{var c=localStorage.getItem('bp-theme')||'auto';var m=window.matchMedia('(prefers-color-scheme: dark)').matches;var t=c==='auto'?(m?'dark':'light'):c;document.documentElement.dataset.theme=t;document.documentElement.dataset.choice=c;}catch(e){}})();</script>
+<style>
+:root{
+  --bg:#0a0b0d; --bg2:#0c0e12; --panel:#101318; --panel2:#151a21;
+  --ink:#eceef1; --dim:#9aa1ab; --faint:#5d646e;
+  --line:rgba(255,255,255,.09); --line-strong:rgba(255,255,255,.16);
+  --accent:#e0795c; --accent-soft:rgba(224,121,92,.14);
+  --link:#8fb0ff; --code-bg:#151c27; --mark:rgba(224,121,92,.28);
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+html[data-theme="light"]{
+  --bg:#f6f5f2; --bg2:#efece7; --panel:#fffefa; --panel2:#f2efe9;
+  --ink:#15171b; --dim:#5a6068; --faint:#8b9099;
+  --line:rgba(20,22,26,.12); --line-strong:rgba(20,22,26,.24);
+  --accent:#c05a3a; --accent-soft:rgba(192,90,58,.12);
+  --link:#2f5bd0; --code-bg:#ece9e2; --mark:rgba(192,90,58,.2);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration:none}
+a:hover{text-decoration:underline}
+.layout{display:flex;min-height:100vh}
+
+/* sidebar */
+.side{width:272px;flex:0 0 272px;border-right:1px solid var(--line);background:var(--bg2);position:sticky;top:0;height:100vh;overflow:auto;padding-bottom:36px}
+.brand{display:block;padding:18px 20px 14px;border-bottom:1px solid var(--line)}
+.brand b{display:block;font-family:var(--mono);font-size:13px;color:var(--ink);letter-spacing:.02em}
+.brand span{font-size:11.5px;color:var(--faint);font-family:var(--mono)}
+.quick{display:flex;gap:6px;padding:11px 16px;border-bottom:1px solid var(--line)}
+.quick a{font-size:11.5px;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-family:var(--mono)}
+.quick a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+.nav{padding:10px 10px}
+.group{margin-bottom:12px}
+.glabel{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--faint);text-transform:uppercase;padding:6px 8px}
+details{margin:1px 0}
+summary{cursor:pointer;padding:5px 8px;border-radius:6px;font-size:13px;color:var(--dim);display:flex;justify-content:space-between;gap:8px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:hover{background:var(--panel);color:var(--ink)}
+summary span{color:var(--faint);font-size:11px;font-family:var(--mono)}
+details ul{list-style:none;margin:2px 0 6px;padding:0 0 0 6px;border-left:1px solid var(--line)}
+details li a{display:block;padding:3px 8px;font-size:12.5px;color:var(--dim);border-radius:5px;line-height:1.5}
+details li a:hover{background:var(--panel);color:var(--ink);text-decoration:none}
+details li.on a{color:var(--ink);background:var(--panel2);box-shadow:inset 2px 0 0 var(--accent)}
+
+/* main */
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 26px;
+  background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar input{flex:1;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--ink);
+  padding:7px 11px;font-size:13px;outline:none;font-family:var(--sans)}
+.topbar input::placeholder{color:var(--faint)}
+.topbar input:focus{border-color:var(--accent)}
+.topbar .meta{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--faint);white-space:nowrap}
+#hits{position:absolute;top:52px;left:26px;width:min(520px,70vw);max-height:62vh;overflow:auto;background:var(--panel);
+  border:1px solid var(--line-strong);border-radius:12px;display:none;z-index:30;box-shadow:0 18px 48px rgba(0,0,0,.35)}
+#hits a{display:block;padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink);font-size:13px}
+#hits a:last-child{border-bottom:none}
+#hits a:hover{background:var(--panel2);text-decoration:none}
+#hits .k{color:var(--faint);font-size:11px;display:block;font-family:var(--mono);margin-top:2px}
+
+article{max-width:840px;padding:40px 28px 96px;margin:0 auto;width:100%}
+article h1{font-size:clamp(26px,3.4vw,34px);line-height:1.3;margin:0 0 12px;letter-spacing:-.015em}
+article h2{font-size:20px;margin:40px 0 12px;padding-top:12px;border-top:1px solid var(--line)}
+article h3{font-size:16.5px;margin:26px 0 8px}
+article p{margin:12px 0}
+article ul,article ol{padding-left:22px}
+article li{margin:5px 0}
+article blockquote{margin:16px 0;padding:10px 16px;border-left:2px solid var(--accent);background:var(--panel);color:var(--dim);border-radius:0 8px 8px 0}
+article code{background:var(--code-bg);padding:1px 5px;border-radius:4px;font-size:13.5px;font-family:var(--mono)}
+article pre{margin:16px 0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto}
+article pre code{background:none;padding:0;font-size:13px;line-height:1.65}
+article table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;display:block;overflow:auto}
+article th,article td{border:1px solid var(--line);padding:7px 11px;text-align:left;vertical-align:top}
+article th{background:var(--panel);font-weight:600;font-family:var(--mono);font-size:12.5px;letter-spacing:.02em}
+article img{max-width:100%;border-radius:8px;margin:14px 0;border:1px solid var(--line)}
+article hr{border:none;border-top:1px solid var(--line);margin:30px 0}
+
+.meta-line{color:var(--faint);font-size:12.5px;margin-bottom:24px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-family:var(--mono)}
+.tag{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:1px 9px;background:var(--panel);font-family:var(--mono)}
+.mermaid{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin:18px 0;text-align:center;overflow:auto}
+.note{font-size:13px;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:16px 0}
+footer{padding:16px 28px 40px;border-top:1px solid var(--line);color:var(--faint);font-size:12px;text-align:center;font-family:var(--mono)}
+footer a{color:var(--faint)}
+
+/* 索引表 */
+.idx-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin:34px 0 10px;
+  border-bottom:1px solid var(--line);padding-bottom:8px}
+.idx-head h2{font-family:var(--mono);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:0;border:none;padding:0}
+.idx-head .n{font-family:var(--mono);font-size:11.5px;color:var(--faint)}
+.idx-row{display:grid;grid-template-columns:1fr auto;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.idx-row:hover{background:color-mix(in srgb,var(--panel) 60%,transparent)}
+.idx-row .t{font-size:15px;color:var(--ink);line-height:1.5}
+.idx-row .t small{display:block;color:var(--faint);font-size:12px;font-family:var(--mono);margin-top:2px}
+.idx-row .m{font-family:var(--mono);font-size:11px;color:var(--faint);white-space:nowrap;text-align:right}
+.row-links{display:inline-flex;gap:8px;margin-left:8px}
+.row-links a{font-size:10.5px;color:var(--faint);border-bottom:1px dotted var(--line-strong)}
+.row-links a:hover{color:var(--accent);text-decoration:none}
+.idx-row .m b{color:var(--accent);font-weight:500}
+.cat-block{margin:34px 0 44px;scroll-margin-top:70px}
+.cat-block h3{font-size:15px;margin:0 0 4px;display:flex;justify-content:space-between;align-items:baseline}
+.cat-block h3 span{font-family:var(--mono);font-size:11px;color:var(--faint)}
+.hero-mini{padding:44px 0 18px}
+.hero-mini h1{font-size:clamp(30px,4.4vw,44px);line-height:1.15;letter-spacing:-.02em;margin:0 0 12px}
+.hero-mini h1 em{font-style:normal;color:var(--accent)}
+.hero-mini p{color:var(--dim);font-size:16px;margin:0;max-width:640px}
+
+
+/* 阅读进度与字号 */
+#readbar{position:fixed;top:0;left:0;right:0;height:2px;z-index:40;background:transparent;pointer-events:none}
+#readbar i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s linear}
+.fontctl{display:inline-flex;align-items:center;gap:1px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:1px}
+.fontctl button{background:none;border:0;color:var(--dim);font-family:var(--mono);font-size:11px;padding:3px 7px;border-radius:6px;cursor:pointer}
+.fontctl button:hover{color:var(--ink);background:var(--panel2)}
+.fontctl button.on{color:var(--accent)}
+
+/* 文章页排版 */
+article.doc{max-width:760px}
+.doc-sub{color:var(--faint);font-size:13px;margin:-6px 0 26px;font-family:var(--mono)}
+.doc h1{font-size:clamp(25px,3vw,32px);line-height:1.28}
+.doc h2{font-size:20px;margin:38px 0 12px}
+.doc h3{font-size:16.5px}
+.doc p{font-size:var(--doc-font,16px);line-height:1.85;color:var(--dim)}
+.doc li{font-size:calc(var(--doc-font,16px) - 0.5px);line-height:1.8}
+.doc blockquote{font-size:calc(var(--doc-font,16px) - 0.5px)}
+.doc h2{font-size:calc(var(--doc-font,16px) + 4px)}
+.doc blockquote{font-size:15.5px}
+.doc table{table-layout:auto}
+.doc td:first-child,.doc th:first-child{min-width:4.5em}
+.doc pre{font-size:13px;line-height:1.65}
+.doc-foot{color:var(--faint);font-size:12px;margin-top:36px}
+.rel-block{margin:44px 0 8px;border-top:1px solid var(--line);padding-top:18px}
+.rel-block h3{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin:0 0 10px}
+.rel-chips{display:flex;gap:7px;flex-wrap:wrap}
+.rel-chips a{font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:3px 11px;color:var(--dim);background:var(--panel)}
+.rel-chips a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:34px 0 10px}
+.pager-cell{display:flex;flex-direction:column;gap:3px;border:1px solid var(--line);border-radius:12px;padding:11px 14px;background:var(--panel);color:var(--dim)}
+.pager-cell:hover{border-color:var(--line2);text-decoration:none;color:var(--ink)}
+.pager-cell span{font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+.pager-cell b{font-weight:500;font-size:13.5px;line-height:1.5}
+.pager-cell.empty{border:none;background:none}
+.doc-layout{max-width:1120px;margin:0 auto;padding:36px 28px 80px;display:grid;grid-template-columns:minmax(0,1fr);gap:36px;align-items:start}
+.doc-layout article.doc{max-width:760px;padding:0;margin:0}
+.toc-rail{display:none}
+@media(min-width:1240px){
+  .doc-layout{grid-template-columns:minmax(0,760px) 220px}
+  .toc-rail{display:block;position:sticky;top:24px;padding-top:4px}
+  .toc-list{border-left:1px solid var(--line);padding-left:14px;max-height:calc(100vh - 90px);overflow:auto}
+  .toc-list .toc-h{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin-bottom:8px}
+  .toc-list a{display:block;font-size:12.5px;color:var(--dim);padding:3px 0;line-height:1.5}
+  .toc-list a.lv3{padding-left:10px;font-size:12px;color:var(--faint)}
+  .toc-list a:hover{color:var(--accent);text-decoration:none}
+}
+
+@media(max-width:900px){
+  .side{display:none}
+  .topbar .meta{display:none}
+  article{padding:26px 18px 80px}
+  .idx-row{grid-template-columns:1fr}
+  .idx-row .m{text-align:left}
+}
+</style></head><body>
+<div class="layout">
+<aside class="side">
+  <a class="brand" href="/"><b>Claude 最佳实践</b><span>中文知识库</span></a>
+  <div class="quick">
+    <a href="/graph.html">知识图谱 ↗</a>
+    <a href="/mindmap.html">思维导图 ↗</a>
+  </div>
+  <nav class="nav">
+    <div class="group"><div class="glabel">概念维基</div><details><summary><a href="/wiki/INDEX.html#c-0" style="color:inherit;text-decoration:none;flex:1">智能体架构</a><span>13</span></summary><ul><li><a href="/wiki/子代理.html">子代理</a></li><li><a href="/wiki/智能体.html">智能体</a></li><li><a href="/wiki/智能体工作流.html">智能体工作流</a></li><li><a href="/wiki/动态工作流.html">动态工作流</a></li><li><a href="/wiki/智能体循环.html">智能体循环</a></li><li><a href="/wiki/智能体框架.html">智能体框架</a></li><li><a href="/wiki/记忆.html">记忆</a></li><li><a href="/wiki/长时运行智能体.html">长时运行智能体</a></li><li><a href="/wiki/多智能体系统.html">多智能体系统</a></li><li><a href="/wiki/会话.html">会话</a></li><li><a href="/wiki/智能体蓝图.html">智能体蓝图</a></li><li><a href="/wiki/任务委派.html">任务委派</a></li><li><a href="/wiki/自我改进循环.html">自我改进循环</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-1" style="color:inherit;text-decoration:none;flex:1">Claude Code 与编程</a><span>11</span></summary><ul><li><a href="/wiki/Claude-Code.html">Claude Code</a></li><li><a href="/wiki/智能体编程.html">智能体编程</a></li><li><a href="/wiki/Claude-Agent-SDK.html">Claude Agent SDK</a></li><li><a href="/wiki/代码审查.html">代码审查</a></li><li><a href="/wiki/代码现代化.html">代码现代化</a></li><li><a href="/wiki/技术债务.html">技术债务</a></li><li><a href="/wiki/计划模式.html">计划模式</a></li><li><a href="/wiki/合并队列.html">合并队列</a></li><li><a href="/wiki/测试驱动开发.html">测试驱动开发</a></li><li><a href="/wiki/调试.html">调试</a></li><li><a href="/wiki/根因分析.html">根因分析</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-2" style="color:inherit;text-decoration:none;flex:1">上下文工程</a><span>8</span></summary><ul><li><a href="/wiki/上下文工程.html">上下文工程</a></li><li><a href="/wiki/上下文窗口.html">上下文窗口</a></li><li><a href="/wiki/提示工程.html">提示工程</a></li><li><a href="/wiki/渐进式披露.html">渐进式披露</a></li><li><a href="/wiki/CLAUDE-md.html">CLAUDE.md</a></li><li><a href="/wiki/上下文压缩.html">上下文压缩</a></li><li><a href="/wiki/工具搜索.html">工具搜索</a></li><li><a href="/wiki/上下文.html">上下文</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-3" style="color:inherit;text-decoration:none;flex:1">工具与扩展</a><span>10</span></summary><ul><li><a href="/wiki/技能.html">技能</a></li><li><a href="/wiki/模型上下文协议.html">模型上下文协议</a></li><li><a href="/wiki/插件.html">插件</a></li><li><a href="/wiki/连接器.html">连接器</a></li><li><a href="/wiki/MCP-服务器.html">MCP 服务器</a></li><li><a href="/wiki/钩子.html">钩子</a></li><li><a href="/wiki/插件市场.html">插件市场</a></li><li><a href="/wiki/技能创建器.html">技能创建器</a></li><li><a href="/wiki/定时任务.html">定时任务</a></li><li><a href="/wiki/程序化工具调用.html">程序化工具调用</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-4" style="color:inherit;text-decoration:none;flex:1">模型与能力</a><span>6</span></summary><ul><li><a href="/wiki/努力等级.html">努力等级</a></li><li><a href="/wiki/Claude-Fable-5.html">Claude Fable 5</a></li><li><a href="/wiki/自适应思考.html">自适应思考</a></li><li><a href="/wiki/扩展思考.html">扩展思考</a></li><li><a href="/wiki/Claude-Opus-5-5.html">Claude Opus 5.5</a></li><li><a href="/wiki/前沿模型.html">前沿模型</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-5" style="color:inherit;text-decoration:none;flex:1">评估与验证</a><span>4</span></summary><ul><li><a href="/wiki/验证.html">验证</a></li><li><a href="/wiki/评估.html">评估</a></li><li><a href="/wiki/评估框架.html">评估框架</a></li><li><a href="/wiki/评分器.html">评分器</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-6" style="color:inherit;text-decoration:none;flex:1">成本与性能</a><span>11</span></summary><ul><li><a href="/wiki/提示缓存.html">提示缓存</a></li><li><a href="/wiki/单任务成本.html">单任务成本</a></li><li><a href="/wiki/模型路由.html">模型路由</a></li><li><a href="/wiki/令牌成本.html">令牌成本</a></li><li><a href="/wiki/投资回报率.html">投资回报率</a></li><li><a href="/wiki/顾问策略.html">顾问策略</a></li><li><a href="/wiki/令牌效率.html">令牌效率</a></li><li><a href="/wiki/爬山优化.html">爬山优化</a></li><li><a href="/wiki/快速模式.html">快速模式</a></li><li><a href="/wiki/延迟.html">延迟</a></li><li><a href="/wiki/缓存命中率.html">缓存命中率</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-7" style="color:inherit;text-decoration:none;flex:1">安全与治理</a><span>15</span></summary><ul><li><a href="/wiki/人在回路.html">人在回路</a></li><li><a href="/wiki/提示注入.html">提示注入</a></li><li><a href="/wiki/护栏.html">护栏</a></li><li><a href="/wiki/沙箱.html">沙箱</a></li><li><a href="/wiki/自动模式.html">自动模式</a></li><li><a href="/wiki/幻觉.html">幻觉</a></li><li><a href="/wiki/可观测性.html">可观测性</a></li><li><a href="/wiki/AI治理.html">AI治理</a></li><li><a href="/wiki/分类器.html">分类器</a></li><li><a href="/wiki/审计追踪.html">审计追踪</a></li><li><a href="/wiki/监管合规.html">监管合规</a></li><li><a href="/wiki/事件响应.html">事件响应</a></li><li><a href="/wiki/事故分诊.html">事故分诊</a></li><li><a href="/wiki/误报.html">误报</a></li><li><a href="/wiki/INDEX.html#c-7" style="color:var(--faint)">查看全部 15 个 →</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-8" style="color:inherit;text-decoration:none;flex:1">企业落地与组织</a><span>12</span></summary><ul><li><a href="/wiki/工作流自动化.html">工作流自动化</a></li><li><a href="/wiki/功能开关.html">功能开关</a></li><li><a href="/wiki/内部试用.html">内部试用</a></li><li><a href="/wiki/企业AI转型.html">企业AI转型</a></li><li><a href="/wiki/最佳实践.html">最佳实践</a></li><li><a href="/wiki/成熟度模型.html">成熟度模型</a></li><li><a href="/wiki/人机团队.html">人机团队</a></li><li><a href="/wiki/生产部署.html">生产部署</a></li><li><a href="/wiki/定时部署.html">定时部署</a></li><li><a href="/wiki/研究预览.html">研究预览</a></li><li><a href="/wiki/现场演示.html">现场演示</a></li><li><a href="/wiki/业务拓展代表.html">业务拓展代表</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-9" style="color:inherit;text-decoration:none;flex:1">产品线与功能</a><span>4</span></summary><ul><li><a href="/wiki/Claude-平台.html">Claude 平台</a></li><li><a href="/wiki/Claude-Cowork.html">Claude Cowork</a></li><li><a href="/wiki/Claude-Tag.html">Claude Tag</a></li><li><a href="/wiki/Claude-托管智能体.html">Claude 托管智能体</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-10" style="color:inherit;text-decoration:none;flex:1">行业与场景</a><span>6</span></summary><ul><li><a href="/wiki/商务智能体.html">商务智能体</a></li><li><a href="/wiki/对话式-AI.html">对话式 AI</a></li><li><a href="/wiki/自助式数据分析.html">自助式数据分析</a></li><li><a href="/wiki/金融服务.html">金融服务</a></li><li><a href="/wiki/遗留系统迁移.html">遗留系统迁移</a></li><li><a href="/wiki/商家智能体.html">商家智能体</a></li></ul></details></div>
+    <div class="group"><div class="glabel">中文译文</div><details open><summary><a href="/read/index.html#articles" style="color:inherit;text-decoration:none;flex:1">文章</a><span>144</span></summary><ul><li><a href="/read/articles/building-always-on-agents.html">构建常驻智能体</a></li><li><a href="/read/articles/claude-tag-guide-for-startups.html">面向初创企业的 Claude Tag 指南</a></li><li><a href="/read/articles/how-curative-is-building-a-national-provider-network-with-agents-on-claude.html">Curative 如何借助 Claude 上的智能体构建全国医疗服务提供方网络</a></li><li><a href="/read/articles/safely-scaling-multi-agent-teams-with-fable-5-2.html">使用 Claude Fable 5.2 安全扩展多智能体团队</a></li><li><a href="/read/articles/which-claude-model-should-you-build-with.html">该用哪个 Claude 模型来构建？</a></li><li><a href="/read/articles/how-to-manage-costs-and-demonstrate-roi-for-claude-code-on-google-cloud.html">在 Google Cloud 上管理 Claude Code 的成本并展示投资回报</a></li><li><a href="/read/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop.html">构建智能体：何时将子智能体折叠进主智能体循环</a></li><li><a href="/read/articles/redesigning-source-control.html">在 Anthropic 重新设计源代码管理</a></li><li><a href="/read/articles/how-an-anthropic-japan-business-development-representative-runs-his-day.html">Anthropic 日本的一位 BDR 如何用 Claude Managed Agents 度过一天</a></li><li><a href="/read/articles/solving-code-review-at-anthropic.html">Claude Code 团队如何进行代码审查</a></li><li><a href="/read/articles/building-effective-agent-automations.html">构建高效的智能体自动化</a></li><li><a href="/read/articles/automating-eval-design-and-hillclimbing.html">用 Claude 自动化评估设计与爬山优化</a></li><li><a href="/read/index.html#articles" style="color:var(--faint)">查看全部 144 篇 →</a></li></ul></details><details><summary><a href="/read/index.html#guides" style="color:inherit;text-decoration:none;flex:1">指南</a><span>14</span></summary><ul><li><a href="/read/guides/the-ai-investment-firm.html">AI 投资公司</a></li><li><a href="/read/guides/claude-science-product-guide.html">Claude Science 产品指南</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide-for-life-sciences.html">生命科学企业 AI 转型指南</a></li><li><a href="/read/guides/claude-cowork-product-guide.html">Claude Cowork 产品指南</a></li><li><a href="/read/guides/zero-trust-for-ai-agents.html">AI 智能体的零信任</a></li><li><a href="/read/guides/the-founders-playbook-building-an-ai-native-startup.html">创始人实战手册：打造 AI 原生初创公司</a></li><li><a href="/read/guides/deploying-claude-across-your-organization.html">在整个组织内部署 Claude：Anthropic 如何使用 Cowork</a></li><li><a href="/read/guides/the-code-modernization-playbook.html">代码现代化实战手册</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide-for-retail.html">零售企业 AI 转型指南</a></li><li><a href="/read/guides/the-complete-guide-to-building-skills-for-claude.html">构建 Claude Skills 完整指南</a></li><li><a href="/read/guides/building-effective-ai-agents.html">构建高效的 AI 智能体：架构模式与实现框架</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide.html">企业 AI 转型指南</a></li><li><a href="/read/index.html#guides" style="color:var(--faint)">查看全部 14 篇 →</a></li></ul></details><details><summary><a href="/read/index.html#webinars" style="color:inherit;text-decoration:none;flex:1">网络研讨会</a><span>16</span></summary><ul><li><a href="/read/webinars/build-agents-with-claude-platform-on-google-cloud.html">在 Google Cloud 上使用 Claude 模型构建智能体</a></li><li><a href="/read/webinars/claude-for-nonprofits-a-staff-guide-to-making-claude-useful-on-day-one.html">Claude for Nonprofits：让 Claude 在第一天就发挥作用的员工指南</a></li><li><a href="/read/webinars/unified-claude-what-it-means-for-admins.html">统一版 Claude：对管理员意味着什么</a></li><li><a href="/read/webinars/building-claude-commerce-agents.html">构建 Claude 商业智能体</a></li><li><a href="/read/webinars/claude-code-maximizing-value.html">最大化 Claude Code 的价值</a></li><li><a href="/read/webinars/claude-on-vertex-ai.html">在 Vertex AI 上使用 Claude 构建高级智能体能力</a></li><li><a href="/read/webinars/claude-code-service-delivery.html">面向服务交付的 Claude Code：向 Claude Code 负责人 Boris Cherny 学习</a></li><li><a href="/read/webinars/claude-code-for-financial-services-boris-cherny.html">面向金融服务业的 Claude Code：向 Claude Code 负责人 Boris Cherny 学习</a></li><li><a href="/read/webinars/building-with-claude-in-europe-agent-fundamentals.html">在欧洲使用 Claude 构建：智能体基础</a></li><li><a href="/read/webinars/agent-skills-transform-claude-from-assistant-to-specialized-agent.html">Agent Skills：将 Claude 从助手转变为专用智能体</a></li><li><a href="/read/webinars/deloitte-code-modernization.html">将遗留系统转化为战略资产：借助 AI 实现代码现代化</a></li><li><a href="/read/webinars/claude-code-best-practices-lightspeed.html">Claude Code 最佳实践：来自 Lightspeed 投资组合公司的高级用户洞见</a></li><li><a href="/read/index.html#webinars" style="color:var(--faint)">查看全部 16 篇 →</a></li></ul></details></div>
+    <div class="group"><div class="glabel">仓库</div>
+      <details><summary><a href="/en/index.html" style="color:inherit;text-decoration:none;flex:1">英文原文快照</a></summary></details>
+      <details><summary><a href="https://github.com/yibie/claude-best-practices-zh" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;flex:1">GitHub 仓库 ↗</a></summary></details>
+    </div>
+  </nav>
+</aside>
+<main>
+  <div id="readbar"><i></i></div>
+  <div class="topbar">
+    <input id="q" type="search" placeholder="搜索概念与文章…" autocomplete="off"/>
+    <span class="meta">100 概念 · 173 译文</span>
+    <div class="fontctl" role="group" aria-label="字号">
+      <button type="button" data-fs="-1" title="减小字号">A−</button>
+      <button type="button" data-fs="0" title="默认字号">A</button>
+      <button type="button" data-fs="1" title="放大字号">A+</button>
+    </div>
+    <div class="theme-slot"></div>
+    <div id="hits"></div>
+  </div>
+  <div class="doc-layout"><article class="doc">
+          <div class="meta-line">
+            <span class="tag">文章</span>
+            <span>2025-11-10</span>
+            <span>20 分钟</span>
+            <span class="tag">Claude apps</span>
+            <a href="https://claude.com/resources/articles/best-practices-for-prompt-engineering" target="_blank" rel="noopener">原文 ↗</a>
+            <a href="/en/articles/best-practices-for-prompt-engineering.html">English</a>
+
+          </div>
+          <h1>2026 年提示词工程最佳实践</h1>
+          <p class="doc-sub">Best practices for prompt engineering for 2026</p>
+          <h2 id="h-1">什么是提示词工程？</h2>
+<p><a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices">提示词工程</a>是一门组织指令、让 AI 模型产出更好结果的手艺。它关乎你如何措辞查询、指定风格、提供上下文，并引导模型的行为以实现你的目标。</p>
+<p>一条含糊的指令与一条精心设计的提示词之间的差别，可能就意味着泛泛的输出与你真正想要的结果之间的差距。结构糟糕的提示词可能需要多轮来回交流才能澄清意图，而工程化良好的提示词能让你一次到位。</p>
+<p>它也是<a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">上下文工程</a>的基本构建块，后者已成为使用 LLM 时日益重要的一环。不过，提示正在与<a href="https://claude.com/blog/the-new-rules-of-context-engineering-for-claude-5-generation-models">面向 Claude 5 代模型的上下文工程</a>趋于融合——更少的脚手架，更多的内容策展。</p>
+<p>为帮助你入门，我们汇总了团队的一些最佳实践，包括旨在立即改善你结果的实用方法。我们会从今天就能用上的简单习惯讲起，再扩展到适用于复杂项目的高级方法。</p>
+<h2 id="h-2">如何使用提示词工程</h2>
+<p>在最基本的层面上，提示词工程就是修改你传给 LLM 的查询。通常它只是在提出实际请求之前向查询中添加信息——但知道_哪些_信息才是_正确的_信息去分享，正是设计出优秀而有效的提示词的秘诀。</p>
+<h3 id="h-3">核心技巧</h3>
+<p>这些提示词工程技巧构成了有效 AI 交互的基础。持续使用它们，你就能立即看到响应质量的提升。</p>
+<h4 id="h-4">明确且清晰</h4>
+<p>现代 AI 模型对清晰、明确的指令响应极佳。不要假设模型会推断出你想要什么——直接说出来。使用简单的语言，毫不含糊地说明你究竟想要什么。</p>
+<p><strong>关键原则</strong>：准确告诉模型你想看到什么。如果你想要全面的输出，就明确要求。如果你想要特定功能，就列出来。像 Claude 这样的现代模型尤其受益于明确的指示。</p>
+<p><strong>示例：创建分析仪表盘</strong></p>
+<p><strong>含糊</strong>：&quot;创建一个分析仪表盘&quot;</p>
+<p><strong>明确</strong>：&quot;创建一个分析仪表盘。尽可能包含更多相关功能和交互。超越基础，打造一个功能完备的实现。&quot;</p>
+<p>第二个版本明确要求全面的功能，并表明你希望模型超越最低要求。</p>
+<p><strong>最佳实践</strong>：</p>
+<ul>
+<li>以直接的动作动词开头：&quot;写&quot;、&quot;分析&quot;、&quot;生成&quot;、&quot;创建&quot;</li>
+<li>跳过开场白，直奔请求</li>
+<li>说明你希望输出包含什么，而不只是要处理什么</li>
+<li>对质量和深度的预期要具体</li>
+</ul>
+<h4 id="h-5">提供上下文和动机</h4>
+<p>解释某件事_为什么_重要，有助于 AI 模型更好地理解你的目标，并给出更有针对性的响应。这对能够推理你底层目标的新模型尤其有效。</p>
+<p><strong>示例：格式偏好</strong></p>
+<p><strong>效果较差</strong>：&quot;绝不使用项目符号&quot;</p>
+<p><strong>效果更好</strong>：&quot;我更喜欢自然段落形式的回答，而不是项目符号，因为我觉得流畅的行文更易读、更有对话感。项目符号对我随意的学习风格来说太正式、太像清单了。&quot;</p>
+<p>第二个版本帮助模型理解这条规则背后的理由，从而让它能对相关的格式选择做出更好的判断。</p>
+<p><strong>何时提供上下文</strong>：</p>
+<ul>
+<li>解释输出的目的或受众</li>
+<li>说明某些约束为何存在</li>
+<li>描述输出将如何使用</li>
+<li>表明你试图解决什么问题</li>
+</ul>
+<h4 id="h-6">具体明确</h4>
+<p>提示词工程中的具体性，意味着用明确的准则和要求来组织你的指令。你对想要什么描述得越具体，结果就越好。</p>
+<p><strong>示例：膳食计划</strong></p>
+<p><strong>含糊</strong>：&quot;为地中海饮食制定一份膳食计划&quot;</p>
+<p><strong>具体</strong>：&quot;为糖尿病前期管理设计一份地中海饮食膳食计划。每日 1,800 卡路里，强调低升糖食物。列出早餐、午餐、晚餐和一份零食，并附完整的营养分解。&quot;</p>
+<p><strong>什么让提示词足够具体？</strong></p>
+<p>包括：</p>
+<ul>
+<li>明确的约束（字数、格式、时间线）</li>
+<li>相关上下文（受众是谁、目标是什么）</li>
+<li>期望的输出结构（表格、列表、段落）</li>
+<li>任何要求或限制（饮食需求、预算限制、技术约束）</li>
+</ul>
+<h4 id="h-7">使用示例</h4>
+<p>示例并非总是必要，但在解释概念或演示特定格式时它们大放异彩。也称为 one-shot 或 few-shot 提示，示例是展示而非讲述，能澄清仅靠描述难以表达的细微要求。</p>
+<p><strong>对现代模型的重要提示</strong>：Claude 4.x 及类似的先进模型会非常关注示例中的细节。确保你的示例与你想要鼓励的行为一致，并尽量减少你想要避免的任何模式。</p>
+<p><strong>示例：文章摘要</strong></p>
+<p><strong>无示例</strong>：&quot;总结这篇文章&quot;</p>
+<pre class="code"><code>以下是我想要的摘要风格示例：
+
+文章：[关于 AI 监管的文章链接]
+摘要：欧盟通过全面的《人工智能法案》，针对高风险系统。关键条款包括透明度要求和人工监督强制规定。2026 年生效。
+
+现在用同样的风格总结这篇文章：[你的新文章链接]
+</code></pre><p><strong>何时使用示例</strong>：</p>
+<ul>
+<li>期望的格式展示起来比描述起来更容易</li>
+<li>你需要特定的语气或风格</li>
+<li>任务涉及细微的模式或惯例</li>
+<li>简单指令未能产生一致的结果</li>
+</ul>
+<p><strong>专业提示</strong>：从一个示例开始（one-shot）。只有当输出仍不符合你的需求时，才添加更多示例（few-shot）。</p>
+<h4 id="h-8">允许 Claude 表达不确定性</h4>
+<p>明确允许 AI 表达不确定性，而不是猜测。这能减少幻觉并提高可靠性。</p>
+<p><strong>示例</strong>：&quot;分析这些财务数据并识别趋势。如果数据不足以得出结论，就如实说明，而不是推测。&quot;</p>
+<p>这个简单的补充让回答更可信，因为它允许模型承认局限性。</p>
+<p><strong><a href="https://claude.ai/redirect/claudedotcom.v1.3835d50d-4369-4677-a754-7e8b09428283">在 Claude 中试试</a>这些技巧。</strong></p>
+<h2 id="h-9">高级提示词工程技术</h2>
+<p>这些核心习惯能让你走得很远，但你可能仍会遇到需要更精细方法的情况。当你构建智能体式解决方案、处理复杂数据结构，或需要拆解多阶段问题时，高级提示词工程技术便会大显身手。</p>
+<h3 id="h-10">预填 AI 的响应</h3>
+<p>预填让你替 AI 开始响应，从而引导格式、语气或结构。这项技术对于强制输出格式或跳过开场白尤其强大。</p>
+<p><strong>何时使用预填</strong>：</p>
+<ul>
+<li>你需要 AI 输出 JSON、XML 或其他结构化格式</li>
+<li>你想跳过对话式开场白，直奔内容</li>
+<li>你需要保持特定的口吻或角色</li>
+<li>你想控制 AI 如何开始其响应</li>
+</ul>
+<p><strong>示例：强制 JSON 输出</strong></p>
+<p>不使用预填时，Claude 可能会说：&quot;这是你要求的 JSON：{...}&quot;</p>
+<p>使用预填（API 用法）：</p>
+<pre class="code"><code>messages=[
+    {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;Extract the name and price from this product description into JSON.&quot;},
+    {&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: &quot;{&quot;}
+]
+</code></pre><p>AI 将从左花括号继续，只输出有效的 JSON。</p>
+<p><strong>注意</strong>：在聊天界面中，你可以通过非常明确的要求来近似实现：&quot;只输出有效的 JSON，不要任何开场白。以左花括号开始你的响应。&quot;</p>
+<h3 id="h-11">思维链提示</h3>
+<p>思维链（CoT）提示是指在回答之前请求逐步推理。这项技术有助于那些受益于结构化思维的复杂分析任务。</p>
+<p><strong>现代方法</strong>：Claude 提供<a href="https://www.anthropic.com/news/visible-extended-thinking">扩展思考</a>功能，可自动进行结构化推理。在可用时，扩展思考通常优于手动思维链提示。不过，理解手动 CoT 仍然有价值，适用于扩展思考不可用、或你需要可审查的透明推理的情况。</p>
+<p><strong>何时使用思维链</strong>：</p>
+<ul>
+<li>扩展思考不可用（即免费的 <a href="http://claude.ai/redirect/claudedotcom.v1.3835d50d-4369-4677-a754-7e8b09428283">Claude.ai</a> 方案）</li>
+<li>你需要可审查的透明推理</li>
+<li>任务需要多个分析步骤</li>
+<li>你想确保 AI 考虑特定因素</li>
+</ul>
+<p>思维链有三种常见实现方式：</p>
+<p><strong>基础思维链</strong></p>
+<p>只需在指令中添加&quot;逐步思考&quot;。</p>
+<pre class="code"><code>Draft personalized emails to donors asking for contributions to this year's Care for Kids program.
+
+Program information:
+&lt;program&gt;
+{{PROGRAM_DETAILS}}
+&lt;/program&gt;
+
+Donor information:
+&lt;donor&gt;
+{{DONOR_DETAILS}}
+&lt;/donor&gt;
+
+Think step-by-step before you write the email.
+</code></pre><p><strong>引导式思维链</strong></p>
+<p>组织你的提示词，提供具体的推理阶段。</p>
+<pre class="code"><code>Think before you write the email. First, think through what messaging might appeal to this donor given their donation history. Then, consider which aspects of the Care for Kids program would resonate with them. Finally, write the personalized donor email using your analysis.
+</code></pre><p><strong>结构化思维链</strong></p>
+<p>使用标签将推理与最终答案分开。</p>
+<pre class="code"><code>Think before you write the email in &lt;thinking&gt; tags. First, analyze what messaging would appeal to this donor. Then, identify relevant program aspects. Finally, write the personalized donor email in &lt;email&gt; tags, using your analysis.
+</code></pre><p><strong>注意</strong>：即使扩展思考可用，明确的 CoT 提示对复杂任务仍可能有益。这两种方法互补，而非互斥。</p>
+<h3 id="h-12">控制输出格式</h3>
+<p>对于现代 AI 模型，有几种有效的方式可以控制响应格式：</p>
+<p><strong>1. 告诉 AI 该做什么，而不是不该做什么</strong></p>
+<p>与其说：&quot;不要在响应中使用 markdown&quot;，不如说：&quot;你的响应应由流畅的行文段落组成&quot;</p>
+<p><strong>2. 让提示词的风格与期望的输出相匹配</strong></p>
+<p>提示词中使用的格式风格可能影响 AI 的响应风格。如果你想要最少的 markdown，就减少提示词中的 markdown。</p>
+<p><strong>3. 明确说明格式偏好</strong></p>
+<p>要详细控制格式：</p>
+<pre class="code"><code>When writing reports or analyses, write in clear, flowing prose using complete paragraphs. Use standard paragraph breaks for organization. Reserve markdown primarily for inline code, code blocks, and simple headings.
+
+DO NOT use ordered lists or unordered lists unless you're presenting truly discrete items where a list format is the best option, or the user explicitly requests a list.
+
+Instead of listing items with bullets, incorporate them naturally into sentences. Your goal is readable, flowing text that guides the reader naturally through ideas.
+</code></pre><h3 id="h-13">提示词链</h3>
+<p>与前面的技术不同，提示词链无法在单个提示词中实现。链式将复杂任务拆解为更小的顺序步骤，每个步骤使用单独的提示词。每个提示词处理一个阶段，其输出馈入下一条指令。</p>
+<p>这种方法通过让每个单独任务更简单，以延迟换取更高的准确性。通常这项技术会通过工作流或以编程方式实现，但你也可以在收到响应后手动提供提示词。</p>
+<p><strong>示例：研究摘要</strong></p>
+<ol>
+<li><strong>第一个提示词</strong>：&quot;总结这篇医学论文，涵盖方法、发现和临床意义。&quot;</li>
+<li><strong>第二个提示词</strong>：&quot;审查上述摘要的准确性、清晰度和完整性。给出分级反馈。&quot;</li>
+<li><strong>第三个提示词</strong>：&quot;根据以下反馈改进摘要：[步骤 2 的反馈]&quot;</li>
+</ol>
+<p>每个阶段都通过聚焦的指令增加精炼。</p>
+<p><strong>何时使用提示词链</strong>：</p>
+<ul>
+<li>你有一个需要拆解为步骤的复杂请求</li>
+<li>你需要迭代精炼</li>
+<li>你在做多阶段分析</li>
+<li>中间验证能带来价值</li>
+<li>单个提示词产生不一致的结果</li>
+</ul>
+<p><strong>权衡</strong>：链式会增加延迟（多次 API 调用），但对复杂任务往往能大幅提高准确性和可靠性。</p>
+<h2 id="h-14">你可能听说过的技巧</h2>
+<p>一些在早期 AI 模型上流行的提示词工程技巧，对 Claude 这样的模型来说已不那么必要。不过，你可能仍会在旧文档中遇到它们，或在特定情况下发现它们有用。</p>
+<h3 id="h-15">用于结构的 XML 标签</h3>
+<p>XML 标签曾是向提示词添加结构和清晰度的推荐方式，尤其是在纳入大量数据时。虽然现代模型在没有 XML 标签的情况下更善于理解结构，但在特定情况下它们仍可能有用。</p>
+<p><strong>示例</strong>：</p>
+<pre class="code"><code>&lt;athlete_information&gt;
+- Height: 6'2&quot;
+- Weight: 180 lbs
+- Goal: Build muscle
+- Dietary restrictions: Vegetarian
+&lt;/athlete_information&gt;
+
+Generate a meal plan based on the athlete information above.
+</code></pre><p><strong>XML 标签何时可能仍有帮助</strong>：</p>
+<ul>
+<li>你在处理混合多种内容类型的极其复杂的提示词</li>
+<li>你需要绝对确定内容边界</li>
+<li>你在使用较旧的模型版本</li>
+</ul>
+<p><strong>现代替代方案</strong>：对大多数用例而言，清晰的标题、空白和明确的措辞（&quot;使用下面的运动员信息……&quot;）效果一样好，且开销更少。</p>
+<h3 id="h-16">角色提示</h3>
+<p>角色提示在你措辞查询时定义专家人设和视角。虽然这可能有效，但现代模型已足够精细，生硬的角色提示往往不再必要。</p>
+<p><strong>示例</strong>：&quot;你是一名财务顾问。分析这个投资组合……&quot;</p>
+<p><strong>重要提醒</strong>：不要过度约束角色。&quot;你是一个乐于助人的助手&quot;往往比&quot;你是一位世界知名专家，只使用技术术语说话，从不犯错&quot;更好。过于具体的角色会限制 AI 的有用性。</p>
+<p><strong>角色提示何时可能有帮助</strong>：</p>
+<ul>
+<li>你需要在许多输出中保持一致的语气</li>
+<li>你在构建需要特定人设的应用</li>
+<li>你想为复杂主题设定领域专业框架</li>
+</ul>
+<p><strong>现代替代方案</strong>：通常，明确说明你想要什么视角更有效：&quot;分析这个投资组合，重点关注风险承受能力和长期增长潜力&quot;，而不是分配一个角色。</p>
+<p><a href="https://claude.ai/redirect/claudedotcom.v1.3835d50d-4369-4677-a754-7e8b09428283/new">在 Claude 中试试</a>。</p>
+<h2 id="h-17">综合运用</h2>
+<p>你现在已经单独看过各项技术，但它们的真正威力在你有策略地组合它们时才会显现。提示词工程的艺术不在于使用所有可用的技术——而在于为你的具体需求选择正确的组合。</p>
+<p><strong>组合多种技术的示例</strong>：</p>
+<pre class="code"><code>Extract key financial metrics from this quarterly report and present them in JSON format.
+
+I need this data for automated processing, so it's critical that your response contains ONLY valid JSON with no preamble or explanation.
+
+Use this structure:
+{
+  &quot;revenue&quot;: &quot;value with units&quot;,
+  &quot;profit_margin&quot;: &quot;percentage&quot;,
+  &quot;growth_rate&quot;: &quot;percentage&quot;
+}
+
+If any metric is not clearly stated in the report, use null rather than guessing.
+
+Begin your response with an opening brace: {
+</code></pre><p>这条提示词组合了：</p>
+<ul>
+<li>明确的指令（确切提取什么）</li>
+<li>上下文（为什么格式很重要）</li>
+<li>示例结构（展示格式）</li>
+<li>允许表达不确定性（不确定时使用 null）</li>
+<li>格式控制（以左花括号开始）</li>
+</ul>
+<h2 id="h-18">选择正确的技巧</h2>
+<p>并非每条提示词都需要所有技巧。以下是一个决策框架：</p>
+<p><strong>从这里开始：</strong></p>
+<ol>
+<li>你的请求是否清晰明确？如果否，先改进清晰度</li>
+<li>任务是否简单？只使用核心技巧（具体、清晰、提供上下文）</li>
+<li>任务是否需要特定格式？使用示例或预填</li>
+<li>任务是否复杂？考虑拆解它（链式）</li>
+<li>是否需要推理？使用扩展思考（如可用）或思维链</li>
+</ol>
+<p>‍<strong>技巧选择指南</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>如果你需要……</th>
+<th>使用……</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>特定的输出格式</td>
+<td>示例、预填或明确的格式指令</td>
+</tr>
+<tr>
+<td>逐步推理</td>
+<td>扩展思考（Claude 4.x）或思维链</td>
+</tr>
+<tr>
+<td>复杂的多阶段任务</td>
+<td>提示词链</td>
+</tr>
+<tr>
+<td>透明的推理</td>
+<td>带结构化输出的思维链</td>
+</tr>
+<tr>
+<td>防止幻觉</td>
+<td>允许说&quot;我不知道&quot;</td>
+</tr>
+</tbody>
+</table>
+<h2 id="h-19">排查常见提示词问题</h2>
+<p>即使是用心良苦的提示词也可能产生意外结果。以下是常见问题及修复方法：</p>
+<ul>
+<li><strong>问题：响应过于泛泛</strong> → 解决方案：增加具体性、示例，或明确要求全面的输出。让 AI&quot;超越基础&quot;。</li>
+<li><strong>问题：响应跑题或抓不住重点</strong> → 解决方案：更明确地说明你的实际目标。提供你为何这样问的上下文。</li>
+<li><strong>问题：响应格式不一致</strong> → 解决方案：添加示例（few-shot）或使用预填来控制响应的开头。</li>
+<li><strong>问题：任务太复杂，结果不可靠</strong> → 解决方案：拆分为多个提示词（链式）。每条提示词应做好一件事。</li>
+<li><strong>问题：AI 包含不必要的开场白</strong> → 解决方案：使用预填或明确要求：&quot;跳过开场白，直奔答案。&quot;</li>
+<li><strong>问题：AI 编造信息</strong> → 解决方案：明确允许它在不确定时说&quot;我不知道&quot;。</li>
+<li><strong>问题：你想要实现时 AI 却建议修改</strong> → 解决方案：明确说明动作：&quot;修改这个函数&quot;，而不是&quot;你能建议一些修改吗？&quot;</li>
+</ul>
+<p><strong>专业提示</strong>：从简单开始，只在需要时增加复杂度。测试每一项添加，看它是否真的改善了结果。</p>
+<h2 id="h-20">应避免的常见错误</h2>
+<p>从这些常见陷阱中学习，以节省时间并改进你的提示词：</p>
+<ul>
+<li><strong>不要过度设计</strong>：更长、更复杂的提示词并不总是更好。</li>
+<li><strong>不要忽视基础</strong>：如果你的核心提示词不清晰或含糊，高级技巧也帮不上忙。</li>
+<li><strong>不要假设 AI 会读心</strong>：明确说明你想要什么。留下模糊之处会给 AI 误解的空间。</li>
+<li><strong>不要一次使用所有技巧</strong>：选择能解决你具体挑战的技巧。</li>
+<li><strong>不要忘记迭代</strong>：第一条提示词很少能完美奏效。测试并改进。</li>
+<li><strong>不要依赖过时的技巧</strong>：XML 标签和生硬的角色提示对现代模型已不那么必要。从明确、清晰的指令开始。</li>
+</ul>
+<h2 id="h-21">提示词工程的考量</h2>
+<h3 id="h-22">处理长内容</h3>
+<p>实施高级提示词工程的一个挑战是，它会通过额外的 token 用量增加上下文开销。示例、多条提示词、详细指令——它们都会消耗 token，而上下文管理本身就是一项技能。</p>
+<p>记住在合理的时候使用提示词工程技巧，并证明其使用的合理性。关于有效管理上下文的全面指导，请查看我们关于<a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">上下文工程</a>的博客文章。</p>
+<p><strong>上下文感知的改进</strong>：包括 Claude 4.x 在内的现代 AI 模型已显著提升上下文感知能力，有助于解决历史上模型难以同等关注长上下文所有部分的&quot;中间迷失&quot;问题。</p>
+<p><strong>任务拆分为何仍然有帮助</strong>：即使有这些改进，将大任务拆分为更小的离散块仍是一项有价值的技术——不是因为上下文限制，而是因为它帮助模型在非常具体的要求和范围内专注于做到最好。一个有明确边界的聚焦任务，始终比试图在单条提示词中完成多个目标能产生更高质量的结果。</p>
+<p><strong>策略</strong>：处理长上下文时，清晰地组织信息，将最关键细节放在开头或结尾。处理复杂任务时，考虑将其拆分为聚焦的子任务是否能提高每个组成部分的质量和可靠性。</p>
+<h3 id="h-23">提示词工程示例：好的提示词长什么样</h3>
+<p>提示词工程是一项技能，需要几次尝试才能掌握。知道你是否做对的唯一方法就是测试并观察。第一步就是自己动手试试。你会立刻看到使用与不使用我们这里介绍的提示词技巧的查询之间的差异。</p>
+<p>要真正磨练你的提示词工程技能，你需要客观地衡量提示词的有效性。好消息是，这正是我们在 <a href="https://anthropic.skilljar.com/claude-with-the-anthropic-api">anthropic.skilljar.com</a> 上的提示词工程课程所涵盖的内容。</p>
+<p><strong>快速评估提示</strong>：</p>
+<ul>
+<li>输出是否符合你的具体要求？</li>
+<li>你是一次尝试就得到结果，还是需要多次迭代？</li>
+<li>多次尝试的格式是否一致？</li>
+<li>你是否避免了上面列出的常见错误？</li>
+</ul>
+<h2 id="h-24">最后的建议</h2>
+<p>提示词工程归根结底是关于沟通：说出最能帮助 AI 清晰理解你意图的语言。从本指南前面介绍的核心技巧开始。持续使用它们，直到它们成为你的第二天性。只有当高级技巧能解决特定问题时，才将它们叠加进来。</p>
+<p>记住：最好的提示词不是最长或最复杂的。而是以最少必要结构可靠实现你目标的那个。随着练习，你会培养出哪种技巧适合哪种情况的直觉。</p>
+<p>对于你希望应用于每个会话而非每条提示词的指令，请将它们移入 <a href="https://claude.com/resources/articles/steering-claude-code-skills-hooks-rules-subagents-and-more">CLAUDE.md 文件、Skills 或其他引导方法</a>。不过，向上下文工程的转变并不会削弱提示词工程的重要性。</p>
+<p>事实上，提示词工程是上下文工程中的一个基本构建块。每条精心设计的提示词都会成为塑造 AI 行为的更大上下文的一部分，与对话历史、附件和系统指令一起，共同创造更好的结果。</p>
+<p>今天就<a href="https://claude.ai/redirect/claudedotcom.v1.3835d50d-4369-4677-a754-7e8b09428283/new">在 Claude 中开始提示</a>吧。</p>
+<h2 id="h-25">其他资源</h2>
+<ul>
+<li><a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview">提示词工程文档</a></li>
+<li><a href="https://github.com/anthropics/prompt-eng-interactive-tutorial">交互式提示词工程教程</a></li>
+<li><a href="https://anthropic.skilljar.com/claude-with-the-anthropic-api">提示词工程课程</a></li>
+<li><a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">上下文工程指南</a></li>
+</ul>
+
+          <section class="rel-block"><h3>本文涉及的概念</h3><div class="rel-chips"><a href="/wiki/提示工程.html">提示工程</a><a href="/wiki/上下文工程.html">上下文工程</a><a href="/wiki/扩展思考.html">扩展思考</a><a href="/wiki/幻觉.html">幻觉</a></div></section>
+          <nav class="pager"><a class="pager-cell" href="/read/articles/improving-frontend-design-through-skills.html"><span>← 上一篇</span><b>通过 Skills 改进前端设计</b></a><a class="pager-cell" href="/read/articles/building-ai-agents-for-startups.html"><span>下一篇 →</span><b>为初创公司构建 AI 智能体</b></a></nav>
+          <div class="note">本文由模型翻译并经二次校对，产品行为、价格与限制以<a href="https://claude.com/resources/articles/best-practices-for-prompt-engineering" target="_blank" rel="noopener">英文原文</a>为准。</div>
+        </article><aside class="toc-rail"><nav class="toc-list"><div class="toc-h">本文目录</div><a href="#h-1" class="">什么是提示词工程？</a><a href="#h-2" class="">如何使用提示词工程</a><a href="#h-3" class="lv3">核心技巧</a><a href="#h-9" class="">高级提示词工程技术</a><a href="#h-10" class="lv3">预填 AI 的响应</a><a href="#h-11" class="lv3">思维链提示</a><a href="#h-12" class="lv3">控制输出格式</a><a href="#h-13" class="lv3">提示词链</a><a href="#h-14" class="">你可能听说过的技巧</a><a href="#h-15" class="lv3">用于结构的 XML 标签</a><a href="#h-16" class="lv3">角色提示</a><a href="#h-17" class="">综合运用</a><a href="#h-18" class="">选择正确的技巧</a><a href="#h-19" class="">排查常见提示词问题</a><a href="#h-20" class="">应避免的常见错误</a><a href="#h-21" class="">提示词工程的考量</a><a href="#h-22" class="lv3">处理长内容</a><a href="#h-23" class="lv3">提示词工程示例：好的提示词长什么样</a><a href="#h-24" class="">最后的建议</a><a href="#h-25" class="">其他资源</a></nav></aside></div>
+  <footer>原文版权归 Anthropic PBC 所有 · 非官方中文整理 · <a href="https://github.com/yibie/claude-best-practices-zh">GitHub</a></footer>
+</main></div>
+<script src="/theme.js" defer></script>
+<script>
+(function(){
+  var root=document.documentElement;
+  // 字号
+  var FONTS=[15,16,17.5,19];
+  var fs=Number(localStorage.getItem('bp-font')||1)||1;
+  var applyFs=function(v){fs=Math.max(0,Math.min(FONTS.length-1,v));root.style.setProperty('--doc-font',FONTS[fs]+'px');localStorage.setItem('bp-font',String(fs));
+    document.querySelectorAll('.fontctl button').forEach(function(b){b.classList.toggle('on',Number(b.dataset.fs)===0?fs===1:false);});};
+  if(document.querySelector('.doc')) applyFs(fs);
+  document.querySelectorAll('.fontctl button').forEach(function(b){
+    b.addEventListener('click',function(){ var d=Number(b.dataset.fs); applyFs(d===0?1:fs+d); });
+  });
+  // 阅读进度
+  var bar=document.querySelector('#readbar i');
+  if(!bar) return;
+  var main=document.querySelector('main');
+  var scroller=null;
+  var nodes=[document.scrollingElement||document.documentElement];
+  var update=function(){
+    var el=document.scrollingElement||document.documentElement;
+    var max=el.scrollHeight-el.clientHeight;
+    var pct=max>0?Math.min(100,(el.scrollTop/max)*100):0;
+    var doc=document.querySelector('.doc');
+    if(doc){var r=doc.getBoundingClientRect();var top=r.top+el.scrollTop;var h=r.height;var seen=(el.scrollTop+el.clientHeight*0.5-top)/h;pct=Math.max(2,Math.min(100,seen*100));}
+    bar.style.width=pct.toFixed(1)+'%';
+  };
+  document.addEventListener('scroll',update,{passive:true});
+  window.addEventListener('resize',update);
+  update();
+})();
+</script>
+<script>
+const q=document.getElementById('q'),hits=document.getElementById('hits');
+let idx=null,loading=null,timer=null;
+const ensure=async()=>{if(idx)return idx;if(!loading)loading=fetch('/search.json').then(r=>r.json()).then(d=>{idx=d;return d;});return loading;};
+q.addEventListener('input',()=>{clearTimeout(timer);const k=q.value.trim().toLowerCase();
+  if(!k){hits.style.display='none';return;}
+  hits.style.display='block';hits.innerHTML='<a>搜索中…</a>';
+  timer=setTimeout(async()=>{const data=await ensure();
+    const out=data.map(d=>({d,s:d.t.toLowerCase().includes(k)?0:1})).filter(x=>x.s===0||x.d.x.toLowerCase().includes(k)).sort((a,b)=>a.s-b.s).slice(0,18).map(x=>x.d);
+    hits.innerHTML=out.length?out.map(d=>'<a href="'+d.u+'">'+d.t+'<span class="k">'+d.k+'</span></a>').join(''):'<a>没有匹配结果</a>';},120);});
+q.addEventListener('keydown',e=>{if(e.key==='Enter'){const a=hits.querySelector('a[href]');if(a)location.href=a.getAttribute('href');}});
+document.addEventListener('click',e=>{if(!e.target.closest('#hits')&&e.target!==q)hits.style.display='none';});
+</script>
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+const dark = document.documentElement.dataset.theme !== 'light';
+mermaid.initialize({ startOnLoad: true, theme: dark ? 'dark' : 'neutral' });
+document.addEventListener('themechange', () => location.reload());
+</script>
+</body></html>

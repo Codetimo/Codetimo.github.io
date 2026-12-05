@@ -1,0 +1,540 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>使用 Claude Sonnet 5.5 构建 · Claude 最佳实践</title>
+<meta name="description" content="When to choose Sonnet over Opus, what it costs, and how to tune it."/>
+<meta name="theme-color" content="#0a0b0d"/>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23e0795c'/></svg>"/>
+<script>(function(){try{var c=localStorage.getItem('bp-theme')||'auto';var m=window.matchMedia('(prefers-color-scheme: dark)').matches;var t=c==='auto'?(m?'dark':'light'):c;document.documentElement.dataset.theme=t;document.documentElement.dataset.choice=c;}catch(e){}})();</script>
+<style>
+:root{
+  --bg:#0a0b0d; --bg2:#0c0e12; --panel:#101318; --panel2:#151a21;
+  --ink:#eceef1; --dim:#9aa1ab; --faint:#5d646e;
+  --line:rgba(255,255,255,.09); --line-strong:rgba(255,255,255,.16);
+  --accent:#e0795c; --accent-soft:rgba(224,121,92,.14);
+  --link:#8fb0ff; --code-bg:#151c27; --mark:rgba(224,121,92,.28);
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+html[data-theme="light"]{
+  --bg:#f6f5f2; --bg2:#efece7; --panel:#fffefa; --panel2:#f2efe9;
+  --ink:#15171b; --dim:#5a6068; --faint:#8b9099;
+  --line:rgba(20,22,26,.12); --line-strong:rgba(20,22,26,.24);
+  --accent:#c05a3a; --accent-soft:rgba(192,90,58,.12);
+  --link:#2f5bd0; --code-bg:#ece9e2; --mark:rgba(192,90,58,.2);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration:none}
+a:hover{text-decoration:underline}
+.layout{display:flex;min-height:100vh}
+
+/* sidebar */
+.side{width:272px;flex:0 0 272px;border-right:1px solid var(--line);background:var(--bg2);position:sticky;top:0;height:100vh;overflow:auto;padding-bottom:36px}
+.brand{display:block;padding:18px 20px 14px;border-bottom:1px solid var(--line)}
+.brand b{display:block;font-family:var(--mono);font-size:13px;color:var(--ink);letter-spacing:.02em}
+.brand span{font-size:11.5px;color:var(--faint);font-family:var(--mono)}
+.quick{display:flex;gap:6px;padding:11px 16px;border-bottom:1px solid var(--line)}
+.quick a{font-size:11.5px;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-family:var(--mono)}
+.quick a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+.nav{padding:10px 10px}
+.group{margin-bottom:12px}
+.glabel{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--faint);text-transform:uppercase;padding:6px 8px}
+details{margin:1px 0}
+summary{cursor:pointer;padding:5px 8px;border-radius:6px;font-size:13px;color:var(--dim);display:flex;justify-content:space-between;gap:8px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:hover{background:var(--panel);color:var(--ink)}
+summary span{color:var(--faint);font-size:11px;font-family:var(--mono)}
+details ul{list-style:none;margin:2px 0 6px;padding:0 0 0 6px;border-left:1px solid var(--line)}
+details li a{display:block;padding:3px 8px;font-size:12.5px;color:var(--dim);border-radius:5px;line-height:1.5}
+details li a:hover{background:var(--panel);color:var(--ink);text-decoration:none}
+details li.on a{color:var(--ink);background:var(--panel2);box-shadow:inset 2px 0 0 var(--accent)}
+
+/* main */
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 26px;
+  background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar input{flex:1;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--ink);
+  padding:7px 11px;font-size:13px;outline:none;font-family:var(--sans)}
+.topbar input::placeholder{color:var(--faint)}
+.topbar input:focus{border-color:var(--accent)}
+.topbar .meta{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--faint);white-space:nowrap}
+#hits{position:absolute;top:52px;left:26px;width:min(520px,70vw);max-height:62vh;overflow:auto;background:var(--panel);
+  border:1px solid var(--line-strong);border-radius:12px;display:none;z-index:30;box-shadow:0 18px 48px rgba(0,0,0,.35)}
+#hits a{display:block;padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink);font-size:13px}
+#hits a:last-child{border-bottom:none}
+#hits a:hover{background:var(--panel2);text-decoration:none}
+#hits .k{color:var(--faint);font-size:11px;display:block;font-family:var(--mono);margin-top:2px}
+
+article{max-width:840px;padding:40px 28px 96px;margin:0 auto;width:100%}
+article h1{font-size:clamp(26px,3.4vw,34px);line-height:1.3;margin:0 0 12px;letter-spacing:-.015em}
+article h2{font-size:20px;margin:40px 0 12px;padding-top:12px;border-top:1px solid var(--line)}
+article h3{font-size:16.5px;margin:26px 0 8px}
+article p{margin:12px 0}
+article ul,article ol{padding-left:22px}
+article li{margin:5px 0}
+article blockquote{margin:16px 0;padding:10px 16px;border-left:2px solid var(--accent);background:var(--panel);color:var(--dim);border-radius:0 8px 8px 0}
+article code{background:var(--code-bg);padding:1px 5px;border-radius:4px;font-size:13.5px;font-family:var(--mono)}
+article pre{margin:16px 0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto}
+article pre code{background:none;padding:0;font-size:13px;line-height:1.65}
+article table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;display:block;overflow:auto}
+article th,article td{border:1px solid var(--line);padding:7px 11px;text-align:left;vertical-align:top}
+article th{background:var(--panel);font-weight:600;font-family:var(--mono);font-size:12.5px;letter-spacing:.02em}
+article img{max-width:100%;border-radius:8px;margin:14px 0;border:1px solid var(--line)}
+article hr{border:none;border-top:1px solid var(--line);margin:30px 0}
+
+.meta-line{color:var(--faint);font-size:12.5px;margin-bottom:24px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-family:var(--mono)}
+.tag{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:1px 9px;background:var(--panel);font-family:var(--mono)}
+.mermaid{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin:18px 0;text-align:center;overflow:auto}
+.note{font-size:13px;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:16px 0}
+footer{padding:16px 28px 40px;border-top:1px solid var(--line);color:var(--faint);font-size:12px;text-align:center;font-family:var(--mono)}
+footer a{color:var(--faint)}
+
+/* 索引表 */
+.idx-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin:34px 0 10px;
+  border-bottom:1px solid var(--line);padding-bottom:8px}
+.idx-head h2{font-family:var(--mono);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:0;border:none;padding:0}
+.idx-head .n{font-family:var(--mono);font-size:11.5px;color:var(--faint)}
+.idx-row{display:grid;grid-template-columns:1fr auto;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.idx-row:hover{background:color-mix(in srgb,var(--panel) 60%,transparent)}
+.idx-row .t{font-size:15px;color:var(--ink);line-height:1.5}
+.idx-row .t small{display:block;color:var(--faint);font-size:12px;font-family:var(--mono);margin-top:2px}
+.idx-row .m{font-family:var(--mono);font-size:11px;color:var(--faint);white-space:nowrap;text-align:right}
+.row-links{display:inline-flex;gap:8px;margin-left:8px}
+.row-links a{font-size:10.5px;color:var(--faint);border-bottom:1px dotted var(--line-strong)}
+.row-links a:hover{color:var(--accent);text-decoration:none}
+.idx-row .m b{color:var(--accent);font-weight:500}
+.cat-block{margin:34px 0 44px;scroll-margin-top:70px}
+.cat-block h3{font-size:15px;margin:0 0 4px;display:flex;justify-content:space-between;align-items:baseline}
+.cat-block h3 span{font-family:var(--mono);font-size:11px;color:var(--faint)}
+.hero-mini{padding:44px 0 18px}
+.hero-mini h1{font-size:clamp(30px,4.4vw,44px);line-height:1.15;letter-spacing:-.02em;margin:0 0 12px}
+.hero-mini h1 em{font-style:normal;color:var(--accent)}
+.hero-mini p{color:var(--dim);font-size:16px;margin:0;max-width:640px}
+
+
+/* 阅读进度与字号 */
+#readbar{position:fixed;top:0;left:0;right:0;height:2px;z-index:40;background:transparent;pointer-events:none}
+#readbar i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s linear}
+.fontctl{display:inline-flex;align-items:center;gap:1px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:1px}
+.fontctl button{background:none;border:0;color:var(--dim);font-family:var(--mono);font-size:11px;padding:3px 7px;border-radius:6px;cursor:pointer}
+.fontctl button:hover{color:var(--ink);background:var(--panel2)}
+.fontctl button.on{color:var(--accent)}
+
+/* 文章页排版 */
+article.doc{max-width:760px}
+.doc-sub{color:var(--faint);font-size:13px;margin:-6px 0 26px;font-family:var(--mono)}
+.doc h1{font-size:clamp(25px,3vw,32px);line-height:1.28}
+.doc h2{font-size:20px;margin:38px 0 12px}
+.doc h3{font-size:16.5px}
+.doc p{font-size:var(--doc-font,16px);line-height:1.85;color:var(--dim)}
+.doc li{font-size:calc(var(--doc-font,16px) - 0.5px);line-height:1.8}
+.doc blockquote{font-size:calc(var(--doc-font,16px) - 0.5px)}
+.doc h2{font-size:calc(var(--doc-font,16px) + 4px)}
+.doc blockquote{font-size:15.5px}
+.doc table{table-layout:auto}
+.doc td:first-child,.doc th:first-child{min-width:4.5em}
+.doc pre{font-size:13px;line-height:1.65}
+.doc-foot{color:var(--faint);font-size:12px;margin-top:36px}
+.rel-block{margin:44px 0 8px;border-top:1px solid var(--line);padding-top:18px}
+.rel-block h3{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin:0 0 10px}
+.rel-chips{display:flex;gap:7px;flex-wrap:wrap}
+.rel-chips a{font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:3px 11px;color:var(--dim);background:var(--panel)}
+.rel-chips a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:34px 0 10px}
+.pager-cell{display:flex;flex-direction:column;gap:3px;border:1px solid var(--line);border-radius:12px;padding:11px 14px;background:var(--panel);color:var(--dim)}
+.pager-cell:hover{border-color:var(--line2);text-decoration:none;color:var(--ink)}
+.pager-cell span{font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+.pager-cell b{font-weight:500;font-size:13.5px;line-height:1.5}
+.pager-cell.empty{border:none;background:none}
+.doc-layout{max-width:1120px;margin:0 auto;padding:36px 28px 80px;display:grid;grid-template-columns:minmax(0,1fr);gap:36px;align-items:start}
+.doc-layout article.doc{max-width:760px;padding:0;margin:0}
+.toc-rail{display:none}
+@media(min-width:1240px){
+  .doc-layout{grid-template-columns:minmax(0,760px) 220px}
+  .toc-rail{display:block;position:sticky;top:24px;padding-top:4px}
+  .toc-list{border-left:1px solid var(--line);padding-left:14px;max-height:calc(100vh - 90px);overflow:auto}
+  .toc-list .toc-h{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin-bottom:8px}
+  .toc-list a{display:block;font-size:12.5px;color:var(--dim);padding:3px 0;line-height:1.5}
+  .toc-list a.lv3{padding-left:10px;font-size:12px;color:var(--faint)}
+  .toc-list a:hover{color:var(--accent);text-decoration:none}
+}
+
+@media(max-width:900px){
+  .side{display:none}
+  .topbar .meta{display:none}
+  article{padding:26px 18px 80px}
+  .idx-row{grid-template-columns:1fr}
+  .idx-row .m{text-align:left}
+}
+</style></head><body>
+<div class="layout">
+<aside class="side">
+  <a class="brand" href="/"><b>Claude 最佳实践</b><span>中文知识库</span></a>
+  <div class="quick">
+    <a href="/graph.html">知识图谱 ↗</a>
+    <a href="/mindmap.html">思维导图 ↗</a>
+  </div>
+  <nav class="nav">
+    <div class="group"><div class="glabel">概念维基</div><details><summary><a href="/wiki/INDEX.html#c-0" style="color:inherit;text-decoration:none;flex:1">智能体架构</a><span>13</span></summary><ul><li><a href="/wiki/子代理.html">子代理</a></li><li><a href="/wiki/智能体.html">智能体</a></li><li><a href="/wiki/智能体工作流.html">智能体工作流</a></li><li><a href="/wiki/动态工作流.html">动态工作流</a></li><li><a href="/wiki/智能体循环.html">智能体循环</a></li><li><a href="/wiki/智能体框架.html">智能体框架</a></li><li><a href="/wiki/记忆.html">记忆</a></li><li><a href="/wiki/长时运行智能体.html">长时运行智能体</a></li><li><a href="/wiki/多智能体系统.html">多智能体系统</a></li><li><a href="/wiki/会话.html">会话</a></li><li><a href="/wiki/智能体蓝图.html">智能体蓝图</a></li><li><a href="/wiki/任务委派.html">任务委派</a></li><li><a href="/wiki/自我改进循环.html">自我改进循环</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-1" style="color:inherit;text-decoration:none;flex:1">Claude Code 与编程</a><span>11</span></summary><ul><li><a href="/wiki/Claude-Code.html">Claude Code</a></li><li><a href="/wiki/智能体编程.html">智能体编程</a></li><li><a href="/wiki/Claude-Agent-SDK.html">Claude Agent SDK</a></li><li><a href="/wiki/代码审查.html">代码审查</a></li><li><a href="/wiki/代码现代化.html">代码现代化</a></li><li><a href="/wiki/技术债务.html">技术债务</a></li><li><a href="/wiki/计划模式.html">计划模式</a></li><li><a href="/wiki/合并队列.html">合并队列</a></li><li><a href="/wiki/测试驱动开发.html">测试驱动开发</a></li><li><a href="/wiki/调试.html">调试</a></li><li><a href="/wiki/根因分析.html">根因分析</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-2" style="color:inherit;text-decoration:none;flex:1">上下文工程</a><span>8</span></summary><ul><li><a href="/wiki/上下文工程.html">上下文工程</a></li><li><a href="/wiki/上下文窗口.html">上下文窗口</a></li><li><a href="/wiki/提示工程.html">提示工程</a></li><li><a href="/wiki/渐进式披露.html">渐进式披露</a></li><li><a href="/wiki/CLAUDE-md.html">CLAUDE.md</a></li><li><a href="/wiki/上下文压缩.html">上下文压缩</a></li><li><a href="/wiki/工具搜索.html">工具搜索</a></li><li><a href="/wiki/上下文.html">上下文</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-3" style="color:inherit;text-decoration:none;flex:1">工具与扩展</a><span>10</span></summary><ul><li><a href="/wiki/技能.html">技能</a></li><li><a href="/wiki/模型上下文协议.html">模型上下文协议</a></li><li><a href="/wiki/插件.html">插件</a></li><li><a href="/wiki/连接器.html">连接器</a></li><li><a href="/wiki/MCP-服务器.html">MCP 服务器</a></li><li><a href="/wiki/钩子.html">钩子</a></li><li><a href="/wiki/插件市场.html">插件市场</a></li><li><a href="/wiki/技能创建器.html">技能创建器</a></li><li><a href="/wiki/定时任务.html">定时任务</a></li><li><a href="/wiki/程序化工具调用.html">程序化工具调用</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-4" style="color:inherit;text-decoration:none;flex:1">模型与能力</a><span>6</span></summary><ul><li><a href="/wiki/努力等级.html">努力等级</a></li><li><a href="/wiki/Claude-Fable-5.html">Claude Fable 5</a></li><li><a href="/wiki/自适应思考.html">自适应思考</a></li><li><a href="/wiki/扩展思考.html">扩展思考</a></li><li><a href="/wiki/Claude-Opus-5-5.html">Claude Opus 5.5</a></li><li><a href="/wiki/前沿模型.html">前沿模型</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-5" style="color:inherit;text-decoration:none;flex:1">评估与验证</a><span>4</span></summary><ul><li><a href="/wiki/验证.html">验证</a></li><li><a href="/wiki/评估.html">评估</a></li><li><a href="/wiki/评估框架.html">评估框架</a></li><li><a href="/wiki/评分器.html">评分器</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-6" style="color:inherit;text-decoration:none;flex:1">成本与性能</a><span>11</span></summary><ul><li><a href="/wiki/提示缓存.html">提示缓存</a></li><li><a href="/wiki/单任务成本.html">单任务成本</a></li><li><a href="/wiki/模型路由.html">模型路由</a></li><li><a href="/wiki/令牌成本.html">令牌成本</a></li><li><a href="/wiki/投资回报率.html">投资回报率</a></li><li><a href="/wiki/顾问策略.html">顾问策略</a></li><li><a href="/wiki/令牌效率.html">令牌效率</a></li><li><a href="/wiki/爬山优化.html">爬山优化</a></li><li><a href="/wiki/快速模式.html">快速模式</a></li><li><a href="/wiki/延迟.html">延迟</a></li><li><a href="/wiki/缓存命中率.html">缓存命中率</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-7" style="color:inherit;text-decoration:none;flex:1">安全与治理</a><span>15</span></summary><ul><li><a href="/wiki/人在回路.html">人在回路</a></li><li><a href="/wiki/提示注入.html">提示注入</a></li><li><a href="/wiki/护栏.html">护栏</a></li><li><a href="/wiki/沙箱.html">沙箱</a></li><li><a href="/wiki/自动模式.html">自动模式</a></li><li><a href="/wiki/幻觉.html">幻觉</a></li><li><a href="/wiki/可观测性.html">可观测性</a></li><li><a href="/wiki/AI治理.html">AI治理</a></li><li><a href="/wiki/分类器.html">分类器</a></li><li><a href="/wiki/审计追踪.html">审计追踪</a></li><li><a href="/wiki/监管合规.html">监管合规</a></li><li><a href="/wiki/事件响应.html">事件响应</a></li><li><a href="/wiki/事故分诊.html">事故分诊</a></li><li><a href="/wiki/误报.html">误报</a></li><li><a href="/wiki/INDEX.html#c-7" style="color:var(--faint)">查看全部 15 个 →</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-8" style="color:inherit;text-decoration:none;flex:1">企业落地与组织</a><span>12</span></summary><ul><li><a href="/wiki/工作流自动化.html">工作流自动化</a></li><li><a href="/wiki/功能开关.html">功能开关</a></li><li><a href="/wiki/内部试用.html">内部试用</a></li><li><a href="/wiki/企业AI转型.html">企业AI转型</a></li><li><a href="/wiki/最佳实践.html">最佳实践</a></li><li><a href="/wiki/成熟度模型.html">成熟度模型</a></li><li><a href="/wiki/人机团队.html">人机团队</a></li><li><a href="/wiki/生产部署.html">生产部署</a></li><li><a href="/wiki/定时部署.html">定时部署</a></li><li><a href="/wiki/研究预览.html">研究预览</a></li><li><a href="/wiki/现场演示.html">现场演示</a></li><li><a href="/wiki/业务拓展代表.html">业务拓展代表</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-9" style="color:inherit;text-decoration:none;flex:1">产品线与功能</a><span>4</span></summary><ul><li><a href="/wiki/Claude-平台.html">Claude 平台</a></li><li><a href="/wiki/Claude-Cowork.html">Claude Cowork</a></li><li><a href="/wiki/Claude-Tag.html">Claude Tag</a></li><li><a href="/wiki/Claude-托管智能体.html">Claude 托管智能体</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-10" style="color:inherit;text-decoration:none;flex:1">行业与场景</a><span>6</span></summary><ul><li><a href="/wiki/商务智能体.html">商务智能体</a></li><li><a href="/wiki/对话式-AI.html">对话式 AI</a></li><li><a href="/wiki/自助式数据分析.html">自助式数据分析</a></li><li><a href="/wiki/金融服务.html">金融服务</a></li><li><a href="/wiki/遗留系统迁移.html">遗留系统迁移</a></li><li><a href="/wiki/商家智能体.html">商家智能体</a></li></ul></details></div>
+    <div class="group"><div class="glabel">中文译文</div><details open><summary><a href="/read/index.html#articles" style="color:inherit;text-decoration:none;flex:1">文章</a><span>144</span></summary><ul><li><a href="/read/articles/building-always-on-agents.html">构建常驻智能体</a></li><li><a href="/read/articles/claude-tag-guide-for-startups.html">面向初创企业的 Claude Tag 指南</a></li><li><a href="/read/articles/how-curative-is-building-a-national-provider-network-with-agents-on-claude.html">Curative 如何借助 Claude 上的智能体构建全国医疗服务提供方网络</a></li><li><a href="/read/articles/safely-scaling-multi-agent-teams-with-fable-5-2.html">使用 Claude Fable 5.2 安全扩展多智能体团队</a></li><li><a href="/read/articles/which-claude-model-should-you-build-with.html">该用哪个 Claude 模型来构建？</a></li><li><a href="/read/articles/how-to-manage-costs-and-demonstrate-roi-for-claude-code-on-google-cloud.html">在 Google Cloud 上管理 Claude Code 的成本并展示投资回报</a></li><li><a href="/read/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop.html">构建智能体：何时将子智能体折叠进主智能体循环</a></li><li><a href="/read/articles/redesigning-source-control.html">在 Anthropic 重新设计源代码管理</a></li><li><a href="/read/articles/how-an-anthropic-japan-business-development-representative-runs-his-day.html">Anthropic 日本的一位 BDR 如何用 Claude Managed Agents 度过一天</a></li><li><a href="/read/articles/solving-code-review-at-anthropic.html">Claude Code 团队如何进行代码审查</a></li><li><a href="/read/articles/building-effective-agent-automations.html">构建高效的智能体自动化</a></li><li><a href="/read/articles/automating-eval-design-and-hillclimbing.html">用 Claude 自动化评估设计与爬山优化</a></li><li><a href="/read/index.html#articles" style="color:var(--faint)">查看全部 144 篇 →</a></li></ul></details><details><summary><a href="/read/index.html#guides" style="color:inherit;text-decoration:none;flex:1">指南</a><span>14</span></summary><ul><li><a href="/read/guides/the-ai-investment-firm.html">AI 投资公司</a></li><li><a href="/read/guides/claude-science-product-guide.html">Claude Science 产品指南</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide-for-life-sciences.html">生命科学企业 AI 转型指南</a></li><li><a href="/read/guides/claude-cowork-product-guide.html">Claude Cowork 产品指南</a></li><li><a href="/read/guides/zero-trust-for-ai-agents.html">AI 智能体的零信任</a></li><li><a href="/read/guides/the-founders-playbook-building-an-ai-native-startup.html">创始人实战手册：打造 AI 原生初创公司</a></li><li><a href="/read/guides/deploying-claude-across-your-organization.html">在整个组织内部署 Claude：Anthropic 如何使用 Cowork</a></li><li><a href="/read/guides/the-code-modernization-playbook.html">代码现代化实战手册</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide-for-retail.html">零售企业 AI 转型指南</a></li><li><a href="/read/guides/the-complete-guide-to-building-skills-for-claude.html">构建 Claude Skills 完整指南</a></li><li><a href="/read/guides/building-effective-ai-agents.html">构建高效的 AI 智能体：架构模式与实现框架</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide.html">企业 AI 转型指南</a></li><li><a href="/read/index.html#guides" style="color:var(--faint)">查看全部 14 篇 →</a></li></ul></details><details><summary><a href="/read/index.html#webinars" style="color:inherit;text-decoration:none;flex:1">网络研讨会</a><span>16</span></summary><ul><li><a href="/read/webinars/build-agents-with-claude-platform-on-google-cloud.html">在 Google Cloud 上使用 Claude 模型构建智能体</a></li><li><a href="/read/webinars/claude-for-nonprofits-a-staff-guide-to-making-claude-useful-on-day-one.html">Claude for Nonprofits：让 Claude 在第一天就发挥作用的员工指南</a></li><li><a href="/read/webinars/unified-claude-what-it-means-for-admins.html">统一版 Claude：对管理员意味着什么</a></li><li><a href="/read/webinars/building-claude-commerce-agents.html">构建 Claude 商业智能体</a></li><li><a href="/read/webinars/claude-code-maximizing-value.html">最大化 Claude Code 的价值</a></li><li><a href="/read/webinars/claude-on-vertex-ai.html">在 Vertex AI 上使用 Claude 构建高级智能体能力</a></li><li><a href="/read/webinars/claude-code-service-delivery.html">面向服务交付的 Claude Code：向 Claude Code 负责人 Boris Cherny 学习</a></li><li><a href="/read/webinars/claude-code-for-financial-services-boris-cherny.html">面向金融服务业的 Claude Code：向 Claude Code 负责人 Boris Cherny 学习</a></li><li><a href="/read/webinars/building-with-claude-in-europe-agent-fundamentals.html">在欧洲使用 Claude 构建：智能体基础</a></li><li><a href="/read/webinars/agent-skills-transform-claude-from-assistant-to-specialized-agent.html">Agent Skills：将 Claude 从助手转变为专用智能体</a></li><li><a href="/read/webinars/deloitte-code-modernization.html">将遗留系统转化为战略资产：借助 AI 实现代码现代化</a></li><li><a href="/read/webinars/claude-code-best-practices-lightspeed.html">Claude Code 最佳实践：来自 Lightspeed 投资组合公司的高级用户洞见</a></li><li><a href="/read/index.html#webinars" style="color:var(--faint)">查看全部 16 篇 →</a></li></ul></details></div>
+    <div class="group"><div class="glabel">仓库</div>
+      <details><summary><a href="/en/index.html" style="color:inherit;text-decoration:none;flex:1">英文原文快照</a></summary></details>
+      <details><summary><a href="https://github.com/yibie/claude-best-practices-zh" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;flex:1">GitHub 仓库 ↗</a></summary></details>
+    </div>
+  </nav>
+</aside>
+<main>
+  <div id="readbar"><i></i></div>
+  <div class="topbar">
+    <input id="q" type="search" placeholder="搜索概念与文章…" autocomplete="off"/>
+    <span class="meta">100 概念 · 173 译文</span>
+    <div class="fontctl" role="group" aria-label="字号">
+      <button type="button" data-fs="-1" title="减小字号">A−</button>
+      <button type="button" data-fs="0" title="默认字号">A</button>
+      <button type="button" data-fs="1" title="放大字号">A+</button>
+    </div>
+    <div class="theme-slot"></div>
+    <div id="hits"></div>
+  </div>
+  <div class="doc-layout"><article class="doc">
+          <div class="meta-line">
+            <span class="tag">文章</span>
+            <span>2026-09-28</span>
+            
+            <span class="tag">Claude Platform</span>
+            <a href="https://claude.dev/blog/building-with-claude-sonnet-5-5/" target="_blank" rel="noopener">原文 ↗</a>
+            <a href="/en/articles/building-with-claude-sonnet-5-5.html">English</a>
+
+          </div>
+          <h1>使用 Claude Sonnet 5.5 构建</h1>
+          <p class="doc-sub">Building with Claude Sonnet 5.5</p>
+          <p>Claude Sonnet 5.5 是继 <a href="https://claude.dev/blog/getting-the-most-out-of-opus-5-5/">Opus 5.5</a> 之后，Claude 5.5 家族中的第二个模型。它相比 Sonnet 5 是一次明显的升级，更聪明、更高效，速度也提升了 30%。每 token 的价格保持不变，而且由于 Sonnet 5.5 完成同样的工作通常需要的 token 少得多，对大多数工作而言成本最多可降低 30%。</p>
+<p><img src="https://claude.dev/media/dca9efdc2515061f31f7244c9c4825c7e29f9e8d9b0b0da5e1259a4bca669d3d.jpg" alt="两块分别标着 Claude Sonnet 5 和 Claude Sonnet 5.5 的空白画布被一笔一笔地填满，每块画布下方都有一个不断累加的画笔引擎调用计数，同时每个模型编写的代码绘制出一幅城市天际线的日落鸟瞰图。最后画面定格为并排的四块面板：那张照片，以及 Claude Sonnet 5、Claude Sonnet 5.5 和 Claude Opus 5.5 各自的画作。"></p>
+<p><strong>图 A</strong> Lance Martin 的代码作画演示：每个模型编写代码，重绘同一张照片。从左到右：照片、Claude Sonnet 5、Claude Sonnet 5.5 和 Claude Opus 5.5。</p>
+<p><em>感谢 <a href="https://x.com/jkeatn">@jkeatn</a> 提供代码作画相关的想法，感谢 <a href="https://x.com/IceSolst">@IceSolst</a> 提供参考图片。</em></p>
+<p>本指南讲的是如何用这个模型来构建。想试用的话，按原样运行下面这个请求：</p>
+<pre class="code"><code>import anthropic
+
+client = anthropic.Anthropic()
+
+response = client.messages.create(
+    model=&quot;claude-sonnet-5-5&quot;,
+    max_tokens=4096,
+    messages=[
+        {
+            &quot;role&quot;: &quot;user&quot;,
+            &quot;content&quot;: &quot;Analyze the trade-offs between microservices and monolithic architectures&quot;,
+        }
+    ],
+    output_config={&quot;effort&quot;: &quot;medium&quot;},
+</code></pre><p>)</p>
+<p>for block in response.content:
+if block.type == &quot;text&quot;:
+print(block.text)</p>
+<p>这个循环按类型读取每个内容块，因为 Sonnet 5.5 默认会思考，所以响应可能以一个 <code>thinking</code> 块开头，而读取 <code>content[0].text</code> 的代码会因此出错。</p>
+<h2 id="h-1">在 SONNET 5.5 与 OPUS 5.5 之间选择</h2>
+<p>在 Claude 5.5 家族中，Opus 5.5 是为需要审慎判断的复杂工作而打造的。对于范围明确的日常任务，比如修复 bug 和快速迭代功能，请使用 Sonnet 5.5。它还能制作精美的文档、幻灯片和电子表格，并且对设计有很强的鉴赏力。它的速度使其非常适合快速迭代。<a href="https://claude.dev/blog/which-claude-model-should-you-build-with/">Claude Haiku 5.5</a> 将在未来几周加入这个家族，面向高用量、低延迟的工作流。</p>
+<table>
+<thead>
+<tr>
+<th>你的工作负载</th>
+<th>从哪个模型开始</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>范围明确的日常编码：修复 bug、快速迭代功能、对照需求进行验证</td>
+<td>Sonnet 5.5</td>
+</tr>
+<tr>
+<td>高用量的日常开发</td>
+<td>Sonnet 5.5</td>
+</tr>
+<tr>
+<td>精美的文档、幻灯片和电子表格，例如单页文档、图表、摘要幻灯片、文档编辑和电子表格清理，这类工作设计眼光会有帮助</td>
+<td>Sonnet 5.5</td>
+</tr>
+<tr>
+<td>你反复运行的、定义明确的智能体任务：调查、审查、起草</td>
+<td>Sonnet 5.5</td>
+</tr>
+<tr>
+<td>需要审慎判断的复杂工作，包括长时程智能体式编码和知识工作</td>
+<td>Opus 5.5</td>
+</tr>
+<tr>
+<td>最困难的问题，你需要最强的智能</td>
+<td>Opus 5.5</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>&quot;在 Epic 的早期测试中，Claude Sonnet 5.5 达到了你对更高层级模型所期待的质量标准，在一次系统设计审计和一次数据流审查中都经受住了考验。这个新模型处理了数万行游戏系统架构代码，保持了响应迅捷，完成了耗时数小时的任务，而且所需的提示指导更少。&quot;（Daniel Vogel，Epic Games 首席运营官）</p>
+</blockquote>
+<p>当任务有明确的规格和验证结果的方法时，Sonnet 5.5 最为合适。正如<a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-5">提示指南</a>所说，&quot;对于最困难的长时程工作，Opus 模型是更好的选择。&quot;</p>
+<h2 id="h-2">定价</h2>
+<table>
+<thead>
+<tr>
+<th>每百万 token</th>
+<th>Sonnet 5.5</th>
+<th>Opus 5.5</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>输入</td>
+<td>$2</td>
+<td>$4</td>
+</tr>
+<tr>
+<td>输出</td>
+<td>$10</td>
+<td>$20</td>
+</tr>
+<tr>
+<td>缓存写入，5 分钟</td>
+<td>$2.50</td>
+<td>$5</td>
+</tr>
+<tr>
+<td>缓存写入，1 小时</td>
+<td>$4</td>
+<td>$8</td>
+</tr>
+<tr>
+<td>缓存读取</td>
+<td>$0.20</td>
+<td>$0.20</td>
+</tr>
+</tbody>
+</table>
+<p>Sonnet 5.5 的所有价格，包括批处理和提示词缓存，都与 Sonnet 5 相同，因此更换模型 ID 不会改变你的每 token 账单。仅限美国境内推理（<code>inference_geo: &quot;us&quot;</code>）按标准价格的 1.1 倍计费。</p>
+<p>虽然每 token 的价格不变，但总账单会变化，因为如前所述，Sonnet 5.5 每个任务通常比 Sonnet 5 使用更少的 token。</p>
+<p>请注意，不同产品界面对 Sonnet 可能设有不同的默认 effort，例如 Claude Platform 上为 high，而 <a href="https://claude.com/product/claude-code">Claude Code</a> 中为 medium。</p>
+<p>Sonnet 5.5 使用高分辨率图像档位，长边最高 2576 像素，一张 2000×1500 的图像消耗的 token 约为 Sonnet 4.6、Sonnet 4.5 或 Haiku 4.5 上的 2.5 倍。如果你不需要那样的细节，请在发送前先缩小尺寸。</p>
+<h2 id="h-3">模型详情</h2>
+<table>
+<thead>
+<tr>
+<th>详情</th>
+<th>Sonnet 5.5</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>模型 ID</strong></td>
+<td>在 Claude API、Claude Platform on AWS、Google Cloud 和 Microsoft Foundry 上为 <code>claude-sonnet-5-5</code>；在 Amazon Bedrock 上为 <code>anthropic.claude-sonnet-5-5</code></td>
+</tr>
+<tr>
+<td><strong>上下文窗口</strong></td>
+<td>1M token，原生，无需 beta 标头</td>
+</tr>
+<tr>
+<td><strong>最大输出</strong></td>
+<td>128k token；在 Message Batches API 上配合 <code>output-300k-2026-03-24</code> beta 标头最高可达 300k</td>
+</tr>
+<tr>
+<td><strong>知识截止日期</strong></td>
+<td>2026 年 6 月</td>
+</tr>
+<tr>
+<td><strong>思考</strong></td>
+<td>默认开启（自适应思考）；<code>between_tools</code> 会关闭前置思考</td>
+</tr>
+<tr>
+<td><strong>Effort 级别</strong></td>
+<td><code>low</code>、<code>medium</code>、<code>high</code>、<code>xhigh</code>、<code>max</code></td>
+</tr>
+<tr>
+<td><strong>默认 effort</strong></td>
+<td>Claude API 上为 <code>high</code>；Claude Code 中为 <code>medium</code></td>
+</tr>
+<tr>
+<td><strong>分词器</strong></td>
+<td>与 Sonnet 5 相同</td>
+</tr>
+<tr>
+<td><strong>最小可缓存提示词</strong></td>
+<td>512 token（Sonnet 5 上为 1,024）</td>
+</tr>
+<tr>
+<td><strong>速率限制</strong></td>
+<td>与 Sonnet 5 分开，默认档位值相同</td>
+</tr>
+<tr>
+<td><strong>Priority Tier</strong></td>
+<td>在 Claude API 上可用</td>
+</tr>
+<tr>
+<td><strong>数据留存</strong></td>
+<td>符合条件的客户可使用零数据留存</td>
+</tr>
+</tbody>
+</table>
+<p>Claude API 默认使用 <code>high</code>，让你从强劲的结果起步。从这里开始，做评估，然后选择你的工作负载所需的 effort 级别。如果你忍不住想用 <code>xhigh</code> 或 <code>max</code> effort，请记住 Sonnet 5.5 会思考更久、花费更多。在某些任务上，你可能会失去 Sonnet 之所以有用的一些特质：它在质量、速度和成本之间的平衡。那种情况下，请考虑 Opus 5.5。</p>
+<h2 id="h-4">从 SONNET 5 迁移</h2>
+<p>思考默认开启。如果你之前运行 Sonnet 5 时关闭了思考，可以用 <code>between_tools</code> 关闭前置思考。下面的第 1 步展示了做法。</p>
+<p>把模型 ID 改为 <code>claude-sonnet-5-5</code>，然后逐一处理五项破坏性变更和一项响应结构变更。<a href="https://platform.claude.com/docs/en/models/sonnet-5-5/migration-guide">Sonnet 5.5 迁移指南</a>完整介绍了每一项。</p>
+<p>Claude Code 也可以替你完成迁移。运行 <code>/claude-api migrate this project to claude-sonnet-5-5</code> 来调用内置的 <a href="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/claude-api-skill#migrating-to-a-newer-claude-model">Claude API skill</a>，它会在你的代码库中应用模型 ID 替换和破坏性的参数变更。</p>
+<h3 id="h-5">1. 用 between_tools 关闭前置思考</h3>
+<p>在 Sonnet 5.5 上，不带 <code>thinking</code> 字段的请求会以自适应思考运行，而 <code>thinking: {&quot;type&quot;: &quot;disabled&quot;}</code> 会返回 400 错误。请改为发送新的 <code>between_tools</code> 设置。使用 <code>between_tools</code> 时，思考只发生在工具调用之间，总响应时间相同或更快。</p>
+<pre class="code"><code># Before: Claude Sonnet 5
+</code></pre><pre class="code"><code>client.messages.create(
+    model=&quot;claude-sonnet-5&quot;,
+    max_tokens=16000,
+    thinking={&quot;type&quot;: &quot;disabled&quot;},
+    output_config={&quot;effort&quot;: &quot;xhigh&quot;},
+    messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;...&quot;}],
+)
+</code></pre><pre class="code"><code># After: Claude Sonnet 5.5
+client.messages.create(
+    model=&quot;claude-sonnet-5-5&quot;,
+    max_tokens=16000,
+    thinking={&quot;type&quot;: &quot;between_tools&quot;},
+    output_config={&quot;effort&quot;: &quot;high&quot;},
+    messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;...&quot;}],
+)
+</code></pre><p>这个示例还把 effort 从 <code>xhigh</code> 降到了 <code>high</code>，因为 <code>between_tools</code> 有以下限制：</p>
+<ul>
+<li><code>between_tools</code> 在 <code>low</code>、<code>medium</code> 和 <code>high</code> effort 下可用。在 <code>xhigh</code> 或 <code>max</code> 下会返回 400 错误；要在这些级别运行，请使用自适应思考。</li>
+<li>它不接受其他字段。随它一起发送 <code>display</code>、<code>budget_tokens</code> 或 <code>block_binding</code> 会返回 400 错误。</li>
+<li>使用 <code>between_tools</code> 时，effort 不能在对话中途改变。要逐轮改变 effort，请使用自适应思考。</li>
+<li>模型在工具调用之间写出的简短进度更新仍会以 <code>thinking</code> 块的形式返回，带有摘要文本。请按类型读取内容块，并将这些块连同助手轮次的其他内容原样传回。没有工具时，响应只包含文本。</li>
+<li>它在所有提供 Sonnet 5.5 的平台上都可用，无需 beta 标头。如果你的 SDK 版本没有定义 <code>between_tools</code>，请更新它。</li>
+</ul>
+<p>如果你用 <code>between_tools</code> 关闭了前置思考，那么对于没有工具、但需要几步推理的请求，请改用自适应思考。</p>
+<h3 id="h-6">2. 用 auto 加严格工具替换强制 tool_choice</h3>
+<p>类型为 <code>any</code> 或 <code>tool</code> 的 <code>tool_choice</code> 会返回 400 错误，在 token 计数端点上也是如此。请发送 <code>auto</code>，把工具标记为 <code>strict: true</code> 使其输入符合 schema，并在提示词中说明何时使用它：</p>
+<pre class="code"><code>weather_tool = {
+    &quot;name&quot;: &quot;get_weather&quot;,
+    &quot;description&quot;: &quot;Get the current weather in a given location&quot;,
+    &quot;input_schema&quot;: {
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;properties&quot;: {&quot;location&quot;: {&quot;type&quot;: &quot;string&quot;}},
+        &quot;required&quot;: [&quot;location&quot;],
+        &quot;additionalProperties&quot;: False,
+    },
+    &quot;strict&quot;: True,
+}
+
+client.messages.create(
+    model=&quot;claude-sonnet-5-5&quot;,
+    max_tokens=1024,
+    tools=[weather_tool],
+    tool_choice={&quot;type&quot;: &quot;auto&quot;},  # was {&quot;type&quot;: &quot;tool&quot;, &quot;name&quot;: &quot;get_weather&quot;}
+    messages=[
+        {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;What's the weather in Paris? Use the get_weather tool.&quot;}
+    ],
+</code></pre><p>)</p>
+<p>严格工具调用要求每个对象上都设置 <code>additionalProperties: false</code>。</p>
+<h3 id="h-7">3. 保持对话只追加</h3>
+<p>Sonnet 5.5 的思考块与模型和对话绑定。Sonnet 5.5 能读取 Sonnet 5 的思考块，因此从 Sonnet 5 切换到 Sonnet 5.5 的对话会保留其推理。其他模型都无法读取 Sonnet 5.5 的思考块。</p>
+<h3 id="h-8">4. 将计算机使用迁移到工具集</h3>
+<p>在 Claude API 和 Google Cloud 上，Sonnet 5.5 仅通过 <code>{&quot;type&quot;: &quot;computer_toolset_20260801&quot;}</code> 支持计算机使用；声明 <code>computer_20251124</code> 的请求会返回 400 错误。请从请求中移除 <code>anthropic-beta: computer-use-2025-11-24</code> 标头，并在 SDK 中移除 <code>betas</code> 参数，通过标准客户端而非 beta 命名空间调用 Messages API。替换 <code>tools</code> 条目，并更新你的智能体循环，以处理成员 <code>tool_use</code> 块、批量操作以及结果上的 <code>toolset_name</code>。如果你发送了 <code>fine-grained-tool-streaming-2025-05-14</code> beta 标头，也请移除它，因为它与工具集条目一起出现时会返回 400 错误；改为在每个需要它的工具上设置 <code>eager_input_streaming: true</code>。Amazon Bedrock 仍然接受 <code>computer_20251124</code>。</p>
+<h3 id="h-9">5. 检查你的顾问配对</h3>
+<p>使用顾问工具时，Sonnet 5.5 执行器会拒绝 Opus 4.8、Opus 4.7 和 Sonnet 5 作为顾问。可接受的顾问包括 Opus 5.5、Opus 5 以及 Sonnet 5.5 自身。来自每个可接受顾问的建议都会以加密形式返回，作为 <code>advisor_redacted_result</code> 块，因此你的代码无法读取建议文本。</p>
+<h3 id="h-10">6. 从思考块读取工具调用之间的文本</h3>
+<p>这项变更不会导致错误，但 UI 可能不再显示模型在工具调用之间的备注。这些备注如果超过一两句话，会以进度更新 <code>thinking</code> 块的形式返回，而在默认 <code>display</code> 下它们是空的。</p>
+<p>使用自适应思考时，将 <code>thinking.display</code> 设为 <code>&quot;updates&quot;</code>（beta，需 <code>thinking-display-updates-2026-08-18</code> 标头）或 <code>&quot;summarized&quot;</code>，并在其后的 <code>tool_use</code> 块之前渲染每个非空的 <code>thinking</code> 块。使用 <code>between_tools</code> 时，文本返回时不带 <code>display</code>。</p>
+<p>Sonnet 5.5 还新增了逐消息 effort（beta）、对话中途系统消息和对话中途工具变更（beta）。如果你是从 Sonnet 4.6 或更早版本，或从 Haiku 4.5 迁移，<a href="https://platform.claude.com/docs/en/models/sonnet-5-5/migration-guide">迁移指南</a>为每个起始模型都提供了检查清单。</p>
+<h2 id="h-11">调优</h2>
+<h3 id="h-12">重新运行你的 effort 扫描</h3>
+<p>Effort 级别经过了重新校准，因此某个级别产生的思考量不再与 Sonnet 5 上相同，你原来的设置不会沿用。除非你的工作负载是智能体式的或对延迟敏感，否则从 <code>high</code> 开始。对于智能体式编码和多步工具调用，规格明确的任务从 <code>medium</code> 开始，更难或更长的任务则转向 <code>high</code>。对于聊天和其他对延迟敏感的工作，从 <code>medium</code> 或 <code>low</code> 开始。只有在你的评估显示质量提升的地方才使用 <code>xhigh</code> 或 <code>max</code>。</p>
+<p>思考会计入 <code>max_tokens</code>，所以要留出空间。对于智能体式编码，将 <code>max_tokens</code> 设为 128,000，即模型的最大值，并流式返回响应。想减少思考，就降低 effort 级别，因为在系统提示词中要求模型少思考并不能可靠地减少思考。</p>
+<h3 id="h-13">移除 Sonnet 5 的变通做法</h3>
+<p>现有的 Sonnet 5 提示词应该无需改动就能表现良好。如果你的提示词带有变通做法，例如拒答引导、工具调用重试补丁或&quot;不要偷懒&quot;，请移除它们并重新运行你的评估，然后再调优其他任何东西。</p>
+<h3 id="h-14">在低 effort 下要求真实检查</h3>
+<p>Sonnet 5.5 通常会在报告变更完成之前检查自己的工作，但在 <code>low</code> effort 下，它有时会跳过一项实际检验该变更的检查。如果你看到变更被报告为完成却没有测试或构建输出，提示指南建议使用下面这段系统提示词：</p>
+<pre class="code"><code>When you change code that can be run, built, or type-checked, run a real
+check that exercises the change before reporting it done: the project's
+tests, type-checker, or build, or the changed command itself. A syntax-only
+check, or a check command that failed to start, does not count; if all
+that is missing is the project's declared dependencies, install them with
+its own package manager and lockfile (e.g. npm install, pip
+install -r requirements.txt), never via sudo or the system package manager,
+unless told not to. Only if no real check can run here, say which one you
+did not run and why instead of reporting the change as done.
+</code></pre><h3 id="h-15">用 thinking.display 展示进度</h3>
+<p>不要要求模型在响应中写出它的推理，因为那会招致 <code>reasoning_extraction</code> 拒答。改为读取摘要化的思考：</p>
+<pre class="code"><code>thinking={&quot;type&quot;: &quot;adaptive&quot;, &quot;display&quot;: &quot;summarized&quot;}
+</code></pre><p>如果希望单独展示面向用户的进度备注，请使用 <code>display: &quot;updates&quot;</code>（beta）。如果你希望在可预测的节点获得更新，例如在第一次工具调用前给出一行、在结尾给出简短回顾，请在系统提示词中说明。</p>
+<h3 id="h-16">缓存更多提示词</h3>
+<p>最小可缓存提示词降至 512 token，因此更短的系统提示词和工具定义现在也符合条件。缓存读取的成本是输入价格的十分之一。在请求之间改变顶层 effort 会<a href="https://claude.dev/blog/lessons-from-building-claude-code-prompt-caching-is-everything/">使缓存失效</a>；要以不同级别运行某一轮，请使用逐消息 effort（beta），它会保留缓存。</p>
+<h2 id="h-17">拒答与回退</h2>
+<p>在我们的自动化行为审计中，Sonnet 5.5 在大多数对齐与诚实性指标上优于或持平 Sonnet 5。它也是首个具备与我们最强模型类似网络安全防护措施的 Sonnet 模型。大多数常规软件开发不受影响。</p>
+<p>被拒答的请求返回 HTTP 200，带有 <code>stop_reason: &quot;refusal&quot;</code>，<code>stop_details</code> 会指明五个类别之一：<code>cyber</code>、<code>bio</code>、<code>frontier_llm</code>、<code>reasoning_extraction</code> 或 <code>general_harms</code>。服务端回退（<code>fallbacks: &quot;default&quot;</code>，beta，Claude API）会在 Sonnet 5 上重试 <code>cyber</code> 和 <code>frontier_llm</code> 拒答。它不会重试另外三类。你也可以使用 SDK 中间件或自己的重试逻辑。</p>
+<p>对于合法的安全工作，Cyber Verification Program 很快将扩展到包含 Sonnet 5.5。</p>
+<h2 id="h-18">可用性</h2>
+<p>Claude Sonnet 5.5 即日起在以下平台可用。在开发者平台上，请使用这些模型 ID：</p>
+<ul>
+<li>Claude API，为 <code>claude-sonnet-5-5</code></li>
+<li>Amazon Bedrock，为 <code>anthropic.claude-sonnet-5-5</code></li>
+<li>Claude Platform on AWS，为 <code>claude-sonnet-5-5</code></li>
+<li>Google Cloud，为 <code>claude-sonnet-5-5</code></li>
+<li>Microsoft Foundry，为 <code>claude-sonnet-5-5</code>，仅限 Global Standard 部署</li>
+</ul>
+<h3 id="h-19">在 Claude Code 中</h3>
+<p>从 Claude Code v2.1.284（Agent SDK for TypeScript v0.3.284 或更高版本）起，<code>sonnet</code> 别名在 Claude API 上解析为 Sonnet 5.5。它默认以 <code>medium</code> effort 运行，原生支持 1M 上下文窗口。在 Claude Code 中你无法为 Sonnet 5.5 关闭思考，effort 决定模型思考多少。Sonnet 5.5 没有快速模式。<code>default</code> 模型仍是 Opus 5.5，因此对于范围明确的任务，用 <code>/model sonnet</code> 切换。</p>
+<p>希望你喜欢试用 Sonnet 5.5，一如既往，欢迎分享反馈。</p>
+
+          <section class="rel-block"><h3>本文涉及的概念</h3><div class="rel-chips"><a href="/wiki/Claude-Opus-5-5.html">Claude Opus 5.5</a><a href="/wiki/自适应思考.html">自适应思考</a><a href="/wiki/努力等级.html">努力等级</a><a href="/wiki/提示缓存.html">提示缓存</a><a href="/wiki/Claude-Code.html">Claude Code</a><a href="/wiki/上下文窗口.html">上下文窗口</a></div></section>
+          <nav class="pager"><a class="pager-cell" href="/read/articles/automating-eval-design-and-hillclimbing.html"><span>← 上一篇</span><b>用 Claude 自动化评估设计与爬山优化</b></a><a class="pager-cell" href="/read/articles/spending-your-effort.html"><span>下一篇 →</span><b>使用 Claude Code：花好你的 effort</b></a></nav>
+          <div class="note">本文由模型翻译并经二次校对，产品行为、价格与限制以<a href="https://claude.dev/blog/building-with-claude-sonnet-5-5/" target="_blank" rel="noopener">英文原文</a>为准。</div>
+        </article><aside class="toc-rail"><nav class="toc-list"><div class="toc-h">本文目录</div><a href="#h-1" class="">在 SONNET 5.5 与 OPUS 5.5 之间选择</a><a href="#h-2" class="">定价</a><a href="#h-3" class="">模型详情</a><a href="#h-4" class="">从 SONNET 5 迁移</a><a href="#h-5" class="lv3">1. 用 between_tools 关闭前置思考</a><a href="#h-6" class="lv3">2. 用 auto 加严格工具替换强制 tool_choice</a><a href="#h-7" class="lv3">3. 保持对话只追加</a><a href="#h-8" class="lv3">4. 将计算机使用迁移到工具集</a><a href="#h-9" class="lv3">5. 检查你的顾问配对</a><a href="#h-10" class="lv3">6. 从思考块读取工具调用之间的文本</a><a href="#h-11" class="">调优</a><a href="#h-12" class="lv3">重新运行你的 effort 扫描</a><a href="#h-13" class="lv3">移除 Sonnet 5 的变通做法</a><a href="#h-14" class="lv3">在低 effort 下要求真实检查</a><a href="#h-15" class="lv3">用 thinking.display 展示进度</a><a href="#h-16" class="lv3">缓存更多提示词</a><a href="#h-17" class="">拒答与回退</a><a href="#h-18" class="">可用性</a><a href="#h-19" class="lv3">在 Claude Code 中</a></nav></aside></div>
+  <footer>原文版权归 Anthropic PBC 所有 · 非官方中文整理 · <a href="https://github.com/yibie/claude-best-practices-zh">GitHub</a></footer>
+</main></div>
+<script src="/theme.js" defer></script>
+<script>
+(function(){
+  var root=document.documentElement;
+  // 字号
+  var FONTS=[15,16,17.5,19];
+  var fs=Number(localStorage.getItem('bp-font')||1)||1;
+  var applyFs=function(v){fs=Math.max(0,Math.min(FONTS.length-1,v));root.style.setProperty('--doc-font',FONTS[fs]+'px');localStorage.setItem('bp-font',String(fs));
+    document.querySelectorAll('.fontctl button').forEach(function(b){b.classList.toggle('on',Number(b.dataset.fs)===0?fs===1:false);});};
+  if(document.querySelector('.doc')) applyFs(fs);
+  document.querySelectorAll('.fontctl button').forEach(function(b){
+    b.addEventListener('click',function(){ var d=Number(b.dataset.fs); applyFs(d===0?1:fs+d); });
+  });
+  // 阅读进度
+  var bar=document.querySelector('#readbar i');
+  if(!bar) return;
+  var main=document.querySelector('main');
+  var scroller=null;
+  var nodes=[document.scrollingElement||document.documentElement];
+  var update=function(){
+    var el=document.scrollingElement||document.documentElement;
+    var max=el.scrollHeight-el.clientHeight;
+    var pct=max>0?Math.min(100,(el.scrollTop/max)*100):0;
+    var doc=document.querySelector('.doc');
+    if(doc){var r=doc.getBoundingClientRect();var top=r.top+el.scrollTop;var h=r.height;var seen=(el.scrollTop+el.clientHeight*0.5-top)/h;pct=Math.max(2,Math.min(100,seen*100));}
+    bar.style.width=pct.toFixed(1)+'%';
+  };
+  document.addEventListener('scroll',update,{passive:true});
+  window.addEventListener('resize',update);
+  update();
+})();
+</script>
+<script>
+const q=document.getElementById('q'),hits=document.getElementById('hits');
+let idx=null,loading=null,timer=null;
+const ensure=async()=>{if(idx)return idx;if(!loading)loading=fetch('/search.json').then(r=>r.json()).then(d=>{idx=d;return d;});return loading;};
+q.addEventListener('input',()=>{clearTimeout(timer);const k=q.value.trim().toLowerCase();
+  if(!k){hits.style.display='none';return;}
+  hits.style.display='block';hits.innerHTML='<a>搜索中…</a>';
+  timer=setTimeout(async()=>{const data=await ensure();
+    const out=data.map(d=>({d,s:d.t.toLowerCase().includes(k)?0:1})).filter(x=>x.s===0||x.d.x.toLowerCase().includes(k)).sort((a,b)=>a.s-b.s).slice(0,18).map(x=>x.d);
+    hits.innerHTML=out.length?out.map(d=>'<a href="'+d.u+'">'+d.t+'<span class="k">'+d.k+'</span></a>').join(''):'<a>没有匹配结果</a>';},120);});
+q.addEventListener('keydown',e=>{if(e.key==='Enter'){const a=hits.querySelector('a[href]');if(a)location.href=a.getAttribute('href');}});
+document.addEventListener('click',e=>{if(!e.target.closest('#hits')&&e.target!==q)hits.style.display='none';});
+</script>
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+const dark = document.documentElement.dataset.theme !== 'light';
+mermaid.initialize({ startOnLoad: true, theme: dark ? 'dark' : 'neutral' });
+document.addEventListener('themechange', () => location.reload());
+</script>
+</body></html>

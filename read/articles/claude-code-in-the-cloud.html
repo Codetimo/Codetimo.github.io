@@ -1,0 +1,542 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>云端 Claude Code：云会话实战指南 · Claude 最佳实践</title>
+<meta name="description" content="What changes when Claude Code runs on its own machine, the workflows where that pays off, and how to connect GitHub on the first try.
+
+
+"/>
+<meta name="theme-color" content="#0a0b0d"/>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23e0795c'/></svg>"/>
+<script>(function(){try{var c=localStorage.getItem('bp-theme')||'auto';var m=window.matchMedia('(prefers-color-scheme: dark)').matches;var t=c==='auto'?(m?'dark':'light'):c;document.documentElement.dataset.theme=t;document.documentElement.dataset.choice=c;}catch(e){}})();</script>
+<style>
+:root{
+  --bg:#0a0b0d; --bg2:#0c0e12; --panel:#101318; --panel2:#151a21;
+  --ink:#eceef1; --dim:#9aa1ab; --faint:#5d646e;
+  --line:rgba(255,255,255,.09); --line-strong:rgba(255,255,255,.16);
+  --accent:#e0795c; --accent-soft:rgba(224,121,92,.14);
+  --link:#8fb0ff; --code-bg:#151c27; --mark:rgba(224,121,92,.28);
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+html[data-theme="light"]{
+  --bg:#f6f5f2; --bg2:#efece7; --panel:#fffefa; --panel2:#f2efe9;
+  --ink:#15171b; --dim:#5a6068; --faint:#8b9099;
+  --line:rgba(20,22,26,.12); --line-strong:rgba(20,22,26,.24);
+  --accent:#c05a3a; --accent-soft:rgba(192,90,58,.12);
+  --link:#2f5bd0; --code-bg:#ece9e2; --mark:rgba(192,90,58,.2);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration:none}
+a:hover{text-decoration:underline}
+.layout{display:flex;min-height:100vh}
+
+/* sidebar */
+.side{width:272px;flex:0 0 272px;border-right:1px solid var(--line);background:var(--bg2);position:sticky;top:0;height:100vh;overflow:auto;padding-bottom:36px}
+.brand{display:block;padding:18px 20px 14px;border-bottom:1px solid var(--line)}
+.brand b{display:block;font-family:var(--mono);font-size:13px;color:var(--ink);letter-spacing:.02em}
+.brand span{font-size:11.5px;color:var(--faint);font-family:var(--mono)}
+.quick{display:flex;gap:6px;padding:11px 16px;border-bottom:1px solid var(--line)}
+.quick a{font-size:11.5px;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-family:var(--mono)}
+.quick a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+.nav{padding:10px 10px}
+.group{margin-bottom:12px}
+.glabel{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--faint);text-transform:uppercase;padding:6px 8px}
+details{margin:1px 0}
+summary{cursor:pointer;padding:5px 8px;border-radius:6px;font-size:13px;color:var(--dim);display:flex;justify-content:space-between;gap:8px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:hover{background:var(--panel);color:var(--ink)}
+summary span{color:var(--faint);font-size:11px;font-family:var(--mono)}
+details ul{list-style:none;margin:2px 0 6px;padding:0 0 0 6px;border-left:1px solid var(--line)}
+details li a{display:block;padding:3px 8px;font-size:12.5px;color:var(--dim);border-radius:5px;line-height:1.5}
+details li a:hover{background:var(--panel);color:var(--ink);text-decoration:none}
+details li.on a{color:var(--ink);background:var(--panel2);box-shadow:inset 2px 0 0 var(--accent)}
+
+/* main */
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 26px;
+  background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar input{flex:1;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--ink);
+  padding:7px 11px;font-size:13px;outline:none;font-family:var(--sans)}
+.topbar input::placeholder{color:var(--faint)}
+.topbar input:focus{border-color:var(--accent)}
+.topbar .meta{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--faint);white-space:nowrap}
+#hits{position:absolute;top:52px;left:26px;width:min(520px,70vw);max-height:62vh;overflow:auto;background:var(--panel);
+  border:1px solid var(--line-strong);border-radius:12px;display:none;z-index:30;box-shadow:0 18px 48px rgba(0,0,0,.35)}
+#hits a{display:block;padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink);font-size:13px}
+#hits a:last-child{border-bottom:none}
+#hits a:hover{background:var(--panel2);text-decoration:none}
+#hits .k{color:var(--faint);font-size:11px;display:block;font-family:var(--mono);margin-top:2px}
+
+article{max-width:840px;padding:40px 28px 96px;margin:0 auto;width:100%}
+article h1{font-size:clamp(26px,3.4vw,34px);line-height:1.3;margin:0 0 12px;letter-spacing:-.015em}
+article h2{font-size:20px;margin:40px 0 12px;padding-top:12px;border-top:1px solid var(--line)}
+article h3{font-size:16.5px;margin:26px 0 8px}
+article p{margin:12px 0}
+article ul,article ol{padding-left:22px}
+article li{margin:5px 0}
+article blockquote{margin:16px 0;padding:10px 16px;border-left:2px solid var(--accent);background:var(--panel);color:var(--dim);border-radius:0 8px 8px 0}
+article code{background:var(--code-bg);padding:1px 5px;border-radius:4px;font-size:13.5px;font-family:var(--mono)}
+article pre{margin:16px 0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto}
+article pre code{background:none;padding:0;font-size:13px;line-height:1.65}
+article table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;display:block;overflow:auto}
+article th,article td{border:1px solid var(--line);padding:7px 11px;text-align:left;vertical-align:top}
+article th{background:var(--panel);font-weight:600;font-family:var(--mono);font-size:12.5px;letter-spacing:.02em}
+article img{max-width:100%;border-radius:8px;margin:14px 0;border:1px solid var(--line)}
+article hr{border:none;border-top:1px solid var(--line);margin:30px 0}
+
+.meta-line{color:var(--faint);font-size:12.5px;margin-bottom:24px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-family:var(--mono)}
+.tag{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:1px 9px;background:var(--panel);font-family:var(--mono)}
+.mermaid{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin:18px 0;text-align:center;overflow:auto}
+.note{font-size:13px;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:16px 0}
+footer{padding:16px 28px 40px;border-top:1px solid var(--line);color:var(--faint);font-size:12px;text-align:center;font-family:var(--mono)}
+footer a{color:var(--faint)}
+
+/* 索引表 */
+.idx-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin:34px 0 10px;
+  border-bottom:1px solid var(--line);padding-bottom:8px}
+.idx-head h2{font-family:var(--mono);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:0;border:none;padding:0}
+.idx-head .n{font-family:var(--mono);font-size:11.5px;color:var(--faint)}
+.idx-row{display:grid;grid-template-columns:1fr auto;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.idx-row:hover{background:color-mix(in srgb,var(--panel) 60%,transparent)}
+.idx-row .t{font-size:15px;color:var(--ink);line-height:1.5}
+.idx-row .t small{display:block;color:var(--faint);font-size:12px;font-family:var(--mono);margin-top:2px}
+.idx-row .m{font-family:var(--mono);font-size:11px;color:var(--faint);white-space:nowrap;text-align:right}
+.row-links{display:inline-flex;gap:8px;margin-left:8px}
+.row-links a{font-size:10.5px;color:var(--faint);border-bottom:1px dotted var(--line-strong)}
+.row-links a:hover{color:var(--accent);text-decoration:none}
+.idx-row .m b{color:var(--accent);font-weight:500}
+.cat-block{margin:34px 0 44px;scroll-margin-top:70px}
+.cat-block h3{font-size:15px;margin:0 0 4px;display:flex;justify-content:space-between;align-items:baseline}
+.cat-block h3 span{font-family:var(--mono);font-size:11px;color:var(--faint)}
+.hero-mini{padding:44px 0 18px}
+.hero-mini h1{font-size:clamp(30px,4.4vw,44px);line-height:1.15;letter-spacing:-.02em;margin:0 0 12px}
+.hero-mini h1 em{font-style:normal;color:var(--accent)}
+.hero-mini p{color:var(--dim);font-size:16px;margin:0;max-width:640px}
+
+
+/* 阅读进度与字号 */
+#readbar{position:fixed;top:0;left:0;right:0;height:2px;z-index:40;background:transparent;pointer-events:none}
+#readbar i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s linear}
+.fontctl{display:inline-flex;align-items:center;gap:1px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:1px}
+.fontctl button{background:none;border:0;color:var(--dim);font-family:var(--mono);font-size:11px;padding:3px 7px;border-radius:6px;cursor:pointer}
+.fontctl button:hover{color:var(--ink);background:var(--panel2)}
+.fontctl button.on{color:var(--accent)}
+
+/* 文章页排版 */
+article.doc{max-width:760px}
+.doc-sub{color:var(--faint);font-size:13px;margin:-6px 0 26px;font-family:var(--mono)}
+.doc h1{font-size:clamp(25px,3vw,32px);line-height:1.28}
+.doc h2{font-size:20px;margin:38px 0 12px}
+.doc h3{font-size:16.5px}
+.doc p{font-size:var(--doc-font,16px);line-height:1.85;color:var(--dim)}
+.doc li{font-size:calc(var(--doc-font,16px) - 0.5px);line-height:1.8}
+.doc blockquote{font-size:calc(var(--doc-font,16px) - 0.5px)}
+.doc h2{font-size:calc(var(--doc-font,16px) + 4px)}
+.doc blockquote{font-size:15.5px}
+.doc table{table-layout:auto}
+.doc td:first-child,.doc th:first-child{min-width:4.5em}
+.doc pre{font-size:13px;line-height:1.65}
+.doc-foot{color:var(--faint);font-size:12px;margin-top:36px}
+.rel-block{margin:44px 0 8px;border-top:1px solid var(--line);padding-top:18px}
+.rel-block h3{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin:0 0 10px}
+.rel-chips{display:flex;gap:7px;flex-wrap:wrap}
+.rel-chips a{font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:3px 11px;color:var(--dim);background:var(--panel)}
+.rel-chips a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:34px 0 10px}
+.pager-cell{display:flex;flex-direction:column;gap:3px;border:1px solid var(--line);border-radius:12px;padding:11px 14px;background:var(--panel);color:var(--dim)}
+.pager-cell:hover{border-color:var(--line2);text-decoration:none;color:var(--ink)}
+.pager-cell span{font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+.pager-cell b{font-weight:500;font-size:13.5px;line-height:1.5}
+.pager-cell.empty{border:none;background:none}
+.doc-layout{max-width:1120px;margin:0 auto;padding:36px 28px 80px;display:grid;grid-template-columns:minmax(0,1fr);gap:36px;align-items:start}
+.doc-layout article.doc{max-width:760px;padding:0;margin:0}
+.toc-rail{display:none}
+@media(min-width:1240px){
+  .doc-layout{grid-template-columns:minmax(0,760px) 220px}
+  .toc-rail{display:block;position:sticky;top:24px;padding-top:4px}
+  .toc-list{border-left:1px solid var(--line);padding-left:14px;max-height:calc(100vh - 90px);overflow:auto}
+  .toc-list .toc-h{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin-bottom:8px}
+  .toc-list a{display:block;font-size:12.5px;color:var(--dim);padding:3px 0;line-height:1.5}
+  .toc-list a.lv3{padding-left:10px;font-size:12px;color:var(--faint)}
+  .toc-list a:hover{color:var(--accent);text-decoration:none}
+}
+
+@media(max-width:900px){
+  .side{display:none}
+  .topbar .meta{display:none}
+  article{padding:26px 18px 80px}
+  .idx-row{grid-template-columns:1fr}
+  .idx-row .m{text-align:left}
+}
+</style></head><body>
+<div class="layout">
+<aside class="side">
+  <a class="brand" href="/"><b>Claude 最佳实践</b><span>中文知识库</span></a>
+  <div class="quick">
+    <a href="/graph.html">知识图谱 ↗</a>
+    <a href="/mindmap.html">思维导图 ↗</a>
+  </div>
+  <nav class="nav">
+    <div class="group"><div class="glabel">概念维基</div><details><summary><a href="/wiki/INDEX.html#c-0" style="color:inherit;text-decoration:none;flex:1">智能体架构</a><span>13</span></summary><ul><li><a href="/wiki/子代理.html">子代理</a></li><li><a href="/wiki/智能体.html">智能体</a></li><li><a href="/wiki/智能体工作流.html">智能体工作流</a></li><li><a href="/wiki/动态工作流.html">动态工作流</a></li><li><a href="/wiki/智能体循环.html">智能体循环</a></li><li><a href="/wiki/智能体框架.html">智能体框架</a></li><li><a href="/wiki/记忆.html">记忆</a></li><li><a href="/wiki/长时运行智能体.html">长时运行智能体</a></li><li><a href="/wiki/多智能体系统.html">多智能体系统</a></li><li><a href="/wiki/会话.html">会话</a></li><li><a href="/wiki/智能体蓝图.html">智能体蓝图</a></li><li><a href="/wiki/任务委派.html">任务委派</a></li><li><a href="/wiki/自我改进循环.html">自我改进循环</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-1" style="color:inherit;text-decoration:none;flex:1">Claude Code 与编程</a><span>11</span></summary><ul><li><a href="/wiki/Claude-Code.html">Claude Code</a></li><li><a href="/wiki/智能体编程.html">智能体编程</a></li><li><a href="/wiki/Claude-Agent-SDK.html">Claude Agent SDK</a></li><li><a href="/wiki/代码审查.html">代码审查</a></li><li><a href="/wiki/代码现代化.html">代码现代化</a></li><li><a href="/wiki/技术债务.html">技术债务</a></li><li><a href="/wiki/计划模式.html">计划模式</a></li><li><a href="/wiki/合并队列.html">合并队列</a></li><li><a href="/wiki/测试驱动开发.html">测试驱动开发</a></li><li><a href="/wiki/调试.html">调试</a></li><li><a href="/wiki/根因分析.html">根因分析</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-2" style="color:inherit;text-decoration:none;flex:1">上下文工程</a><span>8</span></summary><ul><li><a href="/wiki/上下文工程.html">上下文工程</a></li><li><a href="/wiki/上下文窗口.html">上下文窗口</a></li><li><a href="/wiki/提示工程.html">提示工程</a></li><li><a href="/wiki/渐进式披露.html">渐进式披露</a></li><li><a href="/wiki/CLAUDE-md.html">CLAUDE.md</a></li><li><a href="/wiki/上下文压缩.html">上下文压缩</a></li><li><a href="/wiki/工具搜索.html">工具搜索</a></li><li><a href="/wiki/上下文.html">上下文</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-3" style="color:inherit;text-decoration:none;flex:1">工具与扩展</a><span>10</span></summary><ul><li><a href="/wiki/技能.html">技能</a></li><li><a href="/wiki/模型上下文协议.html">模型上下文协议</a></li><li><a href="/wiki/插件.html">插件</a></li><li><a href="/wiki/连接器.html">连接器</a></li><li><a href="/wiki/MCP-服务器.html">MCP 服务器</a></li><li><a href="/wiki/钩子.html">钩子</a></li><li><a href="/wiki/插件市场.html">插件市场</a></li><li><a href="/wiki/技能创建器.html">技能创建器</a></li><li><a href="/wiki/定时任务.html">定时任务</a></li><li><a href="/wiki/程序化工具调用.html">程序化工具调用</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-4" style="color:inherit;text-decoration:none;flex:1">模型与能力</a><span>6</span></summary><ul><li><a href="/wiki/努力等级.html">努力等级</a></li><li><a href="/wiki/Claude-Fable-5.html">Claude Fable 5</a></li><li><a href="/wiki/自适应思考.html">自适应思考</a></li><li><a href="/wiki/扩展思考.html">扩展思考</a></li><li><a href="/wiki/Claude-Opus-5-5.html">Claude Opus 5.5</a></li><li><a href="/wiki/前沿模型.html">前沿模型</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-5" style="color:inherit;text-decoration:none;flex:1">评估与验证</a><span>4</span></summary><ul><li><a href="/wiki/验证.html">验证</a></li><li><a href="/wiki/评估.html">评估</a></li><li><a href="/wiki/评估框架.html">评估框架</a></li><li><a href="/wiki/评分器.html">评分器</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-6" style="color:inherit;text-decoration:none;flex:1">成本与性能</a><span>11</span></summary><ul><li><a href="/wiki/提示缓存.html">提示缓存</a></li><li><a href="/wiki/单任务成本.html">单任务成本</a></li><li><a href="/wiki/模型路由.html">模型路由</a></li><li><a href="/wiki/令牌成本.html">令牌成本</a></li><li><a href="/wiki/投资回报率.html">投资回报率</a></li><li><a href="/wiki/顾问策略.html">顾问策略</a></li><li><a href="/wiki/令牌效率.html">令牌效率</a></li><li><a href="/wiki/爬山优化.html">爬山优化</a></li><li><a href="/wiki/快速模式.html">快速模式</a></li><li><a href="/wiki/延迟.html">延迟</a></li><li><a href="/wiki/缓存命中率.html">缓存命中率</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-7" style="color:inherit;text-decoration:none;flex:1">安全与治理</a><span>15</span></summary><ul><li><a href="/wiki/人在回路.html">人在回路</a></li><li><a href="/wiki/提示注入.html">提示注入</a></li><li><a href="/wiki/护栏.html">护栏</a></li><li><a href="/wiki/沙箱.html">沙箱</a></li><li><a href="/wiki/自动模式.html">自动模式</a></li><li><a href="/wiki/幻觉.html">幻觉</a></li><li><a href="/wiki/可观测性.html">可观测性</a></li><li><a href="/wiki/AI治理.html">AI治理</a></li><li><a href="/wiki/分类器.html">分类器</a></li><li><a href="/wiki/审计追踪.html">审计追踪</a></li><li><a href="/wiki/监管合规.html">监管合规</a></li><li><a href="/wiki/事件响应.html">事件响应</a></li><li><a href="/wiki/事故分诊.html">事故分诊</a></li><li><a href="/wiki/误报.html">误报</a></li><li><a href="/wiki/INDEX.html#c-7" style="color:var(--faint)">查看全部 15 个 →</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-8" style="color:inherit;text-decoration:none;flex:1">企业落地与组织</a><span>12</span></summary><ul><li><a href="/wiki/工作流自动化.html">工作流自动化</a></li><li><a href="/wiki/功能开关.html">功能开关</a></li><li><a href="/wiki/内部试用.html">内部试用</a></li><li><a href="/wiki/企业AI转型.html">企业AI转型</a></li><li><a href="/wiki/最佳实践.html">最佳实践</a></li><li><a href="/wiki/成熟度模型.html">成熟度模型</a></li><li><a href="/wiki/人机团队.html">人机团队</a></li><li><a href="/wiki/生产部署.html">生产部署</a></li><li><a href="/wiki/定时部署.html">定时部署</a></li><li><a href="/wiki/研究预览.html">研究预览</a></li><li><a href="/wiki/现场演示.html">现场演示</a></li><li><a href="/wiki/业务拓展代表.html">业务拓展代表</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-9" style="color:inherit;text-decoration:none;flex:1">产品线与功能</a><span>4</span></summary><ul><li><a href="/wiki/Claude-平台.html">Claude 平台</a></li><li><a href="/wiki/Claude-Cowork.html">Claude Cowork</a></li><li><a href="/wiki/Claude-Tag.html">Claude Tag</a></li><li><a href="/wiki/Claude-托管智能体.html">Claude 托管智能体</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-10" style="color:inherit;text-decoration:none;flex:1">行业与场景</a><span>6</span></summary><ul><li><a href="/wiki/商务智能体.html">商务智能体</a></li><li><a href="/wiki/对话式-AI.html">对话式 AI</a></li><li><a href="/wiki/自助式数据分析.html">自助式数据分析</a></li><li><a href="/wiki/金融服务.html">金融服务</a></li><li><a href="/wiki/遗留系统迁移.html">遗留系统迁移</a></li><li><a href="/wiki/商家智能体.html">商家智能体</a></li></ul></details></div>
+    <div class="group"><div class="glabel">中文译文</div><details open><summary><a href="/read/index.html#articles" style="color:inherit;text-decoration:none;flex:1">文章</a><span>144</span></summary><ul><li><a href="/read/articles/building-always-on-agents.html">构建常驻智能体</a></li><li><a href="/read/articles/claude-tag-guide-for-startups.html">面向初创企业的 Claude Tag 指南</a></li><li><a href="/read/articles/how-curative-is-building-a-national-provider-network-with-agents-on-claude.html">Curative 如何借助 Claude 上的智能体构建全国医疗服务提供方网络</a></li><li><a href="/read/articles/safely-scaling-multi-agent-teams-with-fable-5-2.html">使用 Claude Fable 5.2 安全扩展多智能体团队</a></li><li><a href="/read/articles/which-claude-model-should-you-build-with.html">该用哪个 Claude 模型来构建？</a></li><li><a href="/read/articles/how-to-manage-costs-and-demonstrate-roi-for-claude-code-on-google-cloud.html">在 Google Cloud 上管理 Claude Code 的成本并展示投资回报</a></li><li><a href="/read/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop.html">构建智能体：何时将子智能体折叠进主智能体循环</a></li><li><a href="/read/articles/redesigning-source-control.html">在 Anthropic 重新设计源代码管理</a></li><li><a href="/read/articles/how-an-anthropic-japan-business-development-representative-runs-his-day.html">Anthropic 日本的一位 BDR 如何用 Claude Managed Agents 度过一天</a></li><li><a href="/read/articles/solving-code-review-at-anthropic.html">Claude Code 团队如何进行代码审查</a></li><li><a href="/read/articles/building-effective-agent-automations.html">构建高效的智能体自动化</a></li><li><a href="/read/articles/automating-eval-design-and-hillclimbing.html">用 Claude 自动化评估设计与爬山优化</a></li><li><a href="/read/index.html#articles" style="color:var(--faint)">查看全部 144 篇 →</a></li></ul></details><details><summary><a href="/read/index.html#guides" style="color:inherit;text-decoration:none;flex:1">指南</a><span>14</span></summary><ul><li><a href="/read/guides/the-ai-investment-firm.html">AI 投资公司</a></li><li><a href="/read/guides/claude-science-product-guide.html">Claude Science 产品指南</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide-for-life-sciences.html">生命科学企业 AI 转型指南</a></li><li><a href="/read/guides/claude-cowork-product-guide.html">Claude Cowork 产品指南</a></li><li><a href="/read/guides/zero-trust-for-ai-agents.html">AI 智能体的零信任</a></li><li><a href="/read/guides/the-founders-playbook-building-an-ai-native-startup.html">创始人实战手册：打造 AI 原生初创公司</a></li><li><a href="/read/guides/deploying-claude-across-your-organization.html">在整个组织内部署 Claude：Anthropic 如何使用 Cowork</a></li><li><a href="/read/guides/the-code-modernization-playbook.html">代码现代化实战手册</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide-for-retail.html">零售企业 AI 转型指南</a></li><li><a href="/read/guides/the-complete-guide-to-building-skills-for-claude.html">构建 Claude Skills 完整指南</a></li><li><a href="/read/guides/building-effective-ai-agents.html">构建高效的 AI 智能体：架构模式与实现框架</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide.html">企业 AI 转型指南</a></li><li><a href="/read/index.html#guides" style="color:var(--faint)">查看全部 14 篇 →</a></li></ul></details><details><summary><a href="/read/index.html#webinars" style="color:inherit;text-decoration:none;flex:1">网络研讨会</a><span>16</span></summary><ul><li><a href="/read/webinars/build-agents-with-claude-platform-on-google-cloud.html">在 Google Cloud 上使用 Claude 模型构建智能体</a></li><li><a href="/read/webinars/claude-for-nonprofits-a-staff-guide-to-making-claude-useful-on-day-one.html">Claude for Nonprofits：让 Claude 在第一天就发挥作用的员工指南</a></li><li><a href="/read/webinars/unified-claude-what-it-means-for-admins.html">统一版 Claude：对管理员意味着什么</a></li><li><a href="/read/webinars/building-claude-commerce-agents.html">构建 Claude 商业智能体</a></li><li><a href="/read/webinars/claude-code-maximizing-value.html">最大化 Claude Code 的价值</a></li><li><a href="/read/webinars/claude-on-vertex-ai.html">在 Vertex AI 上使用 Claude 构建高级智能体能力</a></li><li><a href="/read/webinars/claude-code-service-delivery.html">面向服务交付的 Claude Code：向 Claude Code 负责人 Boris Cherny 学习</a></li><li><a href="/read/webinars/claude-code-for-financial-services-boris-cherny.html">面向金融服务业的 Claude Code：向 Claude Code 负责人 Boris Cherny 学习</a></li><li><a href="/read/webinars/building-with-claude-in-europe-agent-fundamentals.html">在欧洲使用 Claude 构建：智能体基础</a></li><li><a href="/read/webinars/agent-skills-transform-claude-from-assistant-to-specialized-agent.html">Agent Skills：将 Claude 从助手转变为专用智能体</a></li><li><a href="/read/webinars/deloitte-code-modernization.html">将遗留系统转化为战略资产：借助 AI 实现代码现代化</a></li><li><a href="/read/webinars/claude-code-best-practices-lightspeed.html">Claude Code 最佳实践：来自 Lightspeed 投资组合公司的高级用户洞见</a></li><li><a href="/read/index.html#webinars" style="color:var(--faint)">查看全部 16 篇 →</a></li></ul></details></div>
+    <div class="group"><div class="glabel">仓库</div>
+      <details><summary><a href="/en/index.html" style="color:inherit;text-decoration:none;flex:1">英文原文快照</a></summary></details>
+      <details><summary><a href="https://github.com/yibie/claude-best-practices-zh" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;flex:1">GitHub 仓库 ↗</a></summary></details>
+    </div>
+  </nav>
+</aside>
+<main>
+  <div id="readbar"><i></i></div>
+  <div class="topbar">
+    <input id="q" type="search" placeholder="搜索概念与文章…" autocomplete="off"/>
+    <span class="meta">100 概念 · 173 译文</span>
+    <div class="fontctl" role="group" aria-label="字号">
+      <button type="button" data-fs="-1" title="减小字号">A−</button>
+      <button type="button" data-fs="0" title="默认字号">A</button>
+      <button type="button" data-fs="1" title="放大字号">A+</button>
+    </div>
+    <div class="theme-slot"></div>
+    <div id="hits"></div>
+  </div>
+  <div class="doc-layout"><article class="doc">
+          <div class="meta-line">
+            <span class="tag">文章</span>
+            <span>2026-10-06</span>
+            
+            <span class="tag">Claude Code</span>
+            <a href="https://claude.dev/blog/claude-code-in-the-cloud/" target="_blank" rel="noopener">原文 ↗</a>
+            <a href="/en/articles/claude-code-in-the-cloud.html">English</a>
+
+          </div>
+          <h1>云端 Claude Code：云会话实战指南</h1>
+          <p class="doc-sub">Claude Code in the cloud: a field guide to cloud sessions</p>
+          <p>你大概是在自己笔记本电脑的终端里运行 <a href="https://claude.com/product/claude-code">Claude Code</a>。那个会话在三个方面依赖这台笔记本：</p>
+<ul>
+<li>它共享你的工作树，因此同一个仓库上的两个会话可能编辑相同的文件，并争抢同一个端口。</li>
+<li>它使用你的凭据运行。</li>
+<li>当你的电脑休眠或 Wi-Fi 断开时，它就会停止。</li>
+</ul>
+<p><a href="https://code.claude.com/docs/en/claude-code-on-the-web">云会话</a>在一台独立的机器上运行 Claude Code。每个任务都会获得一台全新的虚拟机，你的仓库被克隆到一个新分支上，并且你的环境设置已经完成。</p>
+<p>你可以从 <a href="https://code.claude.com/docs/en/web-quickstart">claude.ai/code</a>、<a href="https://code.claude.com/docs/en/mobile">Claude 移动应用</a>、<a href="https://code.claude.com/docs/en/desktop#run-long-running-tasks-in-the-cloud">Desktop 应用</a>、你的<a href="https://code.claude.com/docs/en/claude-code-on-the-web#from-terminal-to-cloud">终端</a>以及 <a href="https://code.claude.com/docs/en/slack">Slack</a> 启动一个云会话。之后你可以在浏览器、移动应用和 Desktop 中跟进它。工作完成后，它会留在一个分支上，你可以把它变成一个拉取请求（PR）。</p>
+<p>云会话随你的 Pro、Max、Team 或 Enterprise 套餐提供，无需额外费用：云机器不单独收费，会话与 Claude Code 的其他部分共用相同的用量限制。取决于你的套餐，组织所有者可能需要先<a href="https://claude.ai/admin-settings/claude-code">开启云会话</a>。</p>
+<p>为了撰写本指南，我在一个小型示例仓库上运行了四个真实的云会话。它们的对话记录、差异和耗时贯穿全文。截图中的仓库和用户是虚构的。工作内容、输出和数字都来自这些会话。</p>
+<p>云会话的主要优势之一是你可以同时运行多个任务，而它们不会互相干扰。下面是我在 16 秒内启动的三个任务，每个都在自己的机器上。在我的笔记本电脑上，我得一个接一个地运行它们，或者花时间让它们互不干扰。</p>
+<p><img src="https://claude.dev/media/58bd02532f8c5914f4dc430c84caddcb4158c4dc7b2905bcf602c9cb439ab5e2.png" alt="三个云会话在三台虚拟机上的时间线，彼此在 16 秒内启动。经过一段斜线填充的设置条后，不稳定测试修复在 65 秒时完成，测试套件运行了 40 次、0 次失败；文档重写在 62 秒时完成，修复了 5 个文档错误；结构化日志改动在 87 秒时完成，输出 JSON 日志并新增 5 个测试。"></p>
+<p><strong>图 A</strong>同一仓库上三个云会话的真实时间线，以从首次启动起的秒数计。斜线填充的条是重建示例仓库的设置步骤（正常使用时由 GitHub 克隆替代），每个点是一次工具调用。</p>
+<h2 id="h-1">三个任务，一个仓库，三台机器</h2>
+<p>示例仓库是 <strong>tidepool</strong>，一个小型 Node API，用于预测三个虚构港口的潮汐。它有三个普通的问题：一个测试大约每四次运行失败一次，API 文档描述了代码已不再读取的参数，日志器通过拼接字符串来构建日志行。</p>
+<p>我在 16 秒内启动了三个云会话，每个问题一个。我是以编程方式启动它们的，而且因为 tidepool 不在 GitHub 上，每个会话首先根据其提示词中的文件重建仓库。对于真实仓库，你会跳过这一步，而从终端启动时，每个会话就是一条 <code>claude --cloud</code> 命令。缩短后，三个提示词是：</p>
+<pre class="code"><code>claude --cloud &quot;npm test fails maybe one run in four. Find the flaky test, fix the root cause in the code (not the test), and prove it by running the suite at least 30 times in a row.&quot;
+claude --cloud &quot;docs/API.md is out of date with src/server.js. Rewrite it so every endpoint, parameter, default and response shape matches the code. Start the server and run each curl example to check it.&quot;
+claude --cloud &quot;Make src/logger.js emit one JSON object per line, keep LOG_LEVEL, and log method, path, status and duration_ms as fields. Add a test for the logger.&quot;
+</code></pre><p>这些会话分别运行了 61、65 和 72 秒，三个都在第一个启动后 87 秒时完成。重建仓库大约占每次运行的 三分之一 到略多于一半。以下是结果。</p>
+<ul>
+<li><strong>不稳定测试。</strong> Claude 在 <code>TtlCache.get</code> 中发现了一个竞态。缓存在加载器完成后才存储值，因此在加载期间对同一个键的第二次 <code>get</code> 会再次调用加载器。Claude 修改缓存以存储进行中的 promise，在加载失败时删除条目，并连续运行 <code>npm test</code> 40 次，零失败。</li>
+<li><strong>文档。</strong> Claude 启动了服务器，对每个端点运行 curl，并发现旧文档有五处错误。它列出了 API 从不返回的字段，记录了代码忽略的 <code>days</code> 参数，在高度实际以米为单位时却给出了英尺，跳过了 <code>/next-high</code> 端点，并遗漏了错误响应。它还发现格式错误的 <code>from=</code> 值会返回空列表和 200 状态码，并将其记录为注意事项，而不是修改未被要求改动的服务器代码。</li>
+<li><strong>日志器。</strong> Claude 编写了 JSON 日志器，将请求日志改为结构化字段，并新增了五个测试。它的提交带着一个失败的测试进去了，因此 Claude 重新运行缓存测试八次，看到其中五次失败，并将失败追溯到第一个会话正在修复的同一个竞态。它提出了相同的修复，但没有改动缓存，因为这超出了它的任务范围，并在总结中说明测试套件并不干净。</li>
+</ul>
+<p><strong>图 E</strong>同一本地构建的 20 秒录屏：在三个会话之间点击，然后滚动日志器会话的对话记录</p>
+<p>日志器的结果说明了为什么云会话适合并行工作。每个会话都有自己的仓库副本、自己的进程和自己的分支。文档会话和日志器会话各自启动了 API 服务器进行测试，彼此互不影响。在单台笔记本电脑上，两个智能体在同一个检出中工作会编辑相同的文件，并且除非各自选择自己的端口，否则会在端口上冲突。</p>
+<p>由于这种隔离，日志器会话无法访问第一个会话正在进行的缓存修复。按文件边界拆分并行任务，按合理的顺序合并分支，并预期某个会话会报告另一个会话已经在修复的问题。</p>
+<h2 id="h-2">Claude Code 云会话的内部机制</h2>
+<p>云会话是在 Anthropic 管理的基础设施上运行的 Claude Code 会话，或者通过<a href="https://code.claude.com/docs/en/self-hosted-environments">自托管环境</a>在你组织自己的机器上运行。下图展示了各个部分。之后的四个要点会改变你的工作方式。</p>
+<p><img src="https://claude.dev/media/7c0f2a65796202281cbc6ededff3f0dbfe216aca98e3831640eec064e2b85165.png" alt="你从浏览器、手机、Desktop、终端、Slack 或 routine 启动会话。它在一台全新的虚拟机中运行，你的仓库被克隆到一个 claude 分支上，Claude Code 处于自动模式，并应用你的环境设置。GitHub 流量经过一个代理，该代理将你的 token 保存在虚拟机之外；其他流量经过一个应用网络允许列表的安全代理。结果是得到一个分支和一个拉取请求。"></p>
+<p><strong>图 F</strong>云会话的解剖。智能体能接触的一切都在虚拟机内部。你的 GitHub token 和网络策略在虚拟机外部。</p>
+<ul>
+<li><strong>每个任务都有自己的机器。</strong> 一台全新的虚拟机，你的仓库被克隆到一个新分支上，因此会话无法触碰彼此的文件或端口。参见<a href="https://code.claude.com/docs/en/cloud-environments#installed-tools">已安装的工具</a>。</li>
+<li><strong>你的 GitHub token 从不进入虚拟机。</strong> 一个代理持有它，会话获得一个短期凭据，只能推送到它自己的工作分支。参见 <a href="https://code.claude.com/docs/en/cloud-environments#github-proxy">GitHub 代理</a>。</li>
+<li><strong>仓库的 Claude 配置会随之而来。你的个人配置不会。</strong> <code>CLAUDE.md</code>、规则、Skills（技能）、智能体和命令随仓库一起传输，而你的 <code>~/.claude</code> 留在你的笔记本电脑上。参见<a href="https://code.claude.com/docs/en/settings#settings-in-cloud-sessions">云会话中的设置</a>。</li>
+<li><strong>空闲虚拟机会被回收。</strong> 重新打开会话，你会得到一台全新的虚拟机，对话已恢复，因此请提交你在意的工作。参见<a href="https://code.claude.com/docs/en/claude-code-on-the-web#environment-expired">环境过期</a>。</li>
+</ul>
+<p>有关规格、<a href="https://code.claude.com/docs/en/permission-modes">权限模式</a>和网络级别，请参见<a href="https://code.claude.com/docs/en/cloud-environments">云环境文档</a>。</p>
+<h2 id="h-3">本地还是云端？</h2>
+<p>云会话不会取代本地会话，大多数人两者都用。下表展示了它们的差异，之后的段落说明各自适合的时机。</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>本地会话</th>
+<th>云会话</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>运行于</td>
+<td>你的机器</td>
+<td>每个任务一台全新的虚拟机</td>
+</tr>
+<tr>
+<td>笔记本休眠或离线</td>
+<td>会话停止</td>
+<td>会话继续运行</td>
+</tr>
+<tr>
+<td>一个仓库上的多个任务</td>
+<td>需要分开的 worktree、端口和小心处理</td>
+<td>每个任务一台虚拟机和一条分支</td>
+</tr>
+<tr>
+<td>智能体能访问什么</td>
+<td>你的用户账户能访问的一切，包括 SSH 密钥、云 CLI 和 <code>~/.claude</code></td>
+<td>仓库、你设置的网络级别、你启用的 Connectors，以及会话范围的 GitHub 凭据</td>
+</tr>
+<tr>
+<td>从哪里启动或跟进</td>
+<td>那台机器，或通过远程控制从手机</td>
+<td>浏览器、手机、Desktop、终端、Slack、API 调用或定时计划</td>
+</tr>
+<tr>
+<td>审批</td>
+<td>任何模式，包括逐命令审批</td>
+<td>自动、接受编辑或计划</td>
+</tr>
+<tr>
+<td>以什么结束</td>
+<td>你的工作树中的更改</td>
+<td>一条分支，以及你想要的拉取请求</td>
+</tr>
+<tr>
+<td>计算</td>
+<td>你的机器</td>
+<td>不单独收取计算费用；使用你套餐的限制</td>
+</tr>
+</tbody>
+</table>
+<p>当任务需要只有你机器才有的东西时，留在本地。这包括带有真实本地数据的数据库、通过 VPN 访问的服务、GPU、手机模拟器，或你桌上的硬件。对于紧凑的视觉循环，你希望几秒内在自己的浏览器中看到每个更改，也留在本地；当你的组织使用<a href="https://code.claude.com/docs/en/zero-data-retention">零数据留存（ZDR）</a>时同样如此，该设置会关闭云会话。</p>
+<p>有两个功能介于两者之间。<strong>远程控制</strong>将会话保留在你的机器上，并让你从手机或浏览器操控它。<strong><a href="https://code.claude.com/docs/en/self-hosted-environments">自托管环境</a></strong>（Team 和 Enterprise 的 beta 版）在你组织自己的基础设施上运行云会话，因此它们可以访问私有网络。</p>
+<p>如果以上都不适用，该任务就是云端的良好候选。下一节介绍最能从中受益的工作流。</p>
+<h2 id="h-4">适合云会话的七种工作流</h2>
+<p>这些工作流利用了表中的差异：每个任务一台独立的机器、你离开时仍在运行的会话，以及结束时供你审查的分支。</p>
+<h3 id="h-5">1. 并行清理积压</h3>
+<p>假设你有五个小的、不相关的修复。在本地，你会一个接一个地做，或者设置五个 worktree 并让它们的端口和安装互不干扰。在云端，你会启动五个会话并审查五个分支。</p>
+<pre class="code"><code>claude --cloud &quot;Fix the flaky test in auth.spec.ts&quot;
+claude --cloud &quot;Update the API documentation&quot;
+claude --cloud &quot;Refactor the logger to use structured output&quot;
+</code></pre><p><code>claude --cloud</code> 会在你当前分支克隆你的 GitHub 远程仓库，因此请先推送你的本地提交。在虚拟机启动期间，CLI 会显示设置步骤的实时清单，并排队你输入的任何内容。</p>
+<p>把每个任务写成一个自包含的工单，说明哪里有问题、完成是什么样子，以及如何证明。不稳定测试的提示词指明了它的证明：连续运行测试套件至少 30 次。会话运行了 40 次。</p>
+<p>当任务属于一个更大的工作时，一个**<a href="https://claude.com/blog/projects-redesigned">项目</a>**（Pro 和 Max 的公开 beta）会运行一个协调者对话，为你启动和跟踪云会话。然后它按状态对它们分组：工作中、等待你、准备审查。</p>
+<h3 id="h-6">2. 让它证明修复</h3>
+<p>不稳定测试是需要反复证明的工作的最清晰案例：你必须一遍又一遍地运行测试套件，而你不希望这个循环占用你正在工作的机器。在云端，Claude 修补了缓存，并在一条命令中运行了整个测试套件 40 次。</p>
+<p><img src="https://claude.dev/media/6ce551ccd1a1cd64a0f9c0fb8b8116e1ca1e260a9f5de861de798e0fe578afe6.png" alt="不稳定测试会话的 Bash 步骤：对 src/cache.js 的补丁，缓存进行中的 promise，然后一个循环运行测试套件 40 次，输出 runs=40 fails=0。"></p>
+<p><strong>图 G</strong>四十次运行，零失败：不稳定测试会话的真实命令和输出，在本地运行的 claude.ai/code 界面中重放。Claude 修补了 src/cache.js，并在一个步骤中循环运行完整测试套件 40 次。路径显示在 /home/user 下。</p>
+<p>虚拟机不收取计算费用，其 CPU 也不是你的，因此要求彻底的证明。运行测试套件 200 次，在 50 个提交中二分查找回归，运行缓慢的集成测试层，或者像文档会话那样启动应用并用 curl 访问它。</p>
+<p>Claude 的每一轮仍然计入你的套餐，但一条命令中的长时间测试运行成本很低。<a href="https://code.claude.com/docs/en/cloud-environments">前台命令</a>默认在 2 分钟后超时（最多 10 分钟），然后继续在后台运行最多 30 分钟。你可以在环境的变量中通过 <code>BASH_DEFAULT_TIMEOUT_MS</code> 和 <code>BASH_MAX_TIMEOUT_MS</code> 提高默认值。</p>
+<h3 id="h-7">3. 在办公桌前规划，在云端构建，在终端中收尾</h3>
+<p>对于较大的更改，先在来回沟通成本低的地方就方案达成一致。以计划模式启动 Claude，一起制定计划，提交计划并推送。</p>
+<pre class="code"><code>claude --permission-mode plan
+</code></pre><pre class="code"><code># ...agree on the plan, save it to docs/migration-plan.md, commit and push...
+claude --cloud &quot;Execute the migration plan in docs/migration-plan.md&quot;
+</code></pre><p>当云会话构建时，你的终端可以自由处理其他工作。完成后，将会话拉下来手动完成。</p>
+<pre class="code"><code>claude --teleport            # pick a cloud session
+claude --teleport &lt;session-id&gt;
+</code></pre><p>Teleport 会检查你在同一个仓库中，获取会话的分支，检出它，并将整个对话加载到你的终端。你需要一个干净的工作树（它会提供暂存选项），并且分支必须已推送。在 Claude Code 内部，<code>/teleport</code>（或 <code>/tp</code>）打开相同的选择器，<code>/tasks</code> 然后 <code>t</code> 也可以。Desktop 应用则相反，其 <strong>Open in</strong> 菜单将本地会话发送到云端。</p>
+<h3 id="h-8">4. 从手机查看进度</h3>
+<p>Claude 应用中的 Code 标签页连接到相同的会话。从手机上，你可以启动任务、跟进、操控它、回答 Claude 提出的问题，或告诉 Claude 关注一个拉取请求。</p>
+<p>手机适合那些等你到键盘前就会忘记的问题。我给第四个会话提了一个你会在手机上输入的问题：tidepool 如何预测潮汐，它在时间窗口的边缘可能如何出错？它运行代码来检查答案，并发现了一个真实的 bug。循环从不检查第一个或最后一个样本，因此 API 会漏掉恰好落在窗口开始处的高潮。</p>
+<h3 id="h-9">5. 将 CI 失败和审查评论交给 Claude</h3>
+<p>在仓库上安装 Claude GitHub App 后，云会话可以关注一个拉取请求并对其发生的情况采取行动。在 claude.ai/code 会话的 CI 栏中，开启 <strong>Auto-fix</strong>。你也可以在终端中于 PR 分支上运行 <code>/autofix-pr</code>，让移动应用关注该 PR，或将 PR URL 粘贴到会话中。</p>
+<p>Claude 会为失败的检查和审查评论推送清晰的修复，并解释它改了什么。对于任何模糊或架构性的问题，它会询问你。审查线程上的回复以你的 GitHub 用户名发布，并标注为 Claude Code。Claude 不会收到与基础分支合并冲突的通知，因此请让它 rebase。它的评论也可能触发评论驱动的自动化，例如 Atlantis。</p>
+<h3 id="h-10">6. 无需自己启动就开始工作</h3>
+<p><strong>routine</strong>（研究预览）是若干保存的资源，旨在完成一个任务，例如提示词、仓库、Connectors 和环境。每次运行都是一个云会话，由触发器启动。触发器可以是定时计划（最频繁为每小时）、对 routine 自身端点的 HTTP 调用，或 GitHub 事件，例如拉取请求打开或发布。你可以在 claude.ai/code/routines、Desktop 应用中，或通过 CLI 中的 <code>/schedule</code> 创建一个。Routine 运行时不出现审批提示，默认推送到以 <code>claude/</code> 为前缀的分支。</p>
+<p>有两个较小的工具在这里有帮助。你可以从任何已登录的机器（包括 CI 作业）向正在运行的会话排队一个后续消息。</p>
+<pre class="code"><code>claude -p &quot;The integration tier is green now; rebase on main and push&quot; --cloud &lt;session-id&gt;
+</code></pre><p>你也可以为预填的会话添加书签。像 <code>claude.ai/code?prompt=Triage+the+newest+issues&amp;repositories=acme-labs/tidepool</code> 这样的 URL 会打开 claude.ai/code，提示词和仓库已经填好。</p>
+<h3 id="h-11">7. 运行你并不完全信任的代码</h3>
+<p>贡献者的拉取请求、新依赖的安装脚本，或你五分钟前克隆的仓库，都可能运行你尚未阅读的代码。在你的笔记本电脑上，这些代码在你的 SSH 密钥、云 CLI 会话和浏览器配置文件旁边运行。在云会话中，它在一台一次性虚拟机中运行，没有这些东西，只有会话范围的 GitHub 凭据，以及你可以收窄的网络。</p>
+<p>将环境的网络访问设置为 <strong>None</strong> 以获得最严格的运行，或保持 <strong>Trusted</strong>，它允许包注册表、GitHub 和主要云 SDK 主机。即使在 None 下，Claude Code 仍会向 Anthropic API 发送请求，因此数据可以以这种方式离开虚拟机，会话仍然可以推送到自己的分支。所有出站流量都经过一个记录主机名的代理。</p>
+<h2 id="h-12">连接 GitHub 而不卡住</h2>
+<p>如果你的第一个云会话出了问题，GitHub 是最可能的原因。大多数问题来自云会话需要两个独立的 GitHub 权限。</p>
+<ul>
+<li><strong>使用 GitHub 登录</strong>告诉 Claude 你是谁。</li>
+<li><strong>在账户或组织上安装 Claude GitHub App</strong> 设定 Claude 在那里能看到哪些私有仓库。</li>
+</ul>
+<p>公共仓库只需第一个。私有仓库需要第二个，在拥有它们的账户或组织上。如果你连接了 GitHub 但缺少一个私有仓库，通常是因为 App 没有安装在拥有它的账户或组织上。</p>
+<table>
+<thead>
+<tr>
+<th>你连接了什么</th>
+<th>公共仓库</th>
+<th>你的私有仓库</th>
+<th>组织的私有仓库</th>
+<th>Auto-fix、GitHub 触发器、项目</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>仅使用 GitHub 登录</td>
+<td>是</td>
+<td>否</td>
+<td>否</td>
+<td>否</td>
+</tr>
+<tr>
+<td>+ 在你的个人账户上安装 App</td>
+<td>是</td>
+<td>是</td>
+<td>否</td>
+<td>你的仓库</td>
+</tr>
+<tr>
+<td>+ 在组织上安装 App（所有者批准）</td>
+<td>是</td>
+<td>仅当也在你的账户上时</td>
+<td>是</td>
+<td>组织仓库</td>
+</tr>
+<tr>
+<td><code>/web-setup</code>（你的 <code>gh</code> token）</td>
+<td>是</td>
+<td>是</td>
+<td>你的 token 能访问的任何仓库</td>
+<td>否，需要 App</td>
+</tr>
+</tbody>
+</table>
+<h3 id="h-13">路径 A：在浏览器中连接（推荐）</h3>
+<p>在 <a href="https://claude.ai/connect-github">claude.ai/connect-github</a> 连接你的 GitHub 账户，然后在拥有你仓库的账户或组织上安装 Claude GitHub App。对于组织，通常需要所有者批准安装。<a href="https://code.claude.com/docs/en/web-quickstart">快速入门</a>逐步介绍了每个步骤。</p>
+<p>如果 GitHub 没有把你送回 claude.ai/code，<a href="https://claude.ai/connect-github">claude.ai/connect-github</a> 的连接页面可以显示常见原因的简短清单。其中之一是单点登录步骤，如果你跳过它，组织的仓库会被隐藏。</p>
+<p><img src="https://claude.dev/media/0855b55ac62191f9b92cd9f5f1d5ab2d8181b03eb155678dd859cc7c8f8722ed.png" alt="“Didn't finish connecting”屏幕，有五条提示：登录正确的 GitHub 账户，在单点登录步骤中授权每个组织，如果你看到 GitHub connection not completed 就重新开始，先连接你自己的账户并让所有者稍后批准组织访问，或从终端运行 /web-setup。"></p>
+<p><strong>图 L</strong>如果 GitHub 没有把你送回来：产品自带的清单，用于中断的 GitHub 连接，来自本地运行的 claude.ai/code 界面中的快速设置上手流程</p>
+<p>Auto-fix、GitHub 触发的 routine 和项目也依赖 App，因此即使你以其他方式连接，也要安装它。</p>
+<h3 id="h-14">路径 B：从终端使用 /web-setup 连接</h3>
+<p>如果你已经在使用 <code>gh</code> CLI，在 Claude Code 内运行 <code>/web-setup</code>，将你的 <code>gh</code> token 发送到你的 Claude 账户。会话随后可以访问该 token 能访问的任何仓库，无论是否安装 App。参见<a href="https://code.claude.com/docs/en/web-quickstart#connect-from-your-terminal">从终端连接</a>了解操作步骤。在 Team 和 Enterprise 套餐上，所有者必须先开启<a href="https://code.claude.com/docs/en/claude-code-on-the-web#quick-setup-for-team-and-enterprise">快速设置</a>。</p>
+<h3 id="h-15">路径 C：为一次性任务跳过 GitHub</h3>
+<p>在没有 GitHub 远程的仓库中，或未安装 App 的仓库中运行 <code>claude --cloud</code>，Claude Code 会上传你的仓库捆绑包而不是克隆它。只有当你的 GitHub 连接对该仓库有推送权限时，会话才能推送回去。文档列出了<a href="https://code.claude.com/docs/en/claude-code-on-the-web#send-local-repositories-without-github">捆绑包包含和不包含的内容</a>。</p>
+<h3 id="h-16">如果你运行 Team 或 Enterprise</h3>
+<p>所有者有一份简短的清单：在 <a href="https://claude.ai/admin-settings/connectors">claude.ai/admin-settings/connectors</a> 开启 GitHub Connector，在 <a href="https://claude.ai/admin-settings/claude-code">Claude Code 管理员设置</a> 中允许云会话，在组织的仓库上安装 Claude GitHub App（或批准成员的请求），并决定是否开启<a href="https://code.claude.com/docs/en/claude-code-on-the-web#quick-setup-for-team-and-enterprise">快速设置</a>。有 IP 允许列表或 GitHub Enterprise Server 的组织有额外步骤。参见关于 <a href="https://code.claude.com/docs/en/claude-code-on-the-web#limitations">IP 允许列表</a>和 <a href="https://code.claude.com/docs/en/github-enterprise-server">GitHub Enterprise Server</a>的文档。</p>
+<h3 id="h-17">如果仍然不工作</h3>
+<table>
+<thead>
+<tr>
+<th>你看到什么</th>
+<th>原因</th>
+<th>修复</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>选择器中缺少一个私有仓库</td>
+<td>App 没有安装在拥有它的账户或组织上，或其仓库访问权限排除了它</td>
+<td>在那里安装 App，或在你的 GitHub 设置中将该仓库添加到 App 的 Repository access</td>
+</tr>
+<tr>
+<td>错误提示你必须是组织所有者才能链接它</td>
+<td>组织阻止了成员资格检查，通常是因为待处理的 App 权限请求、IP 允许列表或 SAML 单点登录</td>
+<td>所有者在组织的 GitHub App 设置中接受待处理的权限请求，为已安装的 GitHub App 开启 IP 允许列表继承，或（在 SAML 下）授予 Claude 访问组织的权限</td>
+</tr>
+<tr>
+<td>连接后立即缺少组织的仓库</td>
+<td>组织使用 SAML 单点登录，且其授权步骤被跳过</td>
+<td>在 GitHub 的“Single sign-on to your organizations”步骤中，继续之前点击每个组织旁边的 <strong>Authorize</strong>。如果你已经跳过，在你的 GitHub 设置中为该组织授权 Claude，然后重新连接</td>
+</tr>
+<tr>
+<td>每个云会话都因身份验证错误失败</td>
+<td>你的 Claude 组织使用 IP 允许列表</td>
+<td>请支持团队豁免 Anthropic 托管服务</td>
+</tr>
+</tbody>
+</table>
+<p>对于其他任何情况，请参见文档中的<a href="https://code.claude.com/docs/en/claude-code-on-the-web#troubleshooting">故障排除</a>，包括<a href="https://code.claude.com/docs/en/web-quickstart#no-repositories-appear-after-connecting-github">连接 GitHub 后没有出现仓库</a>。要完全断开 GitHub，请使用 claude.ai/customize/connectors。</p>
+<h2 id="h-18">给会话提供检查自己工作所需的条件</h2>
+<p>一个能运行你的测试的会话会在交回工作之前检查自己的工作。否则，你审查的是没人运行过的更改。本指南演示中的大部分价值来自 Claude 运行东西：测试套件 40 次、服务器及其 curl、窗口边缘的潮汐计算。十分钟的环境设置给 Claude 提供运行这些检查的方法。</p>
+<p><img src="https://claude.dev/media/aba93ba97b08d40ee9705338d22e861ed592cc8a7e32b8ddd715b6545b3c4fcd.png" alt="Add cloud environment 对话框，名称为 tidepool，Trusted 网络访问，LOG_LEVEL=debug，以及一个用 apt-get 安装 shellcheck 的设置脚本。"></p>
+<p><strong>图 M</strong>在 claude.ai/code 界面中添加云环境，本地运行并使用示例值：名称、网络访问级别、.env 格式的变量，以及设置脚本</p>
+<ul>
+<li><strong>从 Default 环境开始。</strong> 它使用 Trusted 网络访问，没有变量和设置脚本，这对大多数 JavaScript、Python、Go 和 Rust 仓库已经足够。</li>
+<li><strong>为机器使用设置脚本。</strong> 它以 root 身份在 Claude Code 启动前运行，因此 <code>apt install</code> 可以工作。它必须以 0 退出，否则会话不会启动，并且应在约五分钟内完成，以便环境被缓存。之后，新会话从磁盘上带有你的工具的快照启动。当你更改脚本或允许的主机时，缓存会重建，大约每七天一次。</li>
+<li><strong>为项目使用 <a href="https://claude.com/resources/articles/how-to-configure-hooks">SessionStart 钩子（hooks）</a>。</strong> 将 <code>npm install</code> 和类似步骤放在仓库 <code>.claude/settings.json</code> 中的钩子里，这样它们在本地和云端的运行方式相同。如果某个步骤只应在云端运行，请检查 <code>CLAUDE_CODE_REMOTE</code>。仓库钩子在单仓库会话中加载。</li>
+<li><strong>按会话启动服务。</strong> 缓存存储文件。之前运行的进程不会在缓存中存活。让 Claude 运行 <code>service postgresql start</code>，或在 SessionStart 钩子中执行。</li>
+<li><strong>选择能工作的最窄网络级别。</strong> Trusted 覆盖常见注册表。使用 Custom 添加私有注册表，仅在任务需要开放互联网时使用 Full。更改会在约一分钟内到达正在运行的会话。</li>
+<li><strong>将机密排除在共享变量之外。</strong> 环境变量对使用该环境的任何人可见。在 Pro 和 Max 上，环境的 API 凭据会为指定主机的请求附加一个密钥，在虚拟机外部，因此密钥从不放在变量中。</li>
+<li><strong>将命令放在 CLAUDE.md 中。</strong> 你的个人 <code>~/.claude</code> 不会到达云虚拟机。如果 Claude 需要知道如何运行集成测试，仓库必须说明。</li>
+</ul>
+<h2 id="h-19">值得养成的习惯</h2>
+<ul>
+<li><strong>一个任务，一个会话。</strong> 小而独立的会话更容易审查，丢弃成本也更低。</li>
+<li><strong>要求证据。</strong> 指明证明任务完成的命令，并在查看差异之前阅读 Claude 的总结。</li>
+<li><strong>在 <code>claude --cloud</code> 之前推送。</strong> 虚拟机从 GitHub 克隆，因此未推送的提交不会到达它。</li>
+<li><strong>在长任务中随时提交。</strong> 空闲虚拟机会被回收。</li>
+<li><strong>在差异视图中审查。</strong> 内联评论会批量进入你的下一条消息，<strong>Create PR</strong> 可以打开完整 PR、草稿或 GitHub 的撰写页面。</li>
+<li><strong>在 Claude 工作时操控。</strong> 你在 Claude 工作时发送的消息会排队，你可以撤回排队的消息。</li>
+<li><strong>共享会话。</strong> 在 Team 和 Enterprise 上，将会话的可见性设置为 Team，以便审查者可以阅读更改是如何做出的。来自云会话的提交带有一个 <code>Claude-Session</code> trailer，链接回对话记录。</li>
+<li><strong>注意你的限制。</strong> 并行会话会并行消耗你的套餐限制，因此五个会话的使用速度大约是一个的五倍。Routine 有自己的每小时上限，<a href="https://code.claude.com/docs/en/claude-projects">项目</a>每天最多可以启动 200 个新线程。</li>
+</ul>
+<h2 id="h-20">常见问题</h2>
+<p><strong>谁可以使用云会话？</strong> Pro、Max 和 Team 套餐，以及拥有高级席位或 Chat + Claude Code 席位、使用 claude.ai 账户登录的 Enterprise 用户。它们不适用于 Console API 密钥或第三方提供商。参见<a href="https://code.claude.com/docs/en/claude-code-on-the-web">云会话文档</a>。</p>
+<p><strong>我的数据去哪里？</strong> Anthropic 存储会话对话记录，保留时间取决于你的套餐和模型改进设置。虚拟机在空闲后被回收，删除会话会删除其数据。参见<a href="https://code.claude.com/docs/en/data-usage">数据使用</a>和<a href="https://code.claude.com/docs/en/security">安全</a>。</p>
+<p><strong>Claude 会用我的云会话数据训练吗？</strong> 云会话遵循与 Claude Code 其他部分相同的政策。在 Team、Enterprise 和 API 上，除非你的组织选择加入，Anthropic 不会用你的代码或提示词训练模型。在 Free、Pro 和 Max 上，这取决于你的<a href="https://claude.ai/settings/data-privacy-controls">模型改进设置</a>。参见<a href="https://code.claude.com/docs/en/data-usage">数据使用</a>。</p>
+<p><strong>它能处理我的大型仓库吗？</strong> 虚拟机大约有 4 个 vCPU、16 GB 内存和 30 GB 磁盘。将繁重的安装放在<a href="https://code.claude.com/docs/en/cloud-environments#setup-scripts">设置脚本</a>中，以便它们运行一次并进入缓存的快照。</p>
+<p><strong>GitLab 或 Bitbucket 呢？</strong> <code>claude --cloud</code> 可以从任何 git 仓库上传捆绑包，但会话无法推送回这些主机。Team 和 Enterprise 支持 <a href="https://code.claude.com/docs/en/github-enterprise-server">GitHub Enterprise Server</a>。参见<a href="https://code.claude.com/docs/en/claude-code-on-the-web#limitations">平台限制</a>。</p>
+<p><strong>并行分支冲突时会发生什么？</strong> 会话彼此不知道。合并一个分支，然后<a href="https://code.claude.com/docs/en/claude-code-on-the-web#send-follow-ups-from-the-cli">向下一个会话发送后续消息</a>，例如 <code>claude -p &quot;rebase on main and fix any conflicts&quot; --cloud &lt;session-id&gt;</code>。</p>
+<p><strong>我会失去本地工具吗？</strong> 用户级配置不会传输，因此将团队需要的内容移入仓库：在 <code>.claude/</code> 下提交 Skills 和命令，将项目级 MCP 服务器添加到 <code>.mcp.json</code>，并在 <code>CLAUDE.md</code> 中记录测试命令。<a href="https://code.claude.com/docs/en/settings#settings-in-cloud-sessions">云会话中的设置</a>列出了每个会话读取的内容。</p>
+<h2 id="h-21">五分钟开始</h2>
+<p>设置大约需要五分钟。之后，你可以交出一个任务，合上笔记本电脑，回来时得到一个准备好审查的分支。</p>
+<ol>
+<li>打开 claude.ai/code，或在 Claude Code 中使用你的 claude.ai 账户运行 <code>/login</code>。</li>
+<li>连接 GitHub，并在你的仓库所在处安装 Claude GitHub App。</li>
+<li>选择仓库和 Default 环境。</li>
+<li>从你的积压中给 Claude 一个任务，并附上证明它完成的命令。</li>
+<li>关闭标签页。稍后从手机查看进度，然后在 claude.ai/code 审查差异并创建拉取请求。</li>
+</ol>
+
+          <section class="rel-block"><h3>本文涉及的概念</h3><div class="rel-chips"><a href="/wiki/动态工作流.html">并行工作流</a></div></section>
+          <nav class="pager"><a class="pager-cell" href="/read/articles/automating-eval-design-and-hillclimbing.html"><span>← 上一篇</span><b>用 Claude 自动化评估设计与爬山优化</b></a><a class="pager-cell" href="/read/articles/how-cresta-turned-cx-expertise-into-an-agent-builder-on-the-claude-agent-sdk.html"><span>下一篇 →</span><b>Cresta 如何将 CX 专业知识转化为基于 Claude Agent SDK 的智能体构建器</b></a></nav>
+          <div class="note">本文由模型翻译并经二次校对，产品行为、价格与限制以<a href="https://claude.dev/blog/claude-code-in-the-cloud/" target="_blank" rel="noopener">英文原文</a>为准。</div>
+        </article><aside class="toc-rail"><nav class="toc-list"><div class="toc-h">本文目录</div><a href="#h-1" class="">三个任务，一个仓库，三台机器</a><a href="#h-2" class="">Claude Code 云会话的内部机制</a><a href="#h-3" class="">本地还是云端？</a><a href="#h-4" class="">适合云会话的七种工作流</a><a href="#h-5" class="lv3">1. 并行清理积压</a><a href="#h-6" class="lv3">2. 让它证明修复</a><a href="#h-7" class="lv3">3. 在办公桌前规划，在云端构建，在终端中收尾</a><a href="#h-8" class="lv3">4. 从手机查看进度</a><a href="#h-9" class="lv3">5. 将 CI 失败和审查评论交给 Claude</a><a href="#h-10" class="lv3">6. 无需自己启动就开始工作</a><a href="#h-11" class="lv3">7. 运行你并不完全信任的代码</a><a href="#h-12" class="">连接 GitHub 而不卡住</a><a href="#h-13" class="lv3">路径 A：在浏览器中连接（推荐）</a><a href="#h-14" class="lv3">路径 B：从终端使用 /web-setup 连接</a><a href="#h-15" class="lv3">路径 C：为一次性任务跳过 GitHub</a><a href="#h-16" class="lv3">如果你运行 Team 或 Enterprise</a><a href="#h-17" class="lv3">如果仍然不工作</a><a href="#h-18" class="">给会话提供检查自己工作所需的条件</a><a href="#h-19" class="">值得养成的习惯</a><a href="#h-20" class="">常见问题</a><a href="#h-21" class="">五分钟开始</a></nav></aside></div>
+  <footer>原文版权归 Anthropic PBC 所有 · 非官方中文整理 · <a href="https://github.com/yibie/claude-best-practices-zh">GitHub</a></footer>
+</main></div>
+<script src="/theme.js" defer></script>
+<script>
+(function(){
+  var root=document.documentElement;
+  // 字号
+  var FONTS=[15,16,17.5,19];
+  var fs=Number(localStorage.getItem('bp-font')||1)||1;
+  var applyFs=function(v){fs=Math.max(0,Math.min(FONTS.length-1,v));root.style.setProperty('--doc-font',FONTS[fs]+'px');localStorage.setItem('bp-font',String(fs));
+    document.querySelectorAll('.fontctl button').forEach(function(b){b.classList.toggle('on',Number(b.dataset.fs)===0?fs===1:false);});};
+  if(document.querySelector('.doc')) applyFs(fs);
+  document.querySelectorAll('.fontctl button').forEach(function(b){
+    b.addEventListener('click',function(){ var d=Number(b.dataset.fs); applyFs(d===0?1:fs+d); });
+  });
+  // 阅读进度
+  var bar=document.querySelector('#readbar i');
+  if(!bar) return;
+  var main=document.querySelector('main');
+  var scroller=null;
+  var nodes=[document.scrollingElement||document.documentElement];
+  var update=function(){
+    var el=document.scrollingElement||document.documentElement;
+    var max=el.scrollHeight-el.clientHeight;
+    var pct=max>0?Math.min(100,(el.scrollTop/max)*100):0;
+    var doc=document.querySelector('.doc');
+    if(doc){var r=doc.getBoundingClientRect();var top=r.top+el.scrollTop;var h=r.height;var seen=(el.scrollTop+el.clientHeight*0.5-top)/h;pct=Math.max(2,Math.min(100,seen*100));}
+    bar.style.width=pct.toFixed(1)+'%';
+  };
+  document.addEventListener('scroll',update,{passive:true});
+  window.addEventListener('resize',update);
+  update();
+})();
+</script>
+<script>
+const q=document.getElementById('q'),hits=document.getElementById('hits');
+let idx=null,loading=null,timer=null;
+const ensure=async()=>{if(idx)return idx;if(!loading)loading=fetch('/search.json').then(r=>r.json()).then(d=>{idx=d;return d;});return loading;};
+q.addEventListener('input',()=>{clearTimeout(timer);const k=q.value.trim().toLowerCase();
+  if(!k){hits.style.display='none';return;}
+  hits.style.display='block';hits.innerHTML='<a>搜索中…</a>';
+  timer=setTimeout(async()=>{const data=await ensure();
+    const out=data.map(d=>({d,s:d.t.toLowerCase().includes(k)?0:1})).filter(x=>x.s===0||x.d.x.toLowerCase().includes(k)).sort((a,b)=>a.s-b.s).slice(0,18).map(x=>x.d);
+    hits.innerHTML=out.length?out.map(d=>'<a href="'+d.u+'">'+d.t+'<span class="k">'+d.k+'</span></a>').join(''):'<a>没有匹配结果</a>';},120);});
+q.addEventListener('keydown',e=>{if(e.key==='Enter'){const a=hits.querySelector('a[href]');if(a)location.href=a.getAttribute('href');}});
+document.addEventListener('click',e=>{if(!e.target.closest('#hits')&&e.target!==q)hits.style.display='none';});
+</script>
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+const dark = document.documentElement.dataset.theme !== 'light';
+mermaid.initialize({ startOnLoad: true, theme: dark ? 'dark' : 'neutral' });
+document.addEventListener('themechange', () => location.reload());
+</script>
+</body></html>

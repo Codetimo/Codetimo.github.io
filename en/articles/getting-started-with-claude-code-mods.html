@@ -1,0 +1,697 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Getting started with Claude Code mods · Claude Best Practices</title>
+<meta name="description" content="Claude 官方最佳实践的中文译文与知识维基"/>
+<meta name="theme-color" content="#0a0b0d"/>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23e0795c'/></svg>"/>
+<script>(function(){try{var c=localStorage.getItem('bp-theme')||'auto';var m=window.matchMedia('(prefers-color-scheme: dark)').matches;var t=c==='auto'?(m?'dark':'light'):c;document.documentElement.dataset.theme=t;document.documentElement.dataset.choice=c;}catch(e){}})();</script>
+<style>
+:root{
+  --bg:#0a0b0d; --bg2:#0c0e12; --panel:#101318; --panel2:#151a21;
+  --ink:#eceef1; --dim:#9aa1ab; --faint:#5d646e;
+  --line:rgba(255,255,255,.09); --line-strong:rgba(255,255,255,.16);
+  --accent:#e0795c; --accent-soft:rgba(224,121,92,.14);
+  --link:#8fb0ff; --code-bg:#151c27; --mark:rgba(224,121,92,.28);
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+html[data-theme="light"]{
+  --bg:#f6f5f2; --bg2:#efece7; --panel:#fffefa; --panel2:#f2efe9;
+  --ink:#15171b; --dim:#5a6068; --faint:#8b9099;
+  --line:rgba(20,22,26,.12); --line-strong:rgba(20,22,26,.24);
+  --accent:#c05a3a; --accent-soft:rgba(192,90,58,.12);
+  --link:#2f5bd0; --code-bg:#ece9e2; --mark:rgba(192,90,58,.2);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration:none}
+a:hover{text-decoration:underline}
+.layout{display:flex;min-height:100vh}
+
+/* sidebar */
+.side{width:272px;flex:0 0 272px;border-right:1px solid var(--line);background:var(--bg2);position:sticky;top:0;height:100vh;overflow:auto;padding-bottom:36px}
+.brand{display:block;padding:18px 20px 14px;border-bottom:1px solid var(--line)}
+.brand b{display:block;font-family:var(--mono);font-size:13px;color:var(--ink);letter-spacing:.02em}
+.brand span{font-size:11.5px;color:var(--faint);font-family:var(--mono)}
+.quick{display:flex;gap:6px;padding:11px 16px;border-bottom:1px solid var(--line)}
+.quick a{font-size:11.5px;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-family:var(--mono)}
+.quick a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+.nav{padding:10px 10px}
+.group{margin-bottom:12px}
+.glabel{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--faint);text-transform:uppercase;padding:6px 8px}
+details{margin:1px 0}
+summary{cursor:pointer;padding:5px 8px;border-radius:6px;font-size:13px;color:var(--dim);display:flex;justify-content:space-between;gap:8px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:hover{background:var(--panel);color:var(--ink)}
+summary span{color:var(--faint);font-size:11px;font-family:var(--mono)}
+details ul{list-style:none;margin:2px 0 6px;padding:0 0 0 6px;border-left:1px solid var(--line)}
+details li a{display:block;padding:3px 8px;font-size:12.5px;color:var(--dim);border-radius:5px;line-height:1.5}
+details li a:hover{background:var(--panel);color:var(--ink);text-decoration:none}
+details li.on a{color:var(--ink);background:var(--panel2);box-shadow:inset 2px 0 0 var(--accent)}
+
+/* main */
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 26px;
+  background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar input{flex:1;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--ink);
+  padding:7px 11px;font-size:13px;outline:none;font-family:var(--sans)}
+.topbar input::placeholder{color:var(--faint)}
+.topbar input:focus{border-color:var(--accent)}
+.topbar .meta{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--faint);white-space:nowrap}
+#hits{position:absolute;top:52px;left:26px;width:min(520px,70vw);max-height:62vh;overflow:auto;background:var(--panel);
+  border:1px solid var(--line-strong);border-radius:12px;display:none;z-index:30;box-shadow:0 18px 48px rgba(0,0,0,.35)}
+#hits a{display:block;padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink);font-size:13px}
+#hits a:last-child{border-bottom:none}
+#hits a:hover{background:var(--panel2);text-decoration:none}
+#hits .k{color:var(--faint);font-size:11px;display:block;font-family:var(--mono);margin-top:2px}
+
+article{max-width:840px;padding:40px 28px 96px;margin:0 auto;width:100%}
+article h1{font-size:clamp(26px,3.4vw,34px);line-height:1.3;margin:0 0 12px;letter-spacing:-.015em}
+article h2{font-size:20px;margin:40px 0 12px;padding-top:12px;border-top:1px solid var(--line)}
+article h3{font-size:16.5px;margin:26px 0 8px}
+article p{margin:12px 0}
+article ul,article ol{padding-left:22px}
+article li{margin:5px 0}
+article blockquote{margin:16px 0;padding:10px 16px;border-left:2px solid var(--accent);background:var(--panel);color:var(--dim);border-radius:0 8px 8px 0}
+article code{background:var(--code-bg);padding:1px 5px;border-radius:4px;font-size:13.5px;font-family:var(--mono)}
+article pre{margin:16px 0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto}
+article pre code{background:none;padding:0;font-size:13px;line-height:1.65}
+article table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;display:block;overflow:auto}
+article th,article td{border:1px solid var(--line);padding:7px 11px;text-align:left;vertical-align:top}
+article th{background:var(--panel);font-weight:600;font-family:var(--mono);font-size:12.5px;letter-spacing:.02em}
+article img{max-width:100%;border-radius:8px;margin:14px 0;border:1px solid var(--line)}
+article hr{border:none;border-top:1px solid var(--line);margin:30px 0}
+
+.meta-line{color:var(--faint);font-size:12.5px;margin-bottom:24px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-family:var(--mono)}
+.tag{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:1px 9px;background:var(--panel);font-family:var(--mono)}
+.mermaid{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin:18px 0;text-align:center;overflow:auto}
+.note{font-size:13px;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:16px 0}
+footer{padding:16px 28px 40px;border-top:1px solid var(--line);color:var(--faint);font-size:12px;text-align:center;font-family:var(--mono)}
+footer a{color:var(--faint)}
+
+/* 索引表 */
+.idx-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin:34px 0 10px;
+  border-bottom:1px solid var(--line);padding-bottom:8px}
+.idx-head h2{font-family:var(--mono);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:0;border:none;padding:0}
+.idx-head .n{font-family:var(--mono);font-size:11.5px;color:var(--faint)}
+.idx-row{display:grid;grid-template-columns:1fr auto;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.idx-row:hover{background:color-mix(in srgb,var(--panel) 60%,transparent)}
+.idx-row .t{font-size:15px;color:var(--ink);line-height:1.5}
+.idx-row .t small{display:block;color:var(--faint);font-size:12px;font-family:var(--mono);margin-top:2px}
+.idx-row .m{font-family:var(--mono);font-size:11px;color:var(--faint);white-space:nowrap;text-align:right}
+.row-links{display:inline-flex;gap:8px;margin-left:8px}
+.row-links a{font-size:10.5px;color:var(--faint);border-bottom:1px dotted var(--line-strong)}
+.row-links a:hover{color:var(--accent);text-decoration:none}
+.idx-row .m b{color:var(--accent);font-weight:500}
+.cat-block{margin:34px 0 44px;scroll-margin-top:70px}
+.cat-block h3{font-size:15px;margin:0 0 4px;display:flex;justify-content:space-between;align-items:baseline}
+.cat-block h3 span{font-family:var(--mono);font-size:11px;color:var(--faint)}
+.hero-mini{padding:44px 0 18px}
+.hero-mini h1{font-size:clamp(30px,4.4vw,44px);line-height:1.15;letter-spacing:-.02em;margin:0 0 12px}
+.hero-mini h1 em{font-style:normal;color:var(--accent)}
+.hero-mini p{color:var(--dim);font-size:16px;margin:0;max-width:640px}
+
+
+/* 阅读进度与字号 */
+#readbar{position:fixed;top:0;left:0;right:0;height:2px;z-index:40;background:transparent;pointer-events:none}
+#readbar i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s linear}
+.fontctl{display:inline-flex;align-items:center;gap:1px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:1px}
+.fontctl button{background:none;border:0;color:var(--dim);font-family:var(--mono);font-size:11px;padding:3px 7px;border-radius:6px;cursor:pointer}
+.fontctl button:hover{color:var(--ink);background:var(--panel2)}
+.fontctl button.on{color:var(--accent)}
+
+/* 文章页排版 */
+article.doc{max-width:760px}
+.doc-sub{color:var(--faint);font-size:13px;margin:-6px 0 26px;font-family:var(--mono)}
+.doc h1{font-size:clamp(25px,3vw,32px);line-height:1.28}
+.doc h2{font-size:20px;margin:38px 0 12px}
+.doc h3{font-size:16.5px}
+.doc p{font-size:var(--doc-font,16px);line-height:1.85;color:var(--dim)}
+.doc li{font-size:calc(var(--doc-font,16px) - 0.5px);line-height:1.8}
+.doc blockquote{font-size:calc(var(--doc-font,16px) - 0.5px)}
+.doc h2{font-size:calc(var(--doc-font,16px) + 4px)}
+.doc blockquote{font-size:15.5px}
+.doc table{table-layout:auto}
+.doc td:first-child,.doc th:first-child{min-width:4.5em}
+.doc pre{font-size:13px;line-height:1.65}
+.doc-foot{color:var(--faint);font-size:12px;margin-top:36px}
+.rel-block{margin:44px 0 8px;border-top:1px solid var(--line);padding-top:18px}
+.rel-block h3{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin:0 0 10px}
+.rel-chips{display:flex;gap:7px;flex-wrap:wrap}
+.rel-chips a{font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:3px 11px;color:var(--dim);background:var(--panel)}
+.rel-chips a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:34px 0 10px}
+.pager-cell{display:flex;flex-direction:column;gap:3px;border:1px solid var(--line);border-radius:12px;padding:11px 14px;background:var(--panel);color:var(--dim)}
+.pager-cell:hover{border-color:var(--line2);text-decoration:none;color:var(--ink)}
+.pager-cell span{font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+.pager-cell b{font-weight:500;font-size:13.5px;line-height:1.5}
+.pager-cell.empty{border:none;background:none}
+.doc-layout{max-width:1120px;margin:0 auto;padding:36px 28px 80px;display:grid;grid-template-columns:minmax(0,1fr);gap:36px;align-items:start}
+.doc-layout article.doc{max-width:760px;padding:0;margin:0}
+.toc-rail{display:none}
+@media(min-width:1240px){
+  .doc-layout{grid-template-columns:minmax(0,760px) 220px}
+  .toc-rail{display:block;position:sticky;top:24px;padding-top:4px}
+  .toc-list{border-left:1px solid var(--line);padding-left:14px;max-height:calc(100vh - 90px);overflow:auto}
+  .toc-list .toc-h{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin-bottom:8px}
+  .toc-list a{display:block;font-size:12.5px;color:var(--dim);padding:3px 0;line-height:1.5}
+  .toc-list a.lv3{padding-left:10px;font-size:12px;color:var(--faint)}
+  .toc-list a:hover{color:var(--accent);text-decoration:none}
+}
+
+@media(max-width:900px){
+  .side{display:none}
+  .topbar .meta{display:none}
+  article{padding:26px 18px 80px}
+  .idx-row{grid-template-columns:1fr}
+  .idx-row .m{text-align:left}
+}
+</style></head><body>
+<div class="layout">
+<aside class="side">
+  <a class="brand" href="/"><b>Claude 最佳实践</b><span>中文知识库</span></a>
+  <div class="quick">
+    <a href="/graph.html">知识图谱 ↗</a>
+    <a href="/mindmap.html">思维导图 ↗</a>
+  </div>
+  <nav class="nav">
+    <div class="group"><div class="glabel">概念维基</div><details><summary><a href="/wiki/INDEX.html#c-0" style="color:inherit;text-decoration:none;flex:1">智能体架构</a><span>13</span></summary><ul><li><a href="/wiki/子代理.html">子代理</a></li><li><a href="/wiki/智能体.html">智能体</a></li><li><a href="/wiki/智能体工作流.html">智能体工作流</a></li><li><a href="/wiki/动态工作流.html">动态工作流</a></li><li><a href="/wiki/智能体循环.html">智能体循环</a></li><li><a href="/wiki/智能体框架.html">智能体框架</a></li><li><a href="/wiki/记忆.html">记忆</a></li><li><a href="/wiki/长时运行智能体.html">长时运行智能体</a></li><li><a href="/wiki/多智能体系统.html">多智能体系统</a></li><li><a href="/wiki/会话.html">会话</a></li><li><a href="/wiki/智能体蓝图.html">智能体蓝图</a></li><li><a href="/wiki/任务委派.html">任务委派</a></li><li><a href="/wiki/自我改进循环.html">自我改进循环</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-1" style="color:inherit;text-decoration:none;flex:1">Claude Code 与编程</a><span>11</span></summary><ul><li><a href="/wiki/Claude-Code.html">Claude Code</a></li><li><a href="/wiki/智能体编程.html">智能体编程</a></li><li><a href="/wiki/Claude-Agent-SDK.html">Claude Agent SDK</a></li><li><a href="/wiki/代码审查.html">代码审查</a></li><li><a href="/wiki/代码现代化.html">代码现代化</a></li><li><a href="/wiki/技术债务.html">技术债务</a></li><li><a href="/wiki/计划模式.html">计划模式</a></li><li><a href="/wiki/合并队列.html">合并队列</a></li><li><a href="/wiki/测试驱动开发.html">测试驱动开发</a></li><li><a href="/wiki/调试.html">调试</a></li><li><a href="/wiki/根因分析.html">根因分析</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-2" style="color:inherit;text-decoration:none;flex:1">上下文工程</a><span>8</span></summary><ul><li><a href="/wiki/上下文工程.html">上下文工程</a></li><li><a href="/wiki/上下文窗口.html">上下文窗口</a></li><li><a href="/wiki/提示工程.html">提示工程</a></li><li><a href="/wiki/渐进式披露.html">渐进式披露</a></li><li><a href="/wiki/CLAUDE-md.html">CLAUDE.md</a></li><li><a href="/wiki/上下文压缩.html">上下文压缩</a></li><li><a href="/wiki/工具搜索.html">工具搜索</a></li><li><a href="/wiki/上下文.html">上下文</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-3" style="color:inherit;text-decoration:none;flex:1">工具与扩展</a><span>10</span></summary><ul><li><a href="/wiki/技能.html">技能</a></li><li><a href="/wiki/模型上下文协议.html">模型上下文协议</a></li><li><a href="/wiki/插件.html">插件</a></li><li><a href="/wiki/连接器.html">连接器</a></li><li><a href="/wiki/MCP-服务器.html">MCP 服务器</a></li><li><a href="/wiki/钩子.html">钩子</a></li><li><a href="/wiki/插件市场.html">插件市场</a></li><li><a href="/wiki/技能创建器.html">技能创建器</a></li><li><a href="/wiki/定时任务.html">定时任务</a></li><li><a href="/wiki/程序化工具调用.html">程序化工具调用</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-4" style="color:inherit;text-decoration:none;flex:1">模型与能力</a><span>6</span></summary><ul><li><a href="/wiki/努力等级.html">努力等级</a></li><li><a href="/wiki/Claude-Fable-5.html">Claude Fable 5</a></li><li><a href="/wiki/自适应思考.html">自适应思考</a></li><li><a href="/wiki/扩展思考.html">扩展思考</a></li><li><a href="/wiki/Claude-Opus-5-5.html">Claude Opus 5.5</a></li><li><a href="/wiki/前沿模型.html">前沿模型</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-5" style="color:inherit;text-decoration:none;flex:1">评估与验证</a><span>4</span></summary><ul><li><a href="/wiki/验证.html">验证</a></li><li><a href="/wiki/评估.html">评估</a></li><li><a href="/wiki/评估框架.html">评估框架</a></li><li><a href="/wiki/评分器.html">评分器</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-6" style="color:inherit;text-decoration:none;flex:1">成本与性能</a><span>11</span></summary><ul><li><a href="/wiki/提示缓存.html">提示缓存</a></li><li><a href="/wiki/单任务成本.html">单任务成本</a></li><li><a href="/wiki/模型路由.html">模型路由</a></li><li><a href="/wiki/令牌成本.html">令牌成本</a></li><li><a href="/wiki/投资回报率.html">投资回报率</a></li><li><a href="/wiki/顾问策略.html">顾问策略</a></li><li><a href="/wiki/令牌效率.html">令牌效率</a></li><li><a href="/wiki/爬山优化.html">爬山优化</a></li><li><a href="/wiki/快速模式.html">快速模式</a></li><li><a href="/wiki/延迟.html">延迟</a></li><li><a href="/wiki/缓存命中率.html">缓存命中率</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-7" style="color:inherit;text-decoration:none;flex:1">安全与治理</a><span>15</span></summary><ul><li><a href="/wiki/人在回路.html">人在回路</a></li><li><a href="/wiki/提示注入.html">提示注入</a></li><li><a href="/wiki/护栏.html">护栏</a></li><li><a href="/wiki/沙箱.html">沙箱</a></li><li><a href="/wiki/自动模式.html">自动模式</a></li><li><a href="/wiki/幻觉.html">幻觉</a></li><li><a href="/wiki/可观测性.html">可观测性</a></li><li><a href="/wiki/AI治理.html">AI治理</a></li><li><a href="/wiki/分类器.html">分类器</a></li><li><a href="/wiki/审计追踪.html">审计追踪</a></li><li><a href="/wiki/监管合规.html">监管合规</a></li><li><a href="/wiki/事件响应.html">事件响应</a></li><li><a href="/wiki/事故分诊.html">事故分诊</a></li><li><a href="/wiki/误报.html">误报</a></li><li><a href="/wiki/INDEX.html#c-7" style="color:var(--faint)">查看全部 15 个 →</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-8" style="color:inherit;text-decoration:none;flex:1">企业落地与组织</a><span>12</span></summary><ul><li><a href="/wiki/工作流自动化.html">工作流自动化</a></li><li><a href="/wiki/功能开关.html">功能开关</a></li><li><a href="/wiki/内部试用.html">内部试用</a></li><li><a href="/wiki/企业AI转型.html">企业AI转型</a></li><li><a href="/wiki/最佳实践.html">最佳实践</a></li><li><a href="/wiki/成熟度模型.html">成熟度模型</a></li><li><a href="/wiki/人机团队.html">人机团队</a></li><li><a href="/wiki/生产部署.html">生产部署</a></li><li><a href="/wiki/定时部署.html">定时部署</a></li><li><a href="/wiki/研究预览.html">研究预览</a></li><li><a href="/wiki/现场演示.html">现场演示</a></li><li><a href="/wiki/业务拓展代表.html">业务拓展代表</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-9" style="color:inherit;text-decoration:none;flex:1">产品线与功能</a><span>4</span></summary><ul><li><a href="/wiki/Claude-平台.html">Claude 平台</a></li><li><a href="/wiki/Claude-Cowork.html">Claude Cowork</a></li><li><a href="/wiki/Claude-Tag.html">Claude Tag</a></li><li><a href="/wiki/Claude-托管智能体.html">Claude 托管智能体</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-10" style="color:inherit;text-decoration:none;flex:1">行业与场景</a><span>6</span></summary><ul><li><a href="/wiki/商务智能体.html">商务智能体</a></li><li><a href="/wiki/对话式-AI.html">对话式 AI</a></li><li><a href="/wiki/自助式数据分析.html">自助式数据分析</a></li><li><a href="/wiki/金融服务.html">金融服务</a></li><li><a href="/wiki/遗留系统迁移.html">遗留系统迁移</a></li><li><a href="/wiki/商家智能体.html">商家智能体</a></li></ul></details></div>
+    <div class="group"><div class="glabel">中文译文</div><details><summary><a href="/read/index.html#articles" style="color:inherit;text-decoration:none;flex:1">文章</a><span>144</span></summary><ul><li><a href="/read/articles/building-always-on-agents.html">构建常驻智能体</a></li><li><a href="/read/articles/claude-tag-guide-for-startups.html">面向初创企业的 Claude Tag 指南</a></li><li><a href="/read/articles/how-curative-is-building-a-national-provider-network-with-agents-on-claude.html">Curative 如何借助 Claude 上的智能体构建全国医疗服务提供方网络</a></li><li><a href="/read/articles/safely-scaling-multi-agent-teams-with-fable-5-2.html">使用 Claude Fable 5.2 安全扩展多智能体团队</a></li><li><a href="/read/articles/which-claude-model-should-you-build-with.html">该用哪个 Claude 模型来构建？</a></li><li><a href="/read/articles/how-to-manage-costs-and-demonstrate-roi-for-claude-code-on-google-cloud.html">在 Google Cloud 上管理 Claude Code 的成本并展示投资回报</a></li><li><a href="/read/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop.html">构建智能体：何时将子智能体折叠进主智能体循环</a></li><li><a href="/read/articles/redesigning-source-control.html">在 Anthropic 重新设计源代码管理</a></li><li><a href="/read/articles/how-an-anthropic-japan-business-development-representative-runs-his-day.html">Anthropic 日本的一位 BDR 如何用 Claude Managed Agents 度过一天</a></li><li><a href="/read/articles/solving-code-review-at-anthropic.html">Claude Code 团队如何进行代码审查</a></li><li><a href="/read/articles/building-effective-agent-automations.html">构建高效的智能体自动化</a></li><li><a href="/read/articles/automating-eval-design-and-hillclimbing.html">用 Claude 自动化评估设计与爬山优化</a></li><li><a href="/read/index.html#articles" style="color:var(--faint)">查看全部 144 篇 →</a></li></ul></details><details><summary><a href="/read/index.html#guides" style="color:inherit;text-decoration:none;flex:1">指南</a><span>14</span></summary><ul><li><a href="/read/guides/the-ai-investment-firm.html">AI 投资公司</a></li><li><a href="/read/guides/claude-science-product-guide.html">Claude Science 产品指南</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide-for-life-sciences.html">生命科学企业 AI 转型指南</a></li><li><a href="/read/guides/claude-cowork-product-guide.html">Claude Cowork 产品指南</a></li><li><a href="/read/guides/zero-trust-for-ai-agents.html">AI 智能体的零信任</a></li><li><a href="/read/guides/the-founders-playbook-building-an-ai-native-startup.html">创始人实战手册：打造 AI 原生初创公司</a></li><li><a href="/read/guides/deploying-claude-across-your-organization.html">在整个组织内部署 Claude：Anthropic 如何使用 Cowork</a></li><li><a href="/read/guides/the-code-modernization-playbook.html">代码现代化实战手册</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide-for-retail.html">零售企业 AI 转型指南</a></li><li><a href="/read/guides/the-complete-guide-to-building-skills-for-claude.html">构建 Claude Skills 完整指南</a></li><li><a href="/read/guides/building-effective-ai-agents.html">构建高效的 AI 智能体：架构模式与实现框架</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide.html">企业 AI 转型指南</a></li><li><a href="/read/index.html#guides" style="color:var(--faint)">查看全部 14 篇 →</a></li></ul></details><details><summary><a href="/read/index.html#webinars" style="color:inherit;text-decoration:none;flex:1">网络研讨会</a><span>16</span></summary><ul><li><a href="/read/webinars/build-agents-with-claude-platform-on-google-cloud.html">在 Google Cloud 上使用 Claude 模型构建智能体</a></li><li><a href="/read/webinars/claude-for-nonprofits-a-staff-guide-to-making-claude-useful-on-day-one.html">Claude for Nonprofits：让 Claude 在第一天就发挥作用的员工指南</a></li><li><a href="/read/webinars/unified-claude-what-it-means-for-admins.html">统一版 Claude：对管理员意味着什么</a></li><li><a href="/read/webinars/building-claude-commerce-agents.html">构建 Claude 商业智能体</a></li><li><a href="/read/webinars/claude-code-maximizing-value.html">最大化 Claude Code 的价值</a></li><li><a href="/read/webinars/claude-on-vertex-ai.html">在 Vertex AI 上使用 Claude 构建高级智能体能力</a></li><li><a href="/read/webinars/claude-code-service-delivery.html">面向服务交付的 Claude Code：向 Claude Code 负责人 Boris Cherny 学习</a></li><li><a href="/read/webinars/claude-code-for-financial-services-boris-cherny.html">面向金融服务业的 Claude Code：向 Claude Code 负责人 Boris Cherny 学习</a></li><li><a href="/read/webinars/building-with-claude-in-europe-agent-fundamentals.html">在欧洲使用 Claude 构建：智能体基础</a></li><li><a href="/read/webinars/agent-skills-transform-claude-from-assistant-to-specialized-agent.html">Agent Skills：将 Claude 从助手转变为专用智能体</a></li><li><a href="/read/webinars/deloitte-code-modernization.html">将遗留系统转化为战略资产：借助 AI 实现代码现代化</a></li><li><a href="/read/webinars/claude-code-best-practices-lightspeed.html">Claude Code 最佳实践：来自 Lightspeed 投资组合公司的高级用户洞见</a></li><li><a href="/read/index.html#webinars" style="color:var(--faint)">查看全部 16 篇 →</a></li></ul></details></div>
+    <div class="group"><div class="glabel">仓库</div>
+      <details><summary><a href="/en/index.html" style="color:inherit;text-decoration:none;flex:1">英文原文快照</a></summary></details>
+      <details><summary><a href="https://github.com/yibie/claude-best-practices-zh" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;flex:1">GitHub 仓库 ↗</a></summary></details>
+    </div>
+  </nav>
+</aside>
+<main>
+  <div id="readbar"><i></i></div>
+  <div class="topbar">
+    <input id="q" type="search" placeholder="搜索概念与文章…" autocomplete="off"/>
+    <span class="meta">100 概念 · 173 译文</span>
+    <div class="fontctl" role="group" aria-label="字号">
+      <button type="button" data-fs="-1" title="减小字号">A−</button>
+      <button type="button" data-fs="0" title="默认字号">A</button>
+      <button type="button" data-fs="1" title="放大字号">A+</button>
+    </div>
+    <div class="theme-slot"></div>
+    <div id="hits"></div>
+  </div>
+  <div class="doc-layout"><article class="doc doc-en">
+          <div class="meta-line">
+            <span class="tag">文章</span>
+            <span>2026-10-01</span>
+            
+            <span class="tag">Claude Code</span>
+            <a href="/read/articles/getting-started-with-claude-code-mods.html">中文译文</a>
+            <a href="https://claude.dev/blog/getting-started-with-claude-code-mods/" target="_blank" rel="noopener">原文 ↗</a>
+          </div>
+          <h1>Getting started with Claude Code mods</h1>
+          <p class="doc-sub">英文原文快照 · 抓取自 2026-11-18</p>
+          <p>A mod is a small JavaScript or TypeScript file that runs inside your <a href="https://claude.com/product/claude-code">Claude Code</a> session. It can watch what's happening, change what Claude Code does, or draw its own UI, in the terminal or the desktop app. You don't need to learn the API to try one. Run <code>claude</code>, then describe the mod you want. Allow hot reload when it asks, and the mod shows up when the turn ends.</p>
+<p>Claude Code already lets you change a lot about how it behaves: settings, permission rules, slash commands, skills and a status line. Mods go further: they can rewrite or replace what Claude Code does, and draw custom UI. Under the hood, mods are hooks that ship inside plugins, and each one sees every event in your session as it happens.</p>
+<p>That makes mods a way to fit Claude Code to how you work. You can add a readout you check all the time, put a guard in front of the commands that make you nervous, or build a review view for how you like to read changes.</p>
+<p>This guide builds one mod from an empty folder, <strong>Token Weather</strong>, a live forecast of the context window drawn above the prompt. It's about 80 lines. Then it tours two larger mods, <strong>Blast Radius</strong> and <strong>Replay Theater</strong>, to show what else the API can do. The finished code for all three is in <a href="https://github.com/anthropics/claude-code-playground/tree/main/claude-code/mods">anthropics/claude-code-playground</a>.</p>
+<p><strong>FIG A</strong>Token Weather, Blast Radius and Replay Theater, one after another, in a terminal session</p>
+<p><img src="https://claude.dev/media/eaee11951bbed827ef89ee535abfbbed7277b67a65044ea277ade9e9acd1d3b5.png" alt="A one-line terminal band cycling through three forecasts, a yellow sun for Clear, a blue umbrella for Showers and a pink lightning bolt for Storm, each with its token count out of 200k and a small bar chart of recent turns."></p>
+<p><strong>FIG B</strong>Token Weather's band as the context window fills: Clear at 18%, Showers at 67%, Storm at 81%</p>
+<p><strong>Claude Code 2.1.287 or later.</strong> Mods are on by default, so there's nothing to turn on. The API can change between releases. Each time Claude Code loads a mod, it writes the type declarations for your build into the mod's <code>.claude-plugin/types/</code> folder, and those are the authority for your version.</p>
+<h2 id="h-1">HOW A MOD WORKS</h2>
+<p>A mod is a Claude Code plugin whose behavior lives in a JavaScript or TypeScript module:</p>
+<ul>
+<li>The folder is a normal plugin, with a <code>.claude-plugin/plugin.json</code> manifest.</li>
+<li><code>hooks/hooks.json</code> names one module under <code>modules</code>.</li>
+<li>The module exports <code>register(on, options)</code>. Inside it, <code>on(event, matcher?, hook)</code> adds a hook.</li>
+</ul>
+<p>Every hook has the same shape:</p>
+<pre class="code"><code>on(&quot;tool.call&quot;, { tool: &quot;Bash&quot; }, async ($, e, next) =&gt; {
+  // $    the mods API: ui, session, state, store, fs, process, clock, http, tool, command, model, ...
+  // e    this event's input, as plain data
+  // next passes e to the other plugins and then to Claude Code's own behavior
+  return next(e);
+});
+
+Hooks form a chain, like middleware. Yours runs, `next(e)` hands the event to the next plugin, and at the bottom Claude Code does what it would have done anyway. A hook can do one of three things:
+</code></pre><p>Hooks form a chain</p>
+<p>An event passes through your hook, then other plugins, then Claude Code</p>
+<table>
+<thead>
+<tr>
+<th>Move</th>
+<th>How</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Observe</strong></td>
+<td><code>const r = await next(e); /* look */ return r</code></td>
+<td>Record every file edit. Take a reading after each turn.</td>
+</tr>
+<tr>
+<td><strong>Rewrite</strong></td>
+<td><code>return next({ ...e, command: safer })</code></td>
+<td>Change what the rest of the chain sees.</td>
+</tr>
+<tr>
+<td><strong>Answer</strong></td>
+<td><code>return { deny: &quot;…&quot; }</code> without calling <code>next</code></td>
+<td>Refuse a tool call. Serve a command or a tool yourself.</td>
+</tr>
+</tbody>
+</table>
+<p>The events cover tool calls, the prompt as submitted, turns starting and finishing, the session starting and ending, slash commands, and <code>ui.render</code>: every piece of the interface as it's drawn. The module runs in a sandbox of its own, with no DOM and no Node, so everything outside it goes through <code>$</code>.</p>
+<p><strong>How this differs from settings hooks.</strong> <a href="https://claude.com/resources/articles/how-to-configure-hooks">A settings hook</a> runs a shell command for each event and passes JSON over stdin and stdout. A mod is loaded once and stays in the session. It can keep state, draw UI that updates as events happen, and call back into Claude Code: open a pane, run a process, register a slash command, or register a tool the model can call.</p>
+<p><strong>Claude Code uses them itself.</strong> Some of Claude Code's own features are built as mods, including AGENTS.md support and the <code>/diff</code> pane beside the conversation. Their source, with tests, is in the public <a href="https://github.com/anthropics/claude-code">anthropics/claude-code</a> repository under <code>mods/</code>, so you can read how the team builds them.</p>
+<h2 id="h-2">BUILD YOUR FIRST MOD: TOKEN WEATHER</h2>
+<p>Token Weather reads how full the context window is after each turn and draws one line above the prompt: a weather icon, the percentage, the tokens used out of the window, a small chart of recent turns, and how much the last turn added.</p>
+<table>
+<thead>
+<tr>
+<th>Used</th>
+<th>Forecast</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>under 25%</td>
+<td>☀ Clear</td>
+</tr>
+<tr>
+<td>25–49%</td>
+<td>☁ Cloudy</td>
+</tr>
+<tr>
+<td>50–74%</td>
+<td>☂ Showers</td>
+</tr>
+<tr>
+<td>75–89%</td>
+<td>☇ Storm</td>
+</tr>
+<tr>
+<td>90% and up</td>
+<td>↯ Compact soon</td>
+</tr>
+</tbody>
+</table>
+<p>Here it is in a real session. Each turn reads more files, and the band fills from ☀ Clear to ☂ Showers to ☇ Storm:</p>
+<p><strong>FIG C</strong>Token Weather in a full terminal session over three turns: 18%, then 67%, then 81% of a 200k window</p>
+<h3 id="h-3">The shortcut: let Claude build it</h3>
+<p>You can skip the six steps. Claude Code knows how to write mods, so you can describe the one you want and let it do the work. Start a session with <code>claude</code> and paste the prompt below:</p>
+<pre class="code"><code>Make me a Claude Code mod called token-weather: a live forecast of my context window, shown in the band above the prompt.
+
+What it should show, on one line:
+- A weather icon and word for how full the context window is: under 25% ☀ Clear (yellow), 25–49% ☁ Cloudy (cyan), 50–74% ☂ Showers (blue), 75–89% ☇ Storm (magenta), 90% and up ↯ Compact soon (red).
+- The percentage used, then the tokens used out of the window, like &quot;134.4k / 200k&quot;.
+- A small chart of the last 12 turns, drawn with ▁▂▃▄▅▆▇█.
+- How much the last turn added, like &quot;▲ +98.3k last turn&quot;.
+
+It should update after every turn.
+</code></pre><p>Claude asks once whether to turn on hot reloading for the session. Allow it, and the band appears above the prompt when Claude's turn ends. From then on, every change reloads in place, so you can keep asking for tweaks (&quot;make Storm start at 70%&quot;, &quot;add the dollar cost at the end&quot;) and watch the band change. The mod loads only in this session, and its folder is cleaned up later, so to keep it, copy the folder out and install it like any plugin (<a href="#step-6-share-it">Step 6</a>).</p>
+<p>Notice that the prompt only describes what you want to see. You don't need to know the API to write one. Claude Code's built-in guide for writing mods covers the how: where to keep state so it survives a reload, how to check the plugin with <code>claude plugin validate</code>, and which events to hook. Change the &quot;What it should show&quot; lines and it's your mod, not ours.</p>
+<p>If you'd rather see how it's put together first, or want to check what Claude wrote, read on.</p>
+<h3 id="h-4">Step 1: Create the folder</h3>
+<p>Check that your Claude Code is new enough:</p>
+<pre class="code"><code>claude --version   # 2.1.287 or later
+</code></pre><p>Create this layout:</p>
+<pre class="code"><code>token-weather/
+├── .claude-plugin/
+│   ├── plugin.json
+│   └── types/            (written by Claude Code when it loads the mod)
+├── hooks/
+│   ├── hooks.json
+│   └── token-weather.mjs
+├── types/
+│   └── index.d.ts        (added in step 3)
+└── tests/
+    └── token-weather.test.ts   (added in step 5)
+</code></pre><p><code>.claude-plugin/plugin.json</code> is a standard plugin manifest:</p>
+<pre class="code"><code>{
+  &quot;name&quot;: &quot;token-weather&quot;,
+  &quot;version&quot;: &quot;0.1.0&quot;,
+  &quot;description&quot;: &quot;A live forecast of the context window, drawn above the prompt.&quot;,
+  &quot;author&quot;: { &quot;name&quot;: &quot;You&quot; }
+}
+
+`hooks/hooks.json` points at the module. A mod has exactly one:
+</code></pre><pre class="code"><code>{
+  &quot;modules&quot;: [&quot;./token-weather.mjs&quot;]
+}
+</code></pre><h3 id="h-5">Step 2: Draw something</h3>
+<p>The band directly above the prompt is a component called <code>AbovePrompt</code>. Claude Code draws nothing there itself, so it's a good first target. Hook its <code>ui.render</code> event and return a tree of elements:</p>
+<pre class="code"><code>// hooks/token-weather.mjs
+export function register(on) {
+  on(&quot;ui.render&quot;, { component: &quot;AbovePrompt&quot; }, ($, e, next) =&gt; {
+    const { Box, Text } = $.ui.resolve(e);
+    return Box({
+      paddingX: 1,
+      children: [Text({ color: &quot;yellow&quot;, bold: true, children: &quot;☀  Clear skies&quot; })],
+    });
+  });
+}
+
+The elements aren't globals. `$.ui.resolve(e)` returns the constructors for the surface being drawn, because each surface Claude Code draws on supports a slightly different set. JSX works too, with `h` as the factory.
+
+Start a session with the plugin loaded:
+</code></pre><pre class="code"><code>claude --plugin-dir ./token-weather
+</code></pre><p>&quot;☀ Clear skies&quot; appears above the prompt. Keep the session open. The folder is watched, so every save reloads the module in place, with no restart. That quick feedback loop is most of what makes mods fun to write.</p>
+<p><strong>Tip:</strong> Once you know the shape, describe the next mod to Claude the way <a href="#the-shortcut-let-claude-build-it">the shortcut</a> does. It writes the plugin to a folder that hot-reloads in the same session.</p>
+<h3 id="h-6">Step 3: Read real numbers and keep them in <code>$.state</code></h3>
+<p><code>$.session.usage()</code> returns the same figures as the status line. <code>context.tokens</code> is the input the last response was answered over, <code>context.window</code> is the model's window, and <code>context.percent</code> is one over the other. The call is free: it only sends a token-count request if you ask for a <code>breakdown</code>.</p>
+<p>Take a reading when the session starts and after every turn:</p>
+<pre class="code"><code>on(&quot;session.start&quot;, async ($, e, next) =&gt; {
+  const result = await next(e);
+  await takeReading($);
+  return result;
+});
+
+on(&quot;turn.complete&quot;, async ($, e, next) =&gt; {
+  const result = await next(e);
+  if (!e.agentId) {
+    await takeReading($); // main-loop turns only, not subagents
+  }
+  return result;
+});
+
+Both hooks call `next(e)` first and then observe. Neither one changes what happens.
+</code></pre><p><strong>Where to keep the readings.</strong> A module-level <code>let readings = []</code> looks like the obvious choice, but a hot reload is a fresh load: <code>register</code> runs again, <code>session.start</code> fires again, and module variables start over. Put the history in <code>$.state</code> instead. It holds named values in the host for the whole session, and they survive reloads.</p>
+<pre class="code"><code>// Held by the host, so the history survives a hot reload of this file.
+const readings = { plugin: &quot;token-weather&quot;, key: &quot;readings&quot; };
+
+async function takeReading($) {
+  const { context } = await $.session.usage();
+  if (!context?.window) return;
+  const tokens = context.tokens ?? 0;
+  const percent = context.percent ?? Math.round((tokens / context.window) * 100);
+  const { value: history = [] } = await $.state.get(readings);
+  await $.state.set(readings, [...history, { tokens, window: context.window, percent }].slice(-HISTORY));
+}
+
+A state value is declared in the plugin's **type contract**, which is a small `.d.ts` file the manifest points to. Add `types/index.d.ts`:
+</code></pre><pre class="code"><code>export type TokenWeatherReading = { tokens: number; window: number; percent: number };
+
+declare module &quot;claude-code&quot; {
+  interface PluginState {
+    &quot;token-weather&quot;: { readings: TokenWeatherReading[] };
+  }
+}
+</code></pre><p>Then add <code>&quot;types&quot;: &quot;./types/index.d.ts&quot;</code> to <code>plugin.json</code>. If you skip this step, <code>claude plugin validate</code> stops you with an error that names the fix: <code>token-weather.readings is not declared: the manifest's types contract must name it in interface PluginState { … }</code>.</p>
+<p>In return, you get redraws for free. A <code>$.state.get</code> made while a render hook runs subscribes that drawing, so every later <code>$.state.set</code> redraws the band. You never call <code>$.ui.invalidate</code>.</p>
+<h3 id="h-7">Step 4: Draw the forecast</h3>
+<p>Here is the whole module:</p>
+<pre class="code"><code>// Token Weather: a live forecast of the context window, above the prompt.
+
+const HISTORY = 12;
+const BARS = &quot;▁▂▃▄▅▆▇█&quot;;
+const FORECAST = [
+  { upTo: 25, icon: &quot;☀&quot;, word: &quot;Clear&quot;, color: &quot;yellow&quot; },
+  { upTo: 50, icon: &quot;☁&quot;, word: &quot;Cloudy&quot;, color: &quot;cyan&quot; },
+  { upTo: 75, icon: &quot;☂&quot;, word: &quot;Showers&quot;, color: &quot;blue&quot; },
+  { upTo: 90, icon: &quot;☇&quot;, word: &quot;Storm&quot;, color: &quot;magenta&quot; },
+  { upTo: Infinity, icon: &quot;↯&quot;, word: &quot;Compact soon&quot;, color: &quot;red&quot; },
+];
+
+// Held by the host, so the history survives a hot reload of this file.
+const readings = { plugin: &quot;token-weather&quot;, key: &quot;readings&quot; };
+
+export function register(on) {
+  on(&quot;session.start&quot;, async ($, e, next) =&gt; {
+    const result = await next(e);
+    await takeReading($);
+    return result;
+  });
+
+  on(&quot;turn.complete&quot;, async ($, e, next) =&gt; {
+    const result = await next(e);
+    if (!e.agentId) {
+      await takeReading($); // main-loop turns only, not subagents
+    }
+    return result;
+  });
+
+  on(&quot;ui.render&quot;, { component: &quot;AbovePrompt&quot; }, async ($, e, next) =&gt; {
+    const { value: history = [] } = await $.state.get(readings);
+    if (e.props.hasSurvey || history.length === 0) {
+      return next(e);
+    }
+    const { Box, Text } = $.ui.resolve(e);
+    return band(Box, Text, history, e.props.bodyColumns);
+  });
+}
+
+async function takeReading($) {
+  const { context } = await $.session.usage();
+  if (!context?.window) return;
+  const tokens = context.tokens ?? 0;
+  const percent = context.percent ?? Math.round((tokens / context.window) * 100);
+  const { value: history = [] } = await $.state.get(readings);
+  await $.state.set(readings, [...history, { tokens, window: context.window, percent }].slice(-HISTORY));
+}
+
+function band(Box, Text, history, columns) {
+  const now = history[history.length - 1];
+  const f = FORECAST.find((b) =&gt; now.percent &lt; b.upTo);
+  const parts = [
+    Text({ color: f.color, bold: true, children: `${f.icon}  ${f.word}` }),
+    Text({ children: `  ${now.percent}% of context` }),
+    Text({ dimColor: true, children: `  ${short(now.tokens)} / ${short(now.window)}` }),
+  ];
+  if (columns &gt;= 60) {
+    parts.push(Text({ dimColor: true, children: &quot;   last turns &quot; }));
+    parts.push(Text({ color: f.color, children: sparkline(history) }));
+    if (history.length &gt; 1) {
+      parts.push(Text({ dimColor: true, children: trend(history) }));
+    }
+  }
+  return Box({ flexDirection: &quot;row&quot;, paddingX: 1, children: parts });
+}
+
+function sparkline(history) {
+  const top = Math.max(...history.map((r) =&gt; r.tokens), 1);
+  return history.map((r) =&gt; BARS[Math.floor((r.tokens / top) * (BARS.length - 1))]).join(&quot;&quot;);
+}
+
+function trend(history) {
+  const delta = history[history.length - 1].tokens - history[history.length - 2].tokens;
+  if (delta === 0) return &quot;  steady&quot;;
+  return delta &gt; 0 ? `  ▲ +${short(delta)} last turn` : `  ▼ ${short(-delta)} last turn`;
+}
+
+function short(n) {
+  if (n &gt;= 1_000_000) return `${+(n / 1_000_000).toFixed(1)}M`;
+  if (n &gt;= 1_000) return `${+(n / 1_000).toFixed(1)}k`;
+  return String(n);
+}
+
+Three details are worth copying into your own mods:
+</code></pre><ul>
+<li><strong>The component's props are on <code>e.props</code>.</strong> <code>hasSurvey</code> tells you a survey wants the band, so the hook yields to it with <code>next(e)</code>. <code>bodyColumns</code> is the band's real width, which is narrower than the terminal while a pane is docked beside the transcript. Size the tree to it. Only <code>e.component</code>, <code>e.surface</code>, <code>e.requestId</code> and <code>e.viewport</code> sit at the top level of <code>e</code>.</li>
+<li><strong>Pass when you have nothing to draw.</strong> Returning <code>next(e)</code> gives the band back to Claude Code and to other mods.</li>
+<li><strong>Use single-width symbols, not emoji.</strong> ☀ ☁ ☂ ☇ ↯ line up in every terminal font.</li>
+</ul>
+<p>Save the file and the running session picks it up. After a few turns that read large files, the band moves from Clear to Showers to Storm, as in the recording at the start of this section.</p>
+<h3 id="h-8">Step 5: Validate and test</h3>
+<p><code>claude plugin validate</code> reads the manifest and the module's source the same way Claude Code will, and reports what the module hooks and calls:</p>
+<pre class="code"><code>$ claude plugin validate ./token-weather
+  &gt; types ./types/index.d.ts declares state: token-weather.readings
+  &gt; ./token-weather.mjs hooks: session.start, turn.complete, ui.render{component=AbovePrompt}
+  &gt; ./token-weather.mjs calls: $.session.usage (via takeReading), $.state.get, $.state.set (via takeReading), $.ui.resolve
+  &gt; ./token-weather.mjs state writes: token-weather.readings
+  &gt; ./token-weather.mjs state reads: token-weather.readings
+</code></pre><p>√ Validation passed</p>
+<p><code>claude plugin test</code> runs the plugin's <code>*.test.ts</code> files against the real Claude Code runtime. Hooks that a test registers with <code>on</code> run <em>after</em> the mod in the chain and stub what Claude Code would answer, so you control exactly what <code>$.session.usage()</code> returns:</p>
+<pre class="code"><code>// tests/token-weather.test.ts
+import { describe, expect, test } from &quot;claude-code/testing&quot;;
+
+describe(&quot;token-weather&quot;, () =&gt; {
+  test(&quot;the band follows the context window&quot;, async ($, on) =&gt; {
+    // Hooks registered here run after the mod and stub what Claude Code would answer.
+    let tokens = 36_100;
+    on(&quot;session.start&quot;, ($, e) =&gt; ({ cwd: e.cwd }));
+    on(&quot;session.usage&quot;, () =&gt; ({
+      value: { startedAt: 0, rateLimits: [], context: { tokens, window: 200_000, percent: Math.round(tokens / 2_000) } },
+    }));
+    on(&quot;turn.complete&quot;, () =&gt; ({ text: &quot;&quot; }));
+
+    await $.session.start({ surface: &quot;terminal&quot;, isInteractive: true, cwd: &quot;/work&quot; } as any);
+    const ui = await $.ui.mount({
+      plugin: &quot;token-weather&quot;,
+      surface: &quot;terminal&quot;,
+      component: &quot;AbovePrompt&quot;,
+      props: { hasSurvey: false, isWorking: false, maxRows: 10, bodyColumns: 120 },
+    } as any);
+    expect(await ui.find({ type: &quot;Text&quot;, text: /Clear/ })).toBeDefined();
+
+    tokens = 134_400;
+    await $.turn.complete({ reason: &quot;answer&quot;, answer: &quot;ok&quot;, durationMs: 1 } as any);
+    expect(await ui.find({ type: &quot;Text&quot;, text: /Showers/ })).toBeDefined();
+    expect(await ui.find({ type: &quot;Text&quot;, text: /67% of context/ })).toBeDefined();
+    expect(await ui.find({ type: &quot;Text&quot;, text: /▲ \+98\.3k last turn/ })).toBeDefined();
+    await ui.unmount();
+  });
+});
+</code></pre><pre class="code"><code>$ claude plugin test ./token-weather
+</code></pre><p>(pass) token-weather &gt; the band follows the context window
+1 pass
+0 fail</p>
+<p>The test also checks the redraw behavior from step 3. The band updates after <code>turn.complete</code> without the mod ever asking for a redraw.</p>
+<p>A mod is a plugin, so it ships the same way. Put it in a marketplace, which can be as simple as a folder with a <code>.claude-plugin/marketplace.json</code>:</p>
+<pre class="code"><code>{
+  &quot;name&quot;: &quot;my-mods&quot;,
+  &quot;owner&quot;: { &quot;name&quot;: &quot;You&quot; },
+  &quot;plugins&quot;: [{ &quot;name&quot;: &quot;token-weather&quot;, &quot;source&quot;: &quot;./token-weather&quot; }]
+}
+</code></pre><pre class="code"><code>claude plugin marketplace add ./my-mods
+claude plugin install token-weather@my-mods --scope user
+</code></pre><p>To compare your version with a finished one, see <a href="https://github.com/anthropics/claude-code-playground/tree/main/claude-code/mods/token-weather">the complete Token Weather mod</a> in anthropics/claude-code-playground.</p>
+<h2 id="h-9">SHARING YOUR MOD</h2>
+<p>A mod is a Claude Code plugin, so you share it the same way as any other plugin, and there's nothing new to learn. Put the mod in a GitHub repo with a marketplace file and that repo becomes your marketplace. Anyone can install from it, and you can update it with a normal push.</p>
+<p>Installing takes three commands in Claude Code:</p>
+<pre class="code"><code>/plugin marketplace add your-org/my-mods
+/plugin install token-weather@my-mods
+/reload-plugins
+</code></pre><p>The mod starts when you reload. If it doesn't show up, restart Claude Code.</p>
+<p>A mod is code that runs inside Claude Code on your machine, with the same access Claude Code has, and it's written by its publisher, not Anthropic. So install mods the way you'd install a package: read the repo first and only install from people you trust. Nothing gets installed until you run the command.</p>
+<p>The Claude directory accepts plugins that include mods, and you can submit yours at <a href="https://claude.ai/directory/manage">claude.ai/directory/manage</a>, so people can find it without a link from you.</p>
+<h2 id="h-10">TWO MORE MODS</h2>
+<p>Token Weather only watches and draws. The next two mods step into events, open panes, and take input.</p>
+<p>The complete code for both is in anthropics/claude-code-playground: <a href="https://github.com/anthropics/claude-code-playground/tree/main/claude-code/mods/blast-radius">Blast Radius</a> and <a href="https://github.com/anthropics/claude-code-playground/tree/main/claude-code/mods/replay-theater">Replay Theater</a>, each with a README that explains how it was built.</p>
+<h3 id="h-11">Blast Radius: see what a risky command would change before it runs</h3>
+<p>When Claude calls Bash with <code>rm -rf</code>, <code>git reset --hard</code>, <code>git clean</code>, a force push, or a database migration, Blast Radius holds the call. It works out what the command would touch and opens a pane with <strong>Proceed</strong> and <strong>Cancel</strong>. Press <code>2</code> and Claude gets a refusal with the reason. Press <code>1</code> and the command runs as written.</p>
+<p><strong>FIG D</strong>Blast Radius holds rm -rf build and lists the 9 files (1.1 MB) it would delete. Cancel refuses it; on the second try, Proceed runs it.</p>
+<p>It uses three hooks: <code>tool.call</code> on Bash, and <code>ui.render</code> on <code>Pane</code> and on <code>AbovePrompt</code>. The core of it is the &quot;answer&quot; move from the table above:</p>
+<pre class="code"><code>on(&quot;tool.call&quot;, { tool: &quot;Bash&quot; }, async ($, e, next) =&gt; {
+  const risk = classify(String(e.command ?? &quot;&quot;));
+  if (risk === null) return next(e);                 // everything else runs as normal
+
+  const report = await measure($, risk, await $.session.cwd());  // git status, git clean -n, du, ...
+  held = { command: e.command, risk, report, decision: null };
+  const opened = await $.ui.open({ id: &quot;blast-radius&quot;, title: &quot;Blast Radius&quot;, focus: true });
+  if (!opened.isPlaced) held.where = &quot;band&quot;;         // too narrow for a pane: draw above the prompt
+
+  while (held.decision === null &amp;&amp; !next.signal.aborted) {
+    await $.process.run([&quot;sleep&quot;, &quot;0.25&quot;]);          // time inside $ calls doesn't count against the hook's time limit
+  }
+  if (held.decision === &quot;proceed&quot;) return next(e);   // let it run
+  return { deny: `Blast Radius held this command: the user pressed Cancel. It would have: ${report.summary}.` };
+});
+
+What it teaches:
+</code></pre><ul>
+<li><strong><code>$.process.run</code> for dry runs.</strong> The report comes from the tools' own commands: <code>git status --porcelain</code>, <code>git clean -n</code>, <code>git log HEAD..origin/main</code>, <code>showmigrations</code>. Arguments go in as an argv array, so nothing in a path is run as shell code.</li>
+<li><strong>Holding a call.</strong> A hook gets 10 seconds of its own time per dispatch, but time spent waiting inside a <code>$</code> call doesn't count. The loop waits on short <code>sleep</code> processes until a button's <code>onPress</code> sets the decision, and it gives up when <code>next.signal</code> aborts (you pressed Esc).</li>
+<li><strong>Buttons with hotkeys.</strong> <code>Button({ label: &quot;Proceed&quot;, hotkey: &quot;1&quot;, onPress })</code> works by click, by Tab and Enter, or by the digit.</li>
+<li><strong>Degrade to the band.</strong> The terminal docks a pane beside the transcript when it's wide enough. When <code>$.ui.open</code> answers <code>isPlaced: false</code>, the same report is drawn above the prompt:</li>
+</ul>
+<p><img src="https://claude.dev/media/ac53d89fc2dbe36603c30639b12fdc7edcfba5072b9b417e656a65a2d196cc37.png" alt="A terminal with no side pane: a yellow-bordered box above the prompt shows the command, the two files with uncommitted changes it would discard, and numbered Proceed and Cancel choices."></p>
+<p><strong>FIG E</strong>At 120 columns, Blast Radius draws its report for git reset --hard in the band above the prompt</p>
+<p>It's a safety net, not a permission system. It reads the command text, so <code>$(…)</code>, aliases and scripts that call <code>rm</code> get past it. Use permission rules for a hard block.</p>
+<h3 id="h-12">Replay Theater: step through the last turn's edits</h3>
+<p>While a turn runs, Replay Theater records every Edit and Write call: the file, plus the text before and after. When the turn ends, a hint appears above the prompt. Press <code>r</code> (or type <code>/replay</code>) and a pane walks through the edits one diff at a time, with a strip of numbered steps and <strong>Prev</strong>, <strong>Next</strong> and <strong>Close</strong> buttons.</p>
+<p><strong>FIG F</strong>Replay Theater: the hint after a 5-edit rename across 3 files, then steps 1 to 5 in a pane</p>
+<p>It never blocks or changes an edit. It observes:</p>
+<pre class="code"><code>on(&quot;tool.call&quot;, async ($, e, next) =&gt; {
+  if (EDIT_TOOLS.has(e.tool)) state.pending.push(...(await stepsFor($, e)));  // old/new text → diff
+  return next(e);                                                              // the edit runs untouched
+});
+
+on(&quot;turn.start&quot;, ($, e, next) =&gt; { if (!e.agentId) state.pending = []; return next(e); });
+
+on(&quot;turn.complete&quot;, async ($, e, next) =&gt; {
+  const r = await next(e);
+  if (!e.agentId &amp;&amp; state.pending.length) state.replay = state.pending;       // one replay per turn
+  return r;
+});
+
+on(&quot;session.start&quot;, async ($, e, next) =&gt; {
+  const r = await next(e);
+  await $.command.register({ name: &quot;replay&quot;, description: &quot;Step through the last turn's file edits&quot; });
+  return r;
+});
+on(&quot;command.run&quot;, { command: &quot;replay&quot; }, async ($, e) =&gt; ({ text: (await openReplay($)) ? &quot;Replaying&quot; : &quot;No edits&quot; }));
+
+What it teaches:
+</code></pre><ul>
+<li><strong>Pairing events.</strong> <code>turn.start</code> and <code>turn.complete</code> bracket the edits into one replay per turn, and <code>e.agentId</code> keeps subagent turns out of the grouping.</li>
+<li><strong>Registering a slash command.</strong> <code>$.command.register</code> in <code>session.start</code>, then answer it on <code>command.run</code>.</li>
+<li><strong>Reading files.</strong> For a Write, <code>$.fs.read</code> gets the old contents just before the write lands, so the diff is real.</li>
+<li><strong>Placement is the surface's job.</strong> In fullscreen the pane docks on the right. At 80 columns it opens inline above the prompt. The mod draws the same tree either way.</li>
+</ul>
+<p><img src="https://claude.dev/media/bb2b908077c752f4e43672b5d5e7b0d262756bf27303d0884634cd142487f996.png" alt="A tall terminal window with a magenta-bordered box above the prompt: a numbered step strip, the file greet.js, a one-line diff, and Prev, Next and Close buttons."></p>
+<p><strong>FIG G</strong>Replay Theater at 80 columns, drawn inline above the prompt</p>
+<h2 id="h-13">FOUR HABITS WORTH KEEPING</h2>
+<ul>
+<li><strong>Lean on the types Claude Code writes for you.</strong> Each time it loads your mod, Claude Code writes the declarations for your build into the mod's <code>.claude-plugin/types/</code> folder, so your editor and <code>tsc -p</code> work with no extra step. They're the reference for every event, every method on <code>$</code> and every element's props.</li>
+<li><strong>Read props from <code>e.props</code>.</strong> <code>hasSurvey</code>, <code>bodyColumns</code> and the rest live there, not on <code>e</code> itself.</li>
+<li><strong>Plan for hot reload.</strong> Every save runs <code>register</code> and <code>session.start</code> again, so keep data in <code>$.state</code>, not in module variables.</li>
+<li><strong>When a drawing doesn't show, read the log.</strong> Run <code>claude --debug</code> and look for a line saying a hook returned a tree that does not validate.</li>
+</ul>
+<h2 id="h-14">WHAT WILL YOU MOD?</h2>
+<p>The three mods here came from one question each: <em>how full is my context?</em>, <em>what is this command about to delete?</em>, and <em>what did Claude just change?</em> Your questions will be different, and that's the point. Some ideas to start from:</p>
+<ul>
+<li>A cost or rate-limit meter from <code>$.session.usage()</code>, as a status line with <code>$.ui.status</code></li>
+<li>A <code>prompt.submit</code> hook that adds your team's conventions to every prompt</li>
+<li>A pane that lists the files Claude read this session, as a live map of what it has seen</li>
+<li>A focus timer that sends a toast with <code>$.ui.toast</code> when a long turn finishes</li>
+<li>A <code>tool.call</code> guard tuned to your stack, such as production kubectl contexts or <code>terraform apply</code></li>
+</ul>
+<p>Made a mod you now use every day? Post it on X or LinkedIn with a GIF or a screenshot of it running, so other developers can see what's possible. Put the plugin in a marketplace (<a href="#sharing-your-mod">Sharing your mod</a>) and link to it, so anyone who likes it can install it with three commands.</p>
+
+          <div class="note">这是抓取当天的英文原文快照，供对照；正式版本以<a href="https://claude.dev/blog/getting-started-with-claude-code-mods/" target="_blank" rel="noopener">claude.com 原文</a>为准。</div>
+        </article><aside class="toc-rail"><nav class="toc-list"><div class="toc-h">本文目录</div><a href="#h-1" class="">HOW A MOD WORKS</a><a href="#h-2" class="">BUILD YOUR FIRST MOD: TOKEN WEATHER</a><a href="#h-3" class="lv3">The shortcut: let Claude build it</a><a href="#h-4" class="lv3">Step 1: Create the folder</a><a href="#h-5" class="lv3">Step 2: Draw something</a><a href="#h-6" class="lv3">Step 3: Read real numbers and keep them in $.state</a><a href="#h-7" class="lv3">Step 4: Draw the forecast</a><a href="#h-8" class="lv3">Step 5: Validate and test</a><a href="#h-9" class="">SHARING YOUR MOD</a><a href="#h-10" class="">TWO MORE MODS</a><a href="#h-11" class="lv3">Blast Radius: see what a risky command would change before it runs</a><a href="#h-12" class="lv3">Replay Theater: step through the last turn's edits</a><a href="#h-13" class="">FOUR HABITS WORTH KEEPING</a><a href="#h-14" class="">WHAT WILL YOU MOD?</a></nav></aside></div>
+  <footer>原文版权归 Anthropic PBC 所有 · 非官方中文整理 · <a href="https://github.com/yibie/claude-best-practices-zh">GitHub</a></footer>
+</main></div>
+<script src="/theme.js" defer></script>
+<script>
+(function(){
+  var root=document.documentElement;
+  // 字号
+  var FONTS=[15,16,17.5,19];
+  var fs=Number(localStorage.getItem('bp-font')||1)||1;
+  var applyFs=function(v){fs=Math.max(0,Math.min(FONTS.length-1,v));root.style.setProperty('--doc-font',FONTS[fs]+'px');localStorage.setItem('bp-font',String(fs));
+    document.querySelectorAll('.fontctl button').forEach(function(b){b.classList.toggle('on',Number(b.dataset.fs)===0?fs===1:false);});};
+  if(document.querySelector('.doc')) applyFs(fs);
+  document.querySelectorAll('.fontctl button').forEach(function(b){
+    b.addEventListener('click',function(){ var d=Number(b.dataset.fs); applyFs(d===0?1:fs+d); });
+  });
+  // 阅读进度
+  var bar=document.querySelector('#readbar i');
+  if(!bar) return;
+  var main=document.querySelector('main');
+  var scroller=null;
+  var nodes=[document.scrollingElement||document.documentElement];
+  var update=function(){
+    var el=document.scrollingElement||document.documentElement;
+    var max=el.scrollHeight-el.clientHeight;
+    var pct=max>0?Math.min(100,(el.scrollTop/max)*100):0;
+    var doc=document.querySelector('.doc');
+    if(doc){var r=doc.getBoundingClientRect();var top=r.top+el.scrollTop;var h=r.height;var seen=(el.scrollTop+el.clientHeight*0.5-top)/h;pct=Math.max(2,Math.min(100,seen*100));}
+    bar.style.width=pct.toFixed(1)+'%';
+  };
+  document.addEventListener('scroll',update,{passive:true});
+  window.addEventListener('resize',update);
+  update();
+})();
+</script>
+<script>
+const q=document.getElementById('q'),hits=document.getElementById('hits');
+let idx=null,loading=null,timer=null;
+const ensure=async()=>{if(idx)return idx;if(!loading)loading=fetch('/search.json').then(r=>r.json()).then(d=>{idx=d;return d;});return loading;};
+q.addEventListener('input',()=>{clearTimeout(timer);const k=q.value.trim().toLowerCase();
+  if(!k){hits.style.display='none';return;}
+  hits.style.display='block';hits.innerHTML='<a>搜索中…</a>';
+  timer=setTimeout(async()=>{const data=await ensure();
+    const out=data.map(d=>({d,s:d.t.toLowerCase().includes(k)?0:1})).filter(x=>x.s===0||x.d.x.toLowerCase().includes(k)).sort((a,b)=>a.s-b.s).slice(0,18).map(x=>x.d);
+    hits.innerHTML=out.length?out.map(d=>'<a href="'+d.u+'">'+d.t+'<span class="k">'+d.k+'</span></a>').join(''):'<a>没有匹配结果</a>';},120);});
+q.addEventListener('keydown',e=>{if(e.key==='Enter'){const a=hits.querySelector('a[href]');if(a)location.href=a.getAttribute('href');}});
+document.addEventListener('click',e=>{if(!e.target.closest('#hits')&&e.target!==q)hits.style.display='none';});
+</script>
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+const dark = document.documentElement.dataset.theme !== 'light';
+mermaid.initialize({ startOnLoad: true, theme: dark ? 'dark' : 'neutral' });
+document.addEventListener('themechange', () => location.reload());
+</script>
+</body></html>

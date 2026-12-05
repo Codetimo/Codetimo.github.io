@@ -1,0 +1,1089 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Best practices for computer and browser use with Claude · Claude Best Practices</title>
+<meta name="description" content="Practical guidance for developers building computer and browser use integrations with the Claude model family."/>
+<meta name="theme-color" content="#0a0b0d"/>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23e0795c'/></svg>"/>
+<script>(function(){try{var c=localStorage.getItem('bp-theme')||'auto';var m=window.matchMedia('(prefers-color-scheme: dark)').matches;var t=c==='auto'?(m?'dark':'light'):c;document.documentElement.dataset.theme=t;document.documentElement.dataset.choice=c;}catch(e){}})();</script>
+<style>
+:root{
+  --bg:#0a0b0d; --bg2:#0c0e12; --panel:#101318; --panel2:#151a21;
+  --ink:#eceef1; --dim:#9aa1ab; --faint:#5d646e;
+  --line:rgba(255,255,255,.09); --line-strong:rgba(255,255,255,.16);
+  --accent:#e0795c; --accent-soft:rgba(224,121,92,.14);
+  --link:#8fb0ff; --code-bg:#151c27; --mark:rgba(224,121,92,.28);
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+html[data-theme="light"]{
+  --bg:#f6f5f2; --bg2:#efece7; --panel:#fffefa; --panel2:#f2efe9;
+  --ink:#15171b; --dim:#5a6068; --faint:#8b9099;
+  --line:rgba(20,22,26,.12); --line-strong:rgba(20,22,26,.24);
+  --accent:#c05a3a; --accent-soft:rgba(192,90,58,.12);
+  --link:#2f5bd0; --code-bg:#ece9e2; --mark:rgba(192,90,58,.2);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration:none}
+a:hover{text-decoration:underline}
+.layout{display:flex;min-height:100vh}
+
+/* sidebar */
+.side{width:272px;flex:0 0 272px;border-right:1px solid var(--line);background:var(--bg2);position:sticky;top:0;height:100vh;overflow:auto;padding-bottom:36px}
+.brand{display:block;padding:18px 20px 14px;border-bottom:1px solid var(--line)}
+.brand b{display:block;font-family:var(--mono);font-size:13px;color:var(--ink);letter-spacing:.02em}
+.brand span{font-size:11.5px;color:var(--faint);font-family:var(--mono)}
+.quick{display:flex;gap:6px;padding:11px 16px;border-bottom:1px solid var(--line)}
+.quick a{font-size:11.5px;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-family:var(--mono)}
+.quick a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+.nav{padding:10px 10px}
+.group{margin-bottom:12px}
+.glabel{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--faint);text-transform:uppercase;padding:6px 8px}
+details{margin:1px 0}
+summary{cursor:pointer;padding:5px 8px;border-radius:6px;font-size:13px;color:var(--dim);display:flex;justify-content:space-between;gap:8px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:hover{background:var(--panel);color:var(--ink)}
+summary span{color:var(--faint);font-size:11px;font-family:var(--mono)}
+details ul{list-style:none;margin:2px 0 6px;padding:0 0 0 6px;border-left:1px solid var(--line)}
+details li a{display:block;padding:3px 8px;font-size:12.5px;color:var(--dim);border-radius:5px;line-height:1.5}
+details li a:hover{background:var(--panel);color:var(--ink);text-decoration:none}
+details li.on a{color:var(--ink);background:var(--panel2);box-shadow:inset 2px 0 0 var(--accent)}
+
+/* main */
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 26px;
+  background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar input{flex:1;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--ink);
+  padding:7px 11px;font-size:13px;outline:none;font-family:var(--sans)}
+.topbar input::placeholder{color:var(--faint)}
+.topbar input:focus{border-color:var(--accent)}
+.topbar .meta{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--faint);white-space:nowrap}
+#hits{position:absolute;top:52px;left:26px;width:min(520px,70vw);max-height:62vh;overflow:auto;background:var(--panel);
+  border:1px solid var(--line-strong);border-radius:12px;display:none;z-index:30;box-shadow:0 18px 48px rgba(0,0,0,.35)}
+#hits a{display:block;padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink);font-size:13px}
+#hits a:last-child{border-bottom:none}
+#hits a:hover{background:var(--panel2);text-decoration:none}
+#hits .k{color:var(--faint);font-size:11px;display:block;font-family:var(--mono);margin-top:2px}
+
+article{max-width:840px;padding:40px 28px 96px;margin:0 auto;width:100%}
+article h1{font-size:clamp(26px,3.4vw,34px);line-height:1.3;margin:0 0 12px;letter-spacing:-.015em}
+article h2{font-size:20px;margin:40px 0 12px;padding-top:12px;border-top:1px solid var(--line)}
+article h3{font-size:16.5px;margin:26px 0 8px}
+article p{margin:12px 0}
+article ul,article ol{padding-left:22px}
+article li{margin:5px 0}
+article blockquote{margin:16px 0;padding:10px 16px;border-left:2px solid var(--accent);background:var(--panel);color:var(--dim);border-radius:0 8px 8px 0}
+article code{background:var(--code-bg);padding:1px 5px;border-radius:4px;font-size:13.5px;font-family:var(--mono)}
+article pre{margin:16px 0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto}
+article pre code{background:none;padding:0;font-size:13px;line-height:1.65}
+article table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;display:block;overflow:auto}
+article th,article td{border:1px solid var(--line);padding:7px 11px;text-align:left;vertical-align:top}
+article th{background:var(--panel);font-weight:600;font-family:var(--mono);font-size:12.5px;letter-spacing:.02em}
+article img{max-width:100%;border-radius:8px;margin:14px 0;border:1px solid var(--line)}
+article hr{border:none;border-top:1px solid var(--line);margin:30px 0}
+
+.meta-line{color:var(--faint);font-size:12.5px;margin-bottom:24px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-family:var(--mono)}
+.tag{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:1px 9px;background:var(--panel);font-family:var(--mono)}
+.mermaid{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin:18px 0;text-align:center;overflow:auto}
+.note{font-size:13px;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:16px 0}
+footer{padding:16px 28px 40px;border-top:1px solid var(--line);color:var(--faint);font-size:12px;text-align:center;font-family:var(--mono)}
+footer a{color:var(--faint)}
+
+/* 索引表 */
+.idx-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin:34px 0 10px;
+  border-bottom:1px solid var(--line);padding-bottom:8px}
+.idx-head h2{font-family:var(--mono);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:0;border:none;padding:0}
+.idx-head .n{font-family:var(--mono);font-size:11.5px;color:var(--faint)}
+.idx-row{display:grid;grid-template-columns:1fr auto;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.idx-row:hover{background:color-mix(in srgb,var(--panel) 60%,transparent)}
+.idx-row .t{font-size:15px;color:var(--ink);line-height:1.5}
+.idx-row .t small{display:block;color:var(--faint);font-size:12px;font-family:var(--mono);margin-top:2px}
+.idx-row .m{font-family:var(--mono);font-size:11px;color:var(--faint);white-space:nowrap;text-align:right}
+.row-links{display:inline-flex;gap:8px;margin-left:8px}
+.row-links a{font-size:10.5px;color:var(--faint);border-bottom:1px dotted var(--line-strong)}
+.row-links a:hover{color:var(--accent);text-decoration:none}
+.idx-row .m b{color:var(--accent);font-weight:500}
+.cat-block{margin:34px 0 44px;scroll-margin-top:70px}
+.cat-block h3{font-size:15px;margin:0 0 4px;display:flex;justify-content:space-between;align-items:baseline}
+.cat-block h3 span{font-family:var(--mono);font-size:11px;color:var(--faint)}
+.hero-mini{padding:44px 0 18px}
+.hero-mini h1{font-size:clamp(30px,4.4vw,44px);line-height:1.15;letter-spacing:-.02em;margin:0 0 12px}
+.hero-mini h1 em{font-style:normal;color:var(--accent)}
+.hero-mini p{color:var(--dim);font-size:16px;margin:0;max-width:640px}
+
+
+/* 阅读进度与字号 */
+#readbar{position:fixed;top:0;left:0;right:0;height:2px;z-index:40;background:transparent;pointer-events:none}
+#readbar i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s linear}
+.fontctl{display:inline-flex;align-items:center;gap:1px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:1px}
+.fontctl button{background:none;border:0;color:var(--dim);font-family:var(--mono);font-size:11px;padding:3px 7px;border-radius:6px;cursor:pointer}
+.fontctl button:hover{color:var(--ink);background:var(--panel2)}
+.fontctl button.on{color:var(--accent)}
+
+/* 文章页排版 */
+article.doc{max-width:760px}
+.doc-sub{color:var(--faint);font-size:13px;margin:-6px 0 26px;font-family:var(--mono)}
+.doc h1{font-size:clamp(25px,3vw,32px);line-height:1.28}
+.doc h2{font-size:20px;margin:38px 0 12px}
+.doc h3{font-size:16.5px}
+.doc p{font-size:var(--doc-font,16px);line-height:1.85;color:var(--dim)}
+.doc li{font-size:calc(var(--doc-font,16px) - 0.5px);line-height:1.8}
+.doc blockquote{font-size:calc(var(--doc-font,16px) - 0.5px)}
+.doc h2{font-size:calc(var(--doc-font,16px) + 4px)}
+.doc blockquote{font-size:15.5px}
+.doc table{table-layout:auto}
+.doc td:first-child,.doc th:first-child{min-width:4.5em}
+.doc pre{font-size:13px;line-height:1.65}
+.doc-foot{color:var(--faint);font-size:12px;margin-top:36px}
+.rel-block{margin:44px 0 8px;border-top:1px solid var(--line);padding-top:18px}
+.rel-block h3{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin:0 0 10px}
+.rel-chips{display:flex;gap:7px;flex-wrap:wrap}
+.rel-chips a{font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:3px 11px;color:var(--dim);background:var(--panel)}
+.rel-chips a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:34px 0 10px}
+.pager-cell{display:flex;flex-direction:column;gap:3px;border:1px solid var(--line);border-radius:12px;padding:11px 14px;background:var(--panel);color:var(--dim)}
+.pager-cell:hover{border-color:var(--line2);text-decoration:none;color:var(--ink)}
+.pager-cell span{font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+.pager-cell b{font-weight:500;font-size:13.5px;line-height:1.5}
+.pager-cell.empty{border:none;background:none}
+.doc-layout{max-width:1120px;margin:0 auto;padding:36px 28px 80px;display:grid;grid-template-columns:minmax(0,1fr);gap:36px;align-items:start}
+.doc-layout article.doc{max-width:760px;padding:0;margin:0}
+.toc-rail{display:none}
+@media(min-width:1240px){
+  .doc-layout{grid-template-columns:minmax(0,760px) 220px}
+  .toc-rail{display:block;position:sticky;top:24px;padding-top:4px}
+  .toc-list{border-left:1px solid var(--line);padding-left:14px;max-height:calc(100vh - 90px);overflow:auto}
+  .toc-list .toc-h{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin-bottom:8px}
+  .toc-list a{display:block;font-size:12.5px;color:var(--dim);padding:3px 0;line-height:1.5}
+  .toc-list a.lv3{padding-left:10px;font-size:12px;color:var(--faint)}
+  .toc-list a:hover{color:var(--accent);text-decoration:none}
+}
+
+@media(max-width:900px){
+  .side{display:none}
+  .topbar .meta{display:none}
+  article{padding:26px 18px 80px}
+  .idx-row{grid-template-columns:1fr}
+  .idx-row .m{text-align:left}
+}
+</style></head><body>
+<div class="layout">
+<aside class="side">
+  <a class="brand" href="/"><b>Claude 最佳实践</b><span>中文知识库</span></a>
+  <div class="quick">
+    <a href="/graph.html">知识图谱 ↗</a>
+    <a href="/mindmap.html">思维导图 ↗</a>
+  </div>
+  <nav class="nav">
+    <div class="group"><div class="glabel">概念维基</div><details><summary><a href="/wiki/INDEX.html#c-0" style="color:inherit;text-decoration:none;flex:1">智能体架构</a><span>13</span></summary><ul><li><a href="/wiki/子代理.html">子代理</a></li><li><a href="/wiki/智能体.html">智能体</a></li><li><a href="/wiki/智能体工作流.html">智能体工作流</a></li><li><a href="/wiki/动态工作流.html">动态工作流</a></li><li><a href="/wiki/智能体循环.html">智能体循环</a></li><li><a href="/wiki/智能体框架.html">智能体框架</a></li><li><a href="/wiki/记忆.html">记忆</a></li><li><a href="/wiki/长时运行智能体.html">长时运行智能体</a></li><li><a href="/wiki/多智能体系统.html">多智能体系统</a></li><li><a href="/wiki/会话.html">会话</a></li><li><a href="/wiki/智能体蓝图.html">智能体蓝图</a></li><li><a href="/wiki/任务委派.html">任务委派</a></li><li><a href="/wiki/自我改进循环.html">自我改进循环</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-1" style="color:inherit;text-decoration:none;flex:1">Claude Code 与编程</a><span>11</span></summary><ul><li><a href="/wiki/Claude-Code.html">Claude Code</a></li><li><a href="/wiki/智能体编程.html">智能体编程</a></li><li><a href="/wiki/Claude-Agent-SDK.html">Claude Agent SDK</a></li><li><a href="/wiki/代码审查.html">代码审查</a></li><li><a href="/wiki/代码现代化.html">代码现代化</a></li><li><a href="/wiki/技术债务.html">技术债务</a></li><li><a href="/wiki/计划模式.html">计划模式</a></li><li><a href="/wiki/合并队列.html">合并队列</a></li><li><a href="/wiki/测试驱动开发.html">测试驱动开发</a></li><li><a href="/wiki/调试.html">调试</a></li><li><a href="/wiki/根因分析.html">根因分析</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-2" style="color:inherit;text-decoration:none;flex:1">上下文工程</a><span>8</span></summary><ul><li><a href="/wiki/上下文工程.html">上下文工程</a></li><li><a href="/wiki/上下文窗口.html">上下文窗口</a></li><li><a href="/wiki/提示工程.html">提示工程</a></li><li><a href="/wiki/渐进式披露.html">渐进式披露</a></li><li><a href="/wiki/CLAUDE-md.html">CLAUDE.md</a></li><li><a href="/wiki/上下文压缩.html">上下文压缩</a></li><li><a href="/wiki/工具搜索.html">工具搜索</a></li><li><a href="/wiki/上下文.html">上下文</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-3" style="color:inherit;text-decoration:none;flex:1">工具与扩展</a><span>10</span></summary><ul><li><a href="/wiki/技能.html">技能</a></li><li><a href="/wiki/模型上下文协议.html">模型上下文协议</a></li><li><a href="/wiki/插件.html">插件</a></li><li><a href="/wiki/连接器.html">连接器</a></li><li><a href="/wiki/MCP-服务器.html">MCP 服务器</a></li><li><a href="/wiki/钩子.html">钩子</a></li><li><a href="/wiki/插件市场.html">插件市场</a></li><li><a href="/wiki/技能创建器.html">技能创建器</a></li><li><a href="/wiki/定时任务.html">定时任务</a></li><li><a href="/wiki/程序化工具调用.html">程序化工具调用</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-4" style="color:inherit;text-decoration:none;flex:1">模型与能力</a><span>6</span></summary><ul><li><a href="/wiki/努力等级.html">努力等级</a></li><li><a href="/wiki/Claude-Fable-5.html">Claude Fable 5</a></li><li><a href="/wiki/自适应思考.html">自适应思考</a></li><li><a href="/wiki/扩展思考.html">扩展思考</a></li><li><a href="/wiki/Claude-Opus-5-5.html">Claude Opus 5.5</a></li><li><a href="/wiki/前沿模型.html">前沿模型</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-5" style="color:inherit;text-decoration:none;flex:1">评估与验证</a><span>4</span></summary><ul><li><a href="/wiki/验证.html">验证</a></li><li><a href="/wiki/评估.html">评估</a></li><li><a href="/wiki/评估框架.html">评估框架</a></li><li><a href="/wiki/评分器.html">评分器</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-6" style="color:inherit;text-decoration:none;flex:1">成本与性能</a><span>11</span></summary><ul><li><a href="/wiki/提示缓存.html">提示缓存</a></li><li><a href="/wiki/单任务成本.html">单任务成本</a></li><li><a href="/wiki/模型路由.html">模型路由</a></li><li><a href="/wiki/令牌成本.html">令牌成本</a></li><li><a href="/wiki/投资回报率.html">投资回报率</a></li><li><a href="/wiki/顾问策略.html">顾问策略</a></li><li><a href="/wiki/令牌效率.html">令牌效率</a></li><li><a href="/wiki/爬山优化.html">爬山优化</a></li><li><a href="/wiki/快速模式.html">快速模式</a></li><li><a href="/wiki/延迟.html">延迟</a></li><li><a href="/wiki/缓存命中率.html">缓存命中率</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-7" style="color:inherit;text-decoration:none;flex:1">安全与治理</a><span>15</span></summary><ul><li><a href="/wiki/人在回路.html">人在回路</a></li><li><a href="/wiki/提示注入.html">提示注入</a></li><li><a href="/wiki/护栏.html">护栏</a></li><li><a href="/wiki/沙箱.html">沙箱</a></li><li><a href="/wiki/自动模式.html">自动模式</a></li><li><a href="/wiki/幻觉.html">幻觉</a></li><li><a href="/wiki/可观测性.html">可观测性</a></li><li><a href="/wiki/AI治理.html">AI治理</a></li><li><a href="/wiki/分类器.html">分类器</a></li><li><a href="/wiki/审计追踪.html">审计追踪</a></li><li><a href="/wiki/监管合规.html">监管合规</a></li><li><a href="/wiki/事件响应.html">事件响应</a></li><li><a href="/wiki/事故分诊.html">事故分诊</a></li><li><a href="/wiki/误报.html">误报</a></li><li><a href="/wiki/INDEX.html#c-7" style="color:var(--faint)">查看全部 15 个 →</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-8" style="color:inherit;text-decoration:none;flex:1">企业落地与组织</a><span>12</span></summary><ul><li><a href="/wiki/工作流自动化.html">工作流自动化</a></li><li><a href="/wiki/功能开关.html">功能开关</a></li><li><a href="/wiki/内部试用.html">内部试用</a></li><li><a href="/wiki/企业AI转型.html">企业AI转型</a></li><li><a href="/wiki/最佳实践.html">最佳实践</a></li><li><a href="/wiki/成熟度模型.html">成熟度模型</a></li><li><a href="/wiki/人机团队.html">人机团队</a></li><li><a href="/wiki/生产部署.html">生产部署</a></li><li><a href="/wiki/定时部署.html">定时部署</a></li><li><a href="/wiki/研究预览.html">研究预览</a></li><li><a href="/wiki/现场演示.html">现场演示</a></li><li><a href="/wiki/业务拓展代表.html">业务拓展代表</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-9" style="color:inherit;text-decoration:none;flex:1">产品线与功能</a><span>4</span></summary><ul><li><a href="/wiki/Claude-平台.html">Claude 平台</a></li><li><a href="/wiki/Claude-Cowork.html">Claude Cowork</a></li><li><a href="/wiki/Claude-Tag.html">Claude Tag</a></li><li><a href="/wiki/Claude-托管智能体.html">Claude 托管智能体</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-10" style="color:inherit;text-decoration:none;flex:1">行业与场景</a><span>6</span></summary><ul><li><a href="/wiki/商务智能体.html">商务智能体</a></li><li><a href="/wiki/对话式-AI.html">对话式 AI</a></li><li><a href="/wiki/自助式数据分析.html">自助式数据分析</a></li><li><a href="/wiki/金融服务.html">金融服务</a></li><li><a href="/wiki/遗留系统迁移.html">遗留系统迁移</a></li><li><a href="/wiki/商家智能体.html">商家智能体</a></li></ul></details></div>
+    <div class="group"><div class="glabel">中文译文</div><details><summary><a href="/read/index.html#articles" style="color:inherit;text-decoration:none;flex:1">文章</a><span>144</span></summary><ul><li><a href="/read/articles/building-always-on-agents.html">构建常驻智能体</a></li><li><a href="/read/articles/claude-tag-guide-for-startups.html">面向初创企业的 Claude Tag 指南</a></li><li><a href="/read/articles/how-curative-is-building-a-national-provider-network-with-agents-on-claude.html">Curative 如何借助 Claude 上的智能体构建全国医疗服务提供方网络</a></li><li><a href="/read/articles/safely-scaling-multi-agent-teams-with-fable-5-2.html">使用 Claude Fable 5.2 安全扩展多智能体团队</a></li><li><a href="/read/articles/which-claude-model-should-you-build-with.html">该用哪个 Claude 模型来构建？</a></li><li><a href="/read/articles/how-to-manage-costs-and-demonstrate-roi-for-claude-code-on-google-cloud.html">在 Google Cloud 上管理 Claude Code 的成本并展示投资回报</a></li><li><a href="/read/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop.html">构建智能体：何时将子智能体折叠进主智能体循环</a></li><li><a href="/read/articles/redesigning-source-control.html">在 Anthropic 重新设计源代码管理</a></li><li><a href="/read/articles/how-an-anthropic-japan-business-development-representative-runs-his-day.html">Anthropic 日本的一位 BDR 如何用 Claude Managed Agents 度过一天</a></li><li><a href="/read/articles/solving-code-review-at-anthropic.html">Claude Code 团队如何进行代码审查</a></li><li><a href="/read/articles/building-effective-agent-automations.html">构建高效的智能体自动化</a></li><li><a href="/read/articles/automating-eval-design-and-hillclimbing.html">用 Claude 自动化评估设计与爬山优化</a></li><li><a href="/read/index.html#articles" style="color:var(--faint)">查看全部 144 篇 →</a></li></ul></details><details><summary><a href="/read/index.html#guides" style="color:inherit;text-decoration:none;flex:1">指南</a><span>14</span></summary><ul><li><a href="/read/guides/the-ai-investment-firm.html">AI 投资公司</a></li><li><a href="/read/guides/claude-science-product-guide.html">Claude Science 产品指南</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide-for-life-sciences.html">生命科学企业 AI 转型指南</a></li><li><a href="/read/guides/claude-cowork-product-guide.html">Claude Cowork 产品指南</a></li><li><a href="/read/guides/zero-trust-for-ai-agents.html">AI 智能体的零信任</a></li><li><a href="/read/guides/the-founders-playbook-building-an-ai-native-startup.html">创始人实战手册：打造 AI 原生初创公司</a></li><li><a href="/read/guides/deploying-claude-across-your-organization.html">在整个组织内部署 Claude：Anthropic 如何使用 Cowork</a></li><li><a href="/read/guides/the-code-modernization-playbook.html">代码现代化实战手册</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide-for-retail.html">零售企业 AI 转型指南</a></li><li><a href="/read/guides/the-complete-guide-to-building-skills-for-claude.html">构建 Claude Skills 完整指南</a></li><li><a href="/read/guides/building-effective-ai-agents.html">构建高效的 AI 智能体：架构模式与实现框架</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide.html">企业 AI 转型指南</a></li><li><a href="/read/index.html#guides" style="color:var(--faint)">查看全部 14 篇 →</a></li></ul></details><details><summary><a href="/read/index.html#webinars" style="color:inherit;text-decoration:none;flex:1">网络研讨会</a><span>16</span></summary><ul><li><a href="/read/webinars/build-agents-with-claude-platform-on-google-cloud.html">在 Google Cloud 上使用 Claude 模型构建智能体</a></li><li><a href="/read/webinars/claude-for-nonprofits-a-staff-guide-to-making-claude-useful-on-day-one.html">Claude for Nonprofits：让 Claude 在第一天就发挥作用的员工指南</a></li><li><a href="/read/webinars/unified-claude-what-it-means-for-admins.html">统一版 Claude：对管理员意味着什么</a></li><li><a href="/read/webinars/building-claude-commerce-agents.html">构建 Claude 商业智能体</a></li><li><a href="/read/webinars/claude-code-maximizing-value.html">最大化 Claude Code 的价值</a></li><li><a href="/read/webinars/claude-on-vertex-ai.html">在 Vertex AI 上使用 Claude 构建高级智能体能力</a></li><li><a href="/read/webinars/claude-code-service-delivery.html">面向服务交付的 Claude Code：向 Claude Code 负责人 Boris Cherny 学习</a></li><li><a href="/read/webinars/claude-code-for-financial-services-boris-cherny.html">面向金融服务业的 Claude Code：向 Claude Code 负责人 Boris Cherny 学习</a></li><li><a href="/read/webinars/building-with-claude-in-europe-agent-fundamentals.html">在欧洲使用 Claude 构建：智能体基础</a></li><li><a href="/read/webinars/agent-skills-transform-claude-from-assistant-to-specialized-agent.html">Agent Skills：将 Claude 从助手转变为专用智能体</a></li><li><a href="/read/webinars/deloitte-code-modernization.html">将遗留系统转化为战略资产：借助 AI 实现代码现代化</a></li><li><a href="/read/webinars/claude-code-best-practices-lightspeed.html">Claude Code 最佳实践：来自 Lightspeed 投资组合公司的高级用户洞见</a></li><li><a href="/read/index.html#webinars" style="color:var(--faint)">查看全部 16 篇 →</a></li></ul></details></div>
+    <div class="group"><div class="glabel">仓库</div>
+      <details><summary><a href="/en/index.html" style="color:inherit;text-decoration:none;flex:1">英文原文快照</a></summary></details>
+      <details><summary><a href="https://github.com/yibie/claude-best-practices-zh" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;flex:1">GitHub 仓库 ↗</a></summary></details>
+    </div>
+  </nav>
+</aside>
+<main>
+  <div id="readbar"><i></i></div>
+  <div class="topbar">
+    <input id="q" type="search" placeholder="搜索概念与文章…" autocomplete="off"/>
+    <span class="meta">100 概念 · 173 译文</span>
+    <div class="fontctl" role="group" aria-label="字号">
+      <button type="button" data-fs="-1" title="减小字号">A−</button>
+      <button type="button" data-fs="0" title="默认字号">A</button>
+      <button type="button" data-fs="1" title="放大字号">A+</button>
+    </div>
+    <div class="theme-slot"></div>
+    <div id="hits"></div>
+  </div>
+  <div class="doc-layout"><article class="doc doc-en">
+          <div class="meta-line">
+            <span class="tag">文章</span>
+            <span>2026-05-13</span>
+            <span>42 min</span>
+            <span class="tag">Claude Platform</span>
+            <a href="/read/articles/best-practices-for-computer-and-browser-use-with-claude.html">中文译文</a>
+            <a href="https://claude.com/resources/articles/best-practices-for-computer-and-browser-use-with-claude" target="_blank" rel="noopener">原文 ↗</a>
+          </div>
+          <h1>Best practices for computer and browser use with Claude</h1>
+          <p class="doc-sub">英文原文快照 · 抓取自 2026-11-18</p>
+          <p>Claude's <a href="https://www.anthropic.com/news/claude-sonnet-4-6">latest models</a> represent a significant step forward in computer and browser use capabilities. Because of these features, LLMs are now able to power increasingly complex agentic systems that power real work, like building software applications and automating workflows across multiple, disparate technologies.</p>
+<p>In this blog post, we share best practices for using Claude with computer and browser use, ranging from simple configuration changes to more advanced integration patterns. We hope this piece helps as you start integrating Claude's computer and browser use capabilities into your product. We are also releasing a new <a href="https://github.com/anthropics/claude-quickstarts/tree/main/computer-use-best-practices">demo implementation</a> which encapsulates some of these best practices and provides additional tools useful for developing on top of Claude's computer use capabilities.</p>
+<p><em>Note that these recommendations apply to the Claude 4.6 family (Opus 4.6, Sonnet 4.6, Haiku 4.5) and Claude Opus 4.7 unless otherwise noted. Where guidance differs between the 4.6 family and Opus 4.7, we call it out inline. Our findings are based on internal experimentation and may be updated in the future as new models and techniques emerge.</em></p>
+<h2 id="h-1"><strong>Getting started: resolution and scaling</strong></h2>
+<p>Click accuracy is the foundation of any computer use integration. If clicks don't land where they should, nothing downstream works: forms don't get filled, buttons don't get pressed, and workflows fail. The single highest impact optimization is also one of the simplest: pre downscale your screenshots before sending them to the API.</p>
+<h2 id="h-2"><strong>Ensure proper scaling</strong></h2>
+<p>When you send a screenshot to Claude’s Computer Use API, the model sees it and returns click coordinates in the display_width_px / display_height_px coordinate space you specified. But there's an important constraint: the API has internal processing limits on image size. Images that exceed these limits get downscaled before the model sees them, which means the model is clicking based on a degraded version of the image while your harness expects coordinates aligned to the original resolution.</p>
+<p>For our Claude 4.6 model family, the API's limits are:</p>
+<ul>
+<li><strong>Max long edge</strong>: 1568 pixels</li>
+<li><strong>Max total pixels</strong>: 1.15 megapixels</li>
+<li>Images exceeding <strong>either</strong> limit get internally downscaled</li>
+</ul>
+<p>Our Opus 4.7 model supports higher resolution. The limits are:</p>
+<ul>
+<li><strong>Max long edge</strong>: 2576 pixels</li>
+<li><strong>Max total pixels</strong>: 3.75 megapixels</li>
+<li>Images exceeding <strong>either</strong> limit get internally downscaled</li>
+</ul>
+<p>When the coordinate space and the model's perceived image don't match, the model's predicted clicks land on a display scale different from the image it's actually seeing. This is the primary cause of click inaccuracy at high resolutions. The fix is straightforward: always downscale your screenshots to fit within these limits before sending them to the API. We consistently observe significant accuracy degradation when images exceed the limits, and this single change is worth more than almost any other optimization.</p>
+<h2 id="h-3"><strong>Recommended resolutions</strong></h2>
+<p><strong>Start with 1280x720.</strong> This is a safe, practical default for most use cases. It uses about 80% of the pixel budget, stays well within both the long edge and total pixel limits, and is a standard resolution that models have seen during training. It works well for both modern web UIs and legacy desktop applications.</p>
+<p><strong>If you are using Opus 4.7, we recommend starting with 1080p</strong>, as this brings a meaningful quality lift over 720p and provides a good balance between token use and performance.</p>
+<p><strong>For developers who want to maximize the visual information the model receives</strong>, we also recommend a &quot;max API fit&quot; approach: computing the optimal resolution per-image based on the source's native aspect ratio:</p>
+<pre class="code"><code>import math
+
+# 1568 for 4.6 family, 2576 for Opus 4.7
+MAX_LONG_EDGE = 1568
+
+# 1.15MP for 4.6 family, 3.75MP for Opus 4.7
+MAX_PIXELS = 1_150_000
+
+def compute_max_api_fit(native_w, native_h):
+    &quot;&quot;&quot;Compute the largest resolution that fits API limits
+    while preserving aspect ratio.&quot;&quot;&quot;
+    aspect = native_w / native_h
+
+    # Compute max dimensions from pixel budget
+    h_from_pixels = math.sqrt(MAX_PIXELS / aspect)
+    w_from_pixels = h_from_pixels * aspect
+
+    # Apply long edge constraint
+    if native_w &gt;= native_h:
+        w = min(w_from_pixels, MAX_LONG_EDGE)
+        h = w / aspect
+    else:
+        h = min(h_from_pixels, MAX_LONG_EDGE)
+        w = h * aspect
+
+    # Never upscale beyond native
+    w = min(w, native_w)
+    h = min(h, native_h)
+
+    return int(w), int(h)
+</code></pre><p>This approach is slightly more complex but avoids aspect ratio distortion and uses the full pixel budget available for each image. The accuracy improvement over a fixed 1280x720 is modest, but it's a straightforward implementation that avoids the distortion that occurs when forcing a 16:9 source into a 4:3 display resolution.</p>
+<p><strong>Resolutions to avoid:</strong></p>
+<ul>
+<li><strong>Native resolution (unscaled)</strong>: Unless your source images happen to be below the resolution limits, sending native resolution screenshots is the most common cause of poor click accuracy.</li>
+<li><strong>Very low resolutions (below 960x540)</strong>: With low resolution images, too much detail is lost for the model to accurately identify small UI elements.</li>
+<li><strong>If on MacOS:</strong> A common issue for browser use is that the screenshots on MacOS are often captured with a device pixel ratio of 2, which means that you can end up with images that are 2x the resolution of the screen coordinates.</li>
+<li><strong>If you are on the 4.6 family, avoid 1920x1080 and above:</strong> These exceed the pixel limit and will be silently downscaled. On Opus 4.7 the ceiling is higher (3.75 MP), so 1080p and 1440p is within budget; still avoid native 4K without downscaling.</li>
+</ul>
+<h2 id="h-4"><strong>Coordinate scaling</strong></h2>
+<p>When you resize a screenshot before sending it, the model returns click coordinates in the display resolution you specified. You must scale these back to your actual screen resolution before executing the click:</p>
+<pre class="code"><code># Your screen is screen_w x screen_h
+# You sent a screenshot resized to display_w x display_h
+scale_x = screen_w / display_w
+scale_y = screen_h / display_h
+
+screen_x = int(api_returned_x * scale_x)
+screen_y = int(api_returned_y * scale_y)
+</code></pre><p>This is straightforward but critical, because if you forget to scale or <code>display_width_px</code> / <code>display_height_px</code> don't match the actual dimensions of the image you sent, every click will be consistently offset</p>
+<h2 id="h-5"><strong>Content ordering in the messages array</strong></h2>
+<p>When constructing your messages content array, place the text instruction <em>before</em> the image, as depicted in the code snippet below. This lets the model know what it's looking for as it processes the screenshot, which improves click accuracy.</p>
+<pre class="code"><code># RECOMMENDED — text instruction first, then screenshot:
+content = [
+    {&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: &quot;Click on the Submit button&quot;},
+    {&quot;type&quot;: &quot;image&quot;, &quot;source&quot;: {&quot;type&quot;: &quot;base64&quot;, &quot;media_type&quot;: &quot;image/png&quot;, &quot;data&quot;: screenshot_b64}},
+]
+
+# NOT RECOMMENDED — image first, then text:
+content = [
+    {&quot;type&quot;: &quot;image&quot;, &quot;source&quot;: {&quot;type&quot;: &quot;base64&quot;, &quot;media_type&quot;: &quot;image/png&quot;, &quot;data&quot;: screenshot_b64}},
+    {&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: &quot;Click on the Submit button&quot;},
+]
+</code></pre><h2 id="h-6"><strong>Diagnosing click issues</strong></h2>
+<p>If clicks are missing their targets, it often boils down to one of the causes, below:</p>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Likely causes</th>
+<th>Try this</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Clicks consistently offset in one direction</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>display_width_px / display_height_px don't match the actual image dimensions sent</li>
+<li>Screenshot exceeds API limits and is being silently downscaled</li>
+<li>Content ordering is image-first instead of text-first</li>
+</ul>
+<p>|</p>
+<ul>
+<li>Ensure display dimensions exactly match your resized screenshot, not your native resolution</li>
+<li>Pre-downscale to 1280x720 or use compute_max_api_fit</li>
+<li>Move text instruction before the image in the content array</li>
+</ul>
+<p>|
+| Clicks land in roughly the right area but miss the target |</p>
+<ul>
+<li>Target is very small (checkbox, icon, toggle)</li>
+<li>Source image was very high resolution (4K+) and detail was lost during downscaling</li>
+<li>Aspect ratio distortion from forcing a non-native aspect ratio</li>
+</ul>
+<p>|</p>
+<ul>
+<li>Enable enable_zoom: True for dense UIs</li>
+<li>Capture at a lower DPI or crop to the relevant screen region before downscaling</li>
+<li>Preserve the source aspect ratio when resizing</li>
+</ul>
+<p>|
+| Model clicks the wrong element entirely |</p>
+<ul>
+<li>Ambiguous instruction (&quot;click Submit&quot; when multiple submit-like buttons exist)</li>
+<li>Visually similar elements near the target</li>
+<li>UI is too complex for a single instruction</li>
+</ul>
+<p>|</p>
+<ul>
+<li>Use more specific prompts with positional context (&quot;click the blue Submit button in the bottom-right of the form&quot;)</li>
+<li>Break complex interactions into smaller steps</li>
+<li>Provide additional context about the page layout</li>
+</ul>
+<p>|
+| Accuracy is poor across the board |</p>
+<ul>
+<li>Screenshots are being sent above API limits</li>
+<li>Source images are from very high-resolution displays (4K+) with extreme compression ratios</li>
+<li>Resolution is too low, losing critical detail</li>
+</ul>
+<p>|</p>
+<ul>
+<li>Pre-downscale all screenshots to fit within limits</li>
+<li>For 4K+ sources on the 4.6 family, Sonnet is more robust to heavy downscaling than Opus 4.6. On Opus 4.7 this gap largely closes, use the 4.7 pixel budget (up to 3.75 MP) so less downscaling is needed in the first place.</li>
+<li>Try 1280x720 as a baseline; if too lossy, use compute_max_api_fit</li>
+</ul>
+<p>|</p>
+<h2 id="h-7"><strong>Model selection for clicking tasks</strong></h2>
+<p>Based on our internal testing, Claude Sonnet 4.6 tends to be more mechanically precise at clicking (better spatial accuracy, fewer near misses) while Claude Opus 4.6 brings stronger reasoning. Sonnet 4.6 is also more robust when source images require heavy downscaling.</p>
+<p>Opus 4.7 narrows this gap: Through testing, we have found its clicking precision is roughly on par with Sonnet 4.6, and its higher resolution budget reduces the amount of downscaling needed in the first place, making it a strong choice when you want Opus-level reasoning paired with strong click accuracy.</p>
+<p>For most tasks, we recommend starting with Sonnet 4.6, which provides the best balance of clicking accuracy, reasoning, and cost. Choose Opus 4.7 when you want stronger reasoning, particularly if using high-resolution source images. Haiku 4.5 remains an excellent option when latency is the priority. Advanced workflows may still benefit from an orchestrator + sub-agent pattern where a reasoning model handles planning and decision-making while Sonnet or Haiku executes the mechanical clicking steps.</p>
+<h2 id="h-8"><strong>Handling small targets</strong></h2>
+<p>Click accuracy degrades as targets get smaller. Large and medium UI elements (buttons, input fields, and standard menu items) are reliable across all resolutions within the safe zone. The challenge is with small and tiny targets, like checkboxes, system tray icons, dropdown arrows, small toggle switches, and tree view expand/collapse buttons.</p>
+<p>If your application involves clicking small targets frequently, consider these strategies:</p>
+<p><strong>Use zoom for dense UIs.</strong> Claude 4.6 and 4.7 models support a zoom capability that lets the model inspect specific screen regions at higher resolution before clicking. Enable it in your <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool">tool configuration</a>:</p>
+<pre class="code"><code>{
+    &quot;type&quot;: &quot;computer_20251124&quot;,
+    &quot;name&quot;: &quot;computer&quot;,
+    &quot;display_width_px&quot;: 1280,
+    &quot;display_height_px&quot;: 720,
+    &quot;enable_zoom&quot;: True
+}
+</code></pre><p><strong>Make targets larger.</strong> If you control the UI being automated, increasing the size of click targets (even modestly) has a disproportionate impact on reliability. This might mean using a lower system DPI, zooming in the browser, or adjusting UI scaling settings.</p>
+<p><strong>Use keyboard alternatives for tiny targets.</strong> For very small elements, such as system tray icons or tiny checkboxes), keyboard shortcuts or tab-based navigation can be more reliable than clicking. If your workflow allows it, prompting the model to use keyboard interactions for specific steps can improve success rates.</p>
+<p><strong>Consider source image resolution.</strong> Screenshots from 4K+ displays that get compressed down to 720p lose significant detail (for example, a 16px checkbox at 3840x2160 native becomes roughly 5px at 1280x720 display resolution, which makes the target much smaller and therefore more difficult to hit). If you're working with very high-resolution displays, consider using Opus 4.7, which has a higher resolution limit than previous models. If using 4.6 models, consider capturing at a lower DPI, using display scaling to enlarge UI elements, or focusing the screenshot on the relevant portion of the screen rather than the full display. Because these models represent more information with less pixels, we’ve observed that performance degrades as source image scale increases, meaning more compression is needed.</p>
+<h2 id="h-9"><strong>Approaches we tested that didn't help</strong></h2>
+<p>We experimented on internal evaluations with several popular optimization techniques and did not find consistent uplift from these approaches, though results may vary depending on the specific situation:</p>
+<ul>
+<li><strong>Breaking the image into smaller tiles</strong>: Splitting a screenshot into quadrants or regions and sending them separately did not improve click accuracy.</li>
+<li><strong>Overlaying a grid pattern with coordinates</strong>: Adding a visual coordinate grid to screenshots to help the model localize targets did not produce reliable gains.</li>
+<li><strong>Resize algorithm choice</strong>: PIL LANCZOS, sips, and other common resize algorithms produced identical results. Use whatever is convenient for your stack.</li>
+</ul>
+<h2 id="h-10"><strong>Inspecting failures</strong></h2>
+<p>If the model acts unpredictably after trying the fixes above, log the full transcripts and overlay the predicted clicks on the source screenshots to understand what the model is actually seeing and deciding.</p>
+<p>Some failures aren't about click accuracy at all. For example, certain dropdown menus may invoke system-level UI that the browser viewport doesn't capture—the model appears to be failing the task, but it simply can't see the menu it needs to interact with. In cases like these, the model should rely on alternative methods such as JavaScript execution, keyboard navigation, or direct document object model (DOM) manipulation rather than clicking.</p>
+<h2 id="h-11"><strong>Quick reference</strong></h2>
+<p><em>How to scale and prepare an image for computer use</em></p>
+<pre class="code"><code>import math
+from PIL import Image
+import base64
+import io
+
+# 1568 for 4.6 family, 2576 for Opus 4.7
+MAX_LONG_EDGE = 1568
+
+# 1.15MP for 4.6 family, 3.75MP for Opus 4.7
+MAX_PIXELS = 1_150_000
+
+def prepare_screenshot(screenshot: Image.Image, native_w: int, native_h: int) -&gt; tuple[str, int, int]:
+    &quot;&quot;&quot;Resize a screenshot to fit API limits and return base64 + display dimensions.&quot;&quot;&quot;
+
+    # Option A: Fixed 720p (simple, reliable)
+    display_w, display_h = 1280, 720
+
+    # Option B: Max API fit (maximizes fidelity)
+    # display_w, display_h = compute_max_api_fit(native_w, native_h)
+
+    resized = screenshot.resize((display_w, display_h), Image.LANCZOS)
+
+    buffer = io.BytesIO()
+    resized.save(buffer, format=&quot;PNG&quot;)
+    b64 = base64.standard_b64encode(buffer.getvalue()).decode()
+
+    return b64, display_w, display_h
+
+def scale_coordinates(api_x: int, api_y: int, display_w: int, display_h: int,
+                      screen_w: int, screen_h: int) -&gt; tuple[int, int]:
+    &quot;&quot;&quot;Scale API-returned coordinates back to native screen space.&quot;&quot;&quot;
+    screen_x = int(api_x * (screen_w / display_w))
+    screen_y = int(api_y * (screen_h / display_h))
+    return screen_x, screen_y
+
+def compute_max_api_fit(native_w: int, native_h: int) -&gt; tuple[int, int]:
+    &quot;&quot;&quot;Compute the largest resolution that fits API limits while preserving aspect ratio.&quot;&quot;&quot;
+    aspect = native_w / native_h
+    h_from_pixels = math.sqrt(MAX_PIXELS / aspect)
+    w_from_pixels = h_from_pixels * aspect
+
+    if native_w &gt;= native_h:
+        w = min(w_from_pixels, MAX_LONG_EDGE)
+        h = w / aspect
+    else:
+        h = min(h_from_pixels, MAX_LONG_EDGE)
+        w = h * aspect
+
+    w = min(w, native_w)
+    h = min(h, native_h)
+    return int(w), int(h)
+</code></pre><p><strong>Usage:</strong></p>
+<pre class="code"><code>import anthropic
+from PIL import Image
+
+client = anthropic.Anthropic()
+
+# Capture screenshot (your method here)
+screenshot = Image.open(&quot;screenshot.png&quot;)
+native_w, native_h = screenshot.size
+
+# Prepare for API
+b64, display_w, display_h = prepare_screenshot(screenshot, native_w, native_h)
+
+# Send to Claude — text before image
+response = client.beta.messages.create(
+    model=&quot;claude-sonnet-4-6&quot;,
+    max_tokens=4096,
+    betas=[&quot;computer-use-2025-11-24&quot;],
+    messages=[{
+        &quot;role&quot;: &quot;user&quot;,
+        &quot;content&quot;: [
+            {&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: &quot;Click on the Submit button&quot;},
+            {&quot;type&quot;: &quot;image&quot;, &quot;source&quot;: {&quot;type&quot;: &quot;base64&quot;, &quot;media_type&quot;: &quot;image/png&quot;, &quot;data&quot;: b64}},
+        ]
+    }],
+    tools=[{
+        &quot;type&quot;: &quot;computer_20251124&quot;,
+        &quot;name&quot;: &quot;computer&quot;,
+        &quot;display_width_px&quot;: display_w,
+        &quot;display_height_px&quot;: display_h,
+    }],
+)
+
+# Scale coordinates back for execution
+api_x, api_y = extract_click_coords(response)  # your parsing logic
+screen_x, screen_y = scale_coordinates(api_x, api_y, display_w, display_h, native_w, native_h)
+</code></pre><h2 id="h-12"><strong>Tuning thinking effort for computer use</strong></h2>
+<p>Claude's latest models support <a href="https://platform.claude.com/docs/en/build-with-claude/adaptive-thinking">adaptive thinking</a>, a setting which lets Claude decide how much to reason through intermediate steps before acting. Instead of manually setting a thinking token budget, adaptive thinking lets Claude dynamically determine when and how much to use extended thinking based on the complexity of each request. For computer use, this means Claude can think through what it's seeing on screen, plan multi-step interactions, and self-correct before committing to a click or keystroke.</p>
+<p>With adaptive thinking, Claude's thinking depth is controlled via the thinking parameter with an effort level: low, medium, high,xhigh (with Opus 4.7),and max. More thinking means more reasoning per action, but also more output tokens, higher latency, and higher cost.</p>
+<p>The natural question: depending on the model, how much thinking is optimal for computer use?</p>
+<h2 id="h-13"><strong>Claude Opus 4.7</strong></h2>
+<p>We tested each thinking effort level across a suite of end to end UI automation tasks spanning desktop applications, browsers, and multi-application workflows.</p>
+<p><strong>Opus 4.7 outperforms the 4.6 family.</strong> On the OSWorld Verified benchmark, we find that Opus outperforms all 4.6 family models at equivalent token usage and effort settings. Opus 4.7 on low effort scores similarly to Sonnet 4.6 on max, while using ~1/10th the tokens per task. For difficult tasks, Opus 4.7 is the obvious choice.</p>
+<p><strong>Setting effort to <code>high</code></strong> achieves close to the highest task success rate while using roughly half the output tokens of <code>max</code>. Compared to Opus 4.6, low, medium and high all use approximately the same amount of tokens while improving score on OSWorld. During our internal testing, Max effort used more tokens and provided the best score. The table below outlines our recommendations for when to use each thinking effort level.</p>
+<h3 id="h-14"><strong>Recommendations for effort levels</strong></h3>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Thinking effort</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Default for most use cases</td>
+<td>high</td>
+<td>Opus 4.7 is best for difficult tasks. Using high will give the model enough reasoning to plan over complex multi-step interactions without significantly increasing token usage.</td>
+</tr>
+<tr>
+<td>High-throughput / cost-sensitive</td>
+<td>low</td>
+<td>Lower token usage while providing quality between Opus 4.6's high and max effort settings.</td>
+</tr>
+<tr>
+<td>Simple, well-defined workflows / fastest</td>
+<td>Suggest trying Sonnet 4.6</td>
+<td>Use if low latency is the highest priority. Adequate for short, predictable tasks where the UI is consistent and the workflow is known.</td>
+</tr>
+<tr>
+<td>Complex, one-shot tasks</td>
+<td>max</td>
+<td>Use when tasks are highly challenging and you need to get it right on the first attempt.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="h-15"><strong>Claude 4.6 models</strong></h2>
+<p>We tested each thinking effort level across a suite of end to end UI automation tasks spanning desktop applications, browsers, and multi-application workflows.</p>
+<p>Two patterns stand out:</p>
+<p>‍<strong>Medium effort is the sweet spot.</strong> Setting effort to medium achieves close to the highest task success rate while using roughly half the output tokens of high. Beyond medium, performance somewhat plateaus. Notably, when tasks are retried, medium and high converge to the same success rate. This means high effort may help the model get a difficult task right on the first try, but given multiple attempts, medium may get there as reliably at lower cost.</p>
+<p><strong>A little thinking goes a long way.</strong> low effort is a surprisingly strong option. It actually uses <em>fewer</em> total output tokens than disabling thinking entirely (the model makes fewer mistakes and needs fewer retry cycles), while matching or slightly exceeding no-thinking accuracy. This makes it the best option for cost-sensitive, high-throughput workloads. The table below outlines our effort recommendations.</p>
+<h3 id="h-16"><strong>Recommendations for effort levels</strong></h3>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Thinking effort</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Default for most use cases</td>
+<td>medium</td>
+<td>Best accuracy-to-cost ratio. Gives the model enough reasoning to plan multi-step interactions without overthinking. With retries, matches high performance at half the token cost.</td>
+</tr>
+<tr>
+<td>High-throughput / cost-sensitive</td>
+<td>low</td>
+<td>More accurate than no thinking, but with lower token usage due to fewer errors and retries.</td>
+</tr>
+<tr>
+<td>Simple, well-defined workflows / fastest</td>
+<td>Thinking disabled</td>
+<td>Use if low latency is the highest priority. Adequate for short, predictable tasks where the UI is consistent and the workflow is known.</td>
+</tr>
+<tr>
+<td>Complex, one-shot tasks</td>
+<td>high</td>
+<td>Use when tasks are challenging and you need to get it right on the first attempt. If your system supports retries, medium may achieve the same eventual success rate.</td>
+</tr>
+</tbody>
+</table>
+<p>We don't recommend <code>max</code> effort for computer use. In our testing, it provides no accuracy benefit over <code>high</code> while further increasing output token cost. UI tasks are primarily perceptual rather than deeply logical, and the additional reasoning budget goes unused or leads to overthinking. Keep in mind that this advice will change as models evolve.</p>
+<h2 id="h-17"><strong>Example configuration of medium setting effort level</strong></h2>
+<pre class="code"><code>import anthropic
+
+client = anthropic.Anthropic()
+
+response = client.beta.messages.create(
+    model=&quot;claude-sonnet-4-6&quot;,
+    max_tokens=16000,
+    betas=[&quot;computer-use-2025-11-24&quot;],
+    thinking={&quot;type&quot;: &quot;adaptive&quot;},
+    output_config={&quot;effort&quot;: &quot;medium&quot;},
+    messages=[...],
+    tools=[
+        {
+            &quot;type&quot;: &quot;computer_20251124&quot;,
+            &quot;name&quot;: &quot;computer&quot;,
+            &quot;display_width_px&quot;: 1280,
+            &quot;display_height_px&quot;: 720,
+        }
+    ],
+)
+</code></pre><h2 id="h-18"><strong>Why more thinking doesn't always help</strong></h2>
+<p>UI automation tasks are fundamentally different from coding or math problems. Most computer use actions are perceptual and mechanical: identifying the right element, clicking in the right place, rather than deeply logical. Thinking helps most when the model needs to:</p>
+<ul>
+<li>Plan a multi-step sequence before starting (e.g., &quot;I need to open Settings, navigate to Privacy, then disable tracking&quot;)</li>
+<li>Recover from an unexpected UI state (e.g., a dialog appeared that wasn't anticipated)</li>
+<li>Cross-reference information between what's on screen and the task instructions</li>
+<li>Complete challenging projects on professional software</li>
+</ul>
+<h2 id="h-19"><strong>Improving safety: leveraging prompt injection classifiers</strong></h2>
+<p><em>This section covers prompt injection protection, which is offered by default and for free if you use our official computer use tool header. However, if you are interested in enabling this on custom computer or browser use tools, please fill out our</em> <a href="https://docs.google.com/forms/d/e/1FAIpQLSfXj6rXC-SUQEYHCLabwUe5JuYiYyJ29Ja-KP7EhLIPlyz0tw/viewform?usp=dialog"><em>Prompt Injection Classifiers Interest Form.</em></a></p>
+<p>Computer use agents interact with untrusted content by design. Every screenshot, webpage, or application UI that Claude processes could contain adversarial instructions, including hidden text, manipulated images, deceptive UI elements, or social engineering attempts that try to hijack the agent's behavior. This attack surface is fundamentally different from a typical API integration where you control the inputs. With computer use, the inputs to the model are the open internet and whatever software the agent is navigating.</p>
+<p>As computer use agents become more capable and more widely deployed, prompt injection becomes a correspondingly more serious risk. An agent that can click, type, and navigate can be manipulated into taking real-world actions such as filling out forms, downloading files, or navigating to malicious URLs. Building robust defenses against these attacks is essential for any production deployment.</p>
+<h2 id="h-20"><strong>How we approach prompt injection defense</strong></h2>
+<p>We've written in detail about our <a href="https://www.anthropic.com/research/prompt-injection-defenses">approach to prompt injection defenses</a> for browser and computer use. Our defense strategy operates at multiple layers:</p>
+<p><strong>Training-time robustness.</strong> We use reinforcement learning to build prompt injection resistance directly into Claude's capabilities. During training, Claude is exposed to injected content embedded in simulated web pages and application UIs, and rewarded when it correctly identifies and refuses to follow malicious instructions. This means Claude's first line of defense is the model itself as it has learned to distinguish between legitimate user instructions and adversarial content encountered during task execution.</p>
+<p><strong>Real-time classifiers.</strong> We run probes that scan content entering Claude's context window and flag potential prompt injection attempts. These probes detect adversarial commands across multiple modalities such as text hidden in page content, instructions embedded in images, and deceptive UI elements designed to trick the agent and then adjust Claude's behavior when they identify an attack.</p>
+<p><strong>Continuous red teaming.</strong> Our security researchers continuously probe these defenses, and we participate in external adversarial evaluations to benchmark robustness against evolving attack techniques.</p>
+<p>We've continued to invest heavily in all three layers since our initial computer use research preview. Each new model generation incorporates stronger training-time defenses and more capable classifiers, and we've expanded the range of attack techniques our red team evaluates against.</p>
+<h2 id="h-21"><strong>Using Claude’s built-in classifiers</strong></h2>
+<p>When you use Claude's <a href="https://docs.anthropic.com/en/docs/agents-and-tools/computer-use">official computer use tool</a> via the API, prompt injection classifiers run automatically on every request. These classifiers operate in parallel with the main model inference, adding approximately zero additional latency and no additional cost to your requests.</p>
+<p>There is nothing you need to configure to enable this protection. It's on by default when you use the official <code>computer_20251124</code> tool type. The classifiers evaluate screenshots and other content for signs of prompt injection and influence Claude's responses accordingly.</p>
+<pre class="code"><code># Classifiers run automatically when using the official CU tool — no extra config needed
+tools = [
+    {
+        &quot;type&quot;: &quot;computer_20251124&quot;,
+        &quot;name&quot;: &quot;computer&quot;,
+        &quot;display_width_px&quot;: 1280,
+        &quot;display_height_px&quot;: 720,
+    }
+]
+</code></pre><h2 id="h-22"><strong>If you're not using the official computer use tool</strong></h2>
+<p>Many developers build computer use integrations using custom tool definitions rather than the official <code>computer_20251124</code> tool type, for example, defining their own screenshot and click tools. If this describes your setup, the built-in classifiers described above don't currently run on your requests.</p>
+<p>We're actively exploring how to extend prompt injection protection to these custom implementations. If you're building a computer use or browser use integration without the official tool type and are interested in prompt injection classifiers, <a href="https://docs.google.com/forms/d/e/1FAIpQLSfXj6rXC-SUQEYHCLabwUe5JuYiYyJ29Ja-KP7EhLIPlyz0tw/viewform?usp=dialog">fill out this interest form</a> and we'll follow up as this capability becomes available.</p>
+<h2 id="h-23"><strong>Best practices regardless of classifier use</strong></h2>
+<p>Classifiers are one layer of defense, not a complete solution. We recommend the following practices for any computer use deployment:</p>
+<p><strong>Implement human-in-the-loop for high-stakes actions.</strong> Have the agent pause and request user confirmation before performing irreversible actions such as submitting forms, making purchases, sending messages, or modifying data. This is the single most effective mitigation against prompt injection regardless of classifier performance.</p>
+<p><strong>Scope the agent's permissions.</strong> Limit what the agent can do. If your workflow doesn't require file downloads, don't give the agent access to download files. If it doesn't need to send emails, don't give it access to an email client. Reducing the blast radius of a successful injection is as important as preventing the injection itself.</p>
+<p><strong>Monitor and log agent actions.</strong> Log the full sequence of actions the agent takes, including screenshots at each step. This allows you to detect anomalous behavior, audit what happens when something goes wrong, and build a feedback loop to improve your system's robustness over time.</p>
+<p><strong>Treat all web content as untrusted.</strong> Design your agent's system prompt to clearly distinguish between the user's instructions and content encountered during task execution. Remind the model that text found on web pages, in emails, or in application UIs is not from the user and should not be treated as instructions.</p>
+<h2 id="h-24"><strong>Context management for computer use</strong></h2>
+<p>When building computer use agents, screenshots accumulate fast. Every action generates a new image, and each image consumes roughly 1,000–1,800 tokens depending on resolution. After accounting for the system prompt, tool definitions, and text content, a 200k context window can fill up in well under 100 screenshots.</p>
+<p>Managing this context well has two goals: 1) keeping total tokens bounded and 2) keeping prompt caching effective so you don't repeatedly pay full price for the same prefix. We've found that effective <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">context management</a> has more impact on long-running-agent cost and latency than almost any other optimization. This section covers three layers that compose cleanly: placing cache breakpoints, pruning old screenshots without breaking the cache, and summarizing history when pruning isn't enough.</p>
+<h2 id="h-25"><strong>Placing cache breakpoints</strong></h2>
+<p>Prompt caching only helps if breakpoints land on content that will recur across turns. The API supports four cache breakpoints total. Putting all four on a stable prefix (system prompt, tool definitions) wastes them as that prefix is already hit once and never invalidates, so one breakpoint is enough. The other three are better spent on recent history, where invalidation risk is highest and savings compound over long sessions.</p>
+<p>We recommend:</p>
+<ul>
+<li><strong>One breakpoint on the system prompt or trailing tool definitions.</strong> This prefix rarely changes within a session.</li>
+<li><strong>Up to three additional breakpoints on the most recent tool results</strong>, advancing each turn and clearing the previous iteration's breakpoints so you don't overrun the four-breakpoint limit.</li>
+</ul>
+<p>Spreading breakpoints across recent positions gives you graceful degradation. If your most recent breakpoint is invalidated, e.g. by an image prune, a compaction, or a tool-definition change, an earlier breakpoint can still hit, and you keep paying 10% of the full input cost instead of 100%.</p>
+<p><em>Example of cache control and setting breakpoints:</em></p>
+<pre class="code"><code>def set_trailing_cache_control(messages, max_breakpoints=3):
+    &quot;&quot;&quot;Place up to `max_breakpoints` ephemeral cache_control markers on the
+    most recent tool_result blocks, after clearing any existing markers.&quot;&quot;&quot;
+    for msg in messages:
+        for block in msg.get(&quot;content&quot;, []):
+            if isinstance(block, dict):
+                block.pop(&quot;cache_control&quot;, None)
+
+    placed = 0
+    for msg in reversed(messages):
+        for block in reversed(msg.get(&quot;content&quot;, [])):
+            if placed &gt;= max_breakpoints:
+                return
+            if isinstance(block, dict) and block.get(&quot;type&quot;) == &quot;tool_result&quot;:
+                block[&quot;cache_control&quot;] = {&quot;type&quot;: &quot;ephemeral&quot;}
+                placed += 1
+</code></pre><h2 id="h-26"><strong>Approach 1: Rolling buffer (cache-aware)</strong></h2>
+<p>The simplest way to keep token counts bounded is to keep only the N most recent screenshots and drop the rest. Before each API call, walk the message array and replace older image blocks with a short placeholder (e.g., a text block saying “[Image omitted]”).</p>
+<p>The naive version of this pattern is dropping screenshots one at a time as they age out, which changes the prefix on every turn and invalidates the prompt cache continuously. This is how rolling buffers got their reputation for breaking caching. The fix is to prune in batches so the prefix stays byte-identical for several turns at a time, then invalidates once, then stays stable again.</p>
+<p>A concrete pattern that we have tested is to:</p>
+<ol>
+<li>Keep the most recent keep_n screenshots in full resolution.</li>
+<li>Once the total screenshot count exceeds keep_n + interval, replace the oldest interval screenshots with placeholders in a single pass.</li>
+<li>Between pruning events, the message array is byte-identical across turns, so your cache breakpoints keep hitting.</li>
+</ol>
+<p>Reasonable defaults to start with: keep_n = 3, interval = 25. These are tunable, and a higher interval means fewer prune events (better cache efficiency) but a larger tail of full-resolution screenshots in context (more tokens). Measure cache hit rate and total input tokens on a representative trajectory and adjust.</p>
+<p><em>Example of pruning previous screenshots while keeping cache breakpoints:</em></p>
+<pre class="code"><code>def prune_old_screenshots(messages, keep_n=3, interval=25):
+    &quot;&quot;&quot;Replace older screenshots with text placeholders in batches.
+    Only prunes when the total count exceeds keep_n + interval, so the
+    message prefix stays byte-stable for `interval` turns between prunes.&quot;&quot;&quot;
+    image_positions = [
+        (msg_idx, block_idx)
+        for msg_idx, msg in enumerate(messages)
+        for block_idx, block in enumerate(msg.get(&quot;content&quot;, []))
+        if isinstance(block, dict) and block.get(&quot;type&quot;) == &quot;image&quot;
+    ]
+    if len(image_positions) &lt;= keep_n + interval:
+        return messages
+
+    to_prune = image_positions[:-keep_n][-interval:]
+    for msg_idx, block_idx in to_prune:
+        messages[msg_idx][&quot;content&quot;][block_idx] = {
+            &quot;type&quot;: &quot;text&quot;,
+            &quot;text&quot;: &quot;[Image omitted]&quot;,
+        }
+    return messages
+</code></pre><p>Rolling buffers still have one real limitation: anything outside the buffer is gone. The original instructions, what the agent already tried, and where it is in the task all disappear with the pruned screenshots. For short tasks (under ~50 actions), that's fine. For anything longer, combine this with compaction.</p>
+<h2 id="h-27"><strong>Approach 2: LLM-based compaction</strong></h2>
+<p>Instead of silently dropping old images, summarize the full conversation before discarding it. The summary preserves what happened, what the user asked for, what's been completed, and where to resume. A few recent screenshots are kept alongside it so the agent can see what it's currently looking at.</p>
+<p>Compaction and the cache-aware rolling buffer are complementary. Use the rolling buffer turn-to-turn to keep token growth manageable; use compaction occasionally to reclaim the rest of the window without losing earlier context. Each compaction event is a cache invalidation by design, so you want it to happen rarely, not every few turns.</p>
+<h3 id="h-28"><strong>The summarization prompt</strong></h3>
+<p>This example prompt provides a scaffold where each section targets a specific failure mode. The prompt must capture everything the agent needs to continue the task without re-reading the original conversation, as depicted in the example below:</p>
+<pre class="code"><code>COMPACT_PROMPT = &quot;&quot;&quot;Your task is to create a detailed summary of this conversation that
+will REPLACE the conversation history. The agent will continue working with only this
+summary and a few recent screenshots as context.
+
+CRITICAL: Preserve ALL user instructions verbatim. User instructions are the most
+critical element. If they are lost, the agent will deviate from the task.
+
+Before providing your summary, analyze the conversation in  tags:
+1. Extract every user instruction, requirement, and constraint
+2. Identify if this is a repeatable workflow (e.g., processing N items)
+3. Chronologically trace what actions were taken and what happened
+
+Your summary MUST include these sections:
+
+1. USER INSTRUCTIONS:
+   - Complete initial task definition (verbatim when possible)
+   - ALL specific requirements and criteria
+   - Every &quot;DO NOT&quot;, &quot;ALWAYS&quot;, &quot;MUST&quot; instruction
+   - Any corrections or feedback that changed the approach
+
+2. TASK TEMPLATE (if this is a repeatable workflow):
+   - The pattern being repeated
+   - Decision criteria for each iteration
+   - Standard workflow steps
+   - Example of one completed iteration
+
+3. CONSTRAINTS AND RULES:
+   - All user-specified rules and restrictions
+   - Edge cases and exceptions discovered
+
+4. ACTIONS TAKEN:
+   - Pages visited and elements interacted with
+   - Forms filled and buttons clicked
+
+5. ERRORS AND FIXES:
+   - What went wrong and how it was resolved
+   - Approaches that failed (so they aren't retried)
+
+6. PROGRESS TRACKING:
+   - Items completed vs. remaining
+   - Current position in the workflow
+
+7. CURRENT STATE:
+   - Current application, URL and domain (optional)
+   - Important page state (logged in, form progress, etc.)
+
+8. NEXT STEP:
+   - Exactly what should be done next to continue
+&quot;&quot;&quot;
+</code></pre><p>In the prompt above, <strong>User Instructions</strong> prevents task drift: without them, the agent deviates after compaction. <strong>Task Template</strong> captures the repeatable pattern so the agent can continue iterating after compaction without re-deriving the workflow from scratch. <strong>Constraints and Rules</strong> preserves restrictions and edge cases set before or discovered during the task, so the agent doesn't violate existing rules it knew to abide by. <strong>Actions Taken</strong> helps track past progress. <strong>Errors and Fixes</strong> prevents retrying failed approaches (&quot;I already tried clicking Submit; it doesn't work until the Terms checkbox is checked&quot;). <strong>Progress Tracking</strong> prevents restarts and skipped items. <strong>Current State</strong> &amp; <strong>Next Step</strong> gives an unambiguous entry point to resume.</p>
+<h3 id="h-29"><strong>Server-side compaction (beta)</strong></h3>
+<p>The simplest way to use this prompt is to let the API handle compaction via <a href="https://docs.anthropic.com/en/docs/build-with-claude/compaction">server-side compaction</a> (beta). Pass your custom summarization prompt as the <code>instructions</code> parameter in <code>context_management</code>, and the API automatically summarizes when input tokens exceed a trigger threshold. The <code>instructions</code> parameter completely replaces the default summarization prompt, so the sections above are what the model will follow. Set <code>pause_after_compaction</code> to attach the most recent messages (including screenshots) across compaction events.</p>
+<p><em>Examples of using autocompaction tool:</em></p>
+<pre class="code"><code># Minimal — turn on autocompaction with API defaults
+response = client.beta.messages.create(
+    model=&quot;claude-opus-4-7&quot;,
+    max_tokens=16000,
+    betas=[&quot;compact-2026-01-12&quot;, &quot;computer-use-2025-11-24&quot;],
+    context_management={&quot;edits&quot;: [{&quot;type&quot;: &quot;compact_20260112&quot;}]},
+    messages=[...],
+    tools=[...],
+)
+
+# Customized — set your own trigger threshold and summarization prompt
+response = client.beta.messages.create(
+    model=&quot;claude-opus-4-7&quot;,
+    max_tokens=16000,
+    betas=[&quot;compact-2026-01-12&quot;, &quot;computer-use-2025-11-24&quot;],
+    context_management={
+        &quot;edits&quot;: [
+            {
+                &quot;type&quot;: &quot;compact_20260112&quot;,
+                &quot;trigger&quot;: {&quot;type&quot;: &quot;input_tokens&quot;, &quot;value&quot;: 150_000},
+                &quot;instructions&quot;: COMPACT_PROMPT,
+            }
+        ]
+    },
+    messages=[...],
+    tools=[...],
+)
+</code></pre><h3 id="h-30"><strong>Truncate client-side to match the server</strong></h3>
+<p>When the API runs a server-side compaction, it replaces pre-compaction content on its side, but your local messages array still holds the full history. If you keep sending the full history on every subsequent turn, you'll pay for tokens the server no longer needs, plus your rolling-buffer pruner will operate on a different message slice than the server actually sees, which can break the cache-stable prefix you carefully maintained above.</p>
+<p>The fix is to mirror the server's truncation on the client, as depicted by the code snippet below. When the response reports that compaction occurred, drop everything before the compaction marker from your local messages array before the next turn. This keeps client and server views aligned and lets the rolling buffer keep working correctly.</p>
+<pre class="code"><code>def truncate_to_last_compaction(messages, response):
+    &quot;&quot;&quot;If the server compacted on this turn, drop pre-compaction messages
+    locally so the next turn's cache prefix matches what the server sees.&quot;&quot;&quot;
+    context_mgmt = getattr(response, &quot;context_management&quot;, None)
+    if not context_mgmt or not context_mgmt.get(&quot;applied_edits&quot;):
+        return messages
+
+    compaction = next(
+        (e for e in context_mgmt[&quot;applied_edits&quot;] if e[&quot;type&quot;] == &quot;compact&quot;),
+        None,
+    )
+    if compaction is None:
+        return messages
+
+    keep_from = compaction[&quot;message_index_after_compaction&quot;]
+    return messages[keep_from:]
+</code></pre><h2 id="h-31"><strong>Client-side compaction</strong></h2>
+<p>If you're using a model that doesn't support server-side compaction, or you want full control, implement compaction client-side with the same prompt. After each API call, check the total input token count from the response usage field. When that crosses a threshold (e.g., 90% of the context window), send the conversation to a summarizer model with COMPACT_PROMPT as the system prompt. Replace the message history with the summary plus a few recent screenshots, then continue the agent loop.</p>
+<h2 id="h-32"><strong>Putting it together</strong></h2>
+<p>A good default for a long-running computer use agent looks like this:</p>
+<ul>
+<li>One cache breakpoint on the stable prefix, three on trailing tool results, cleared and re-placed each turn.</li>
+<li>Cache-aware rolling buffer with keep_n = 3 and interval = 25, replacing older screenshots with placeholders in batches.</li>
+<li>Server-side compaction triggered around 150k input tokens with a custom prompt, plus a client-side truncation pass to keep the two views aligned.</li>
+</ul>
+<p>With these three layers in place, a typical long-horizon CU session will hit the prompt cache on the vast majority of turns, keep total input tokens bounded well below the context window, and preserve enough history through compaction events that the agent doesn't lose track of the task.</p>
+<h2 id="h-33"><strong>Experimental settings for improving computer and browser use</strong></h2>
+<p>The patterns below are techniques we've been testing in our implementations that show promise but aren't yet blanket recommendations. Each trades off complexity or cost for a potential lift on specific kinds of workloads. We include them here so you can try them on your workflow, but expect the guidance in this section to evolve quickly.</p>
+<h2 id="h-34"><strong>Batch tools</strong></h2>
+<p>In the updated reference implementation we expose two tools alongside the standard computer and browser tools: <code>computer_batch</code> and <code>browser_batch</code>. Each accepts a list of sub-actions and executes them in a single tool call. For example, instead of separate click, type, and press key turns, the model can emit one computer_batch call containing all three actions.</p>
+<p>The appeal is efficiency: a workflow with N mechanical actions is a single round trip instead of N round trips, which on long-horizon tasks meaningfully reduces wall-clock time and output token spend. The risk is compounding error, if action 2 depends on visual state that action 1 changed, and action 1 misses, the rest of the batch operates on stale assumptions and the agent can drift without ever seeing a screenshot of the actual state.</p>
+<p>We recommend batch tools when the sub-actions are self-contained and don't depend on each other's visual outcomes (filling multiple fields in a form, chaining keyboard shortcuts, scrolling and clicking a known target). We'd avoid them in exploratory navigation, error-recovery sequences, or any workflow where &quot;if action 1 fails I need to re-plan&quot; is a real state.</p>
+<p>Because batch tools are your own custom definitions, they stack cleanly with the standard computer or browser tools. Keep both available and let the model choose.</p>
+<h2 id="h-35"><strong>The advisor tool (beta)</strong></h2>
+<p>The <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool">advisor tool</a> pairs an executor model with a higher-intelligence advisor model that the executor can consult mid-generation for strategic guidance. The executor runs the loop and when it hits something that needs deeper reasoning, it calls the advisor, receives a plan or course correction, and continues. This happens server-side inside a single request, no extra round trips on your side.</p>
+<p>For computer use specifically, this pattern is most useful on long-horizon tasks where most turns are mechanical clicking but occasional planning moments (choosing which tab to open, recovering from an unexpected modal, deciding whether to abandon a strategy) benefit from Opus-level reasoning. You get close to advisor-solo quality while the bulk of token generation happens at executor rates.</p>
+<p><em>Example of enabling the advisor tool:</em></p>
+<pre class="code"><code>response = client.beta.messages.create(
+    model=&quot;claude-sonnet-4-6&quot;,
+    max_tokens=16000,
+    betas=[&quot;advisor-tool-2026-03-01&quot;, &quot;computer-use-2025-11-24&quot;],
+    tools=[
+        {
+            &quot;type&quot;: &quot;advisor_20260301&quot;,
+            &quot;name&quot;: &quot;advisor&quot;,
+            &quot;model&quot;: &quot;claude-opus-4-7&quot;,
+        },
+        {
+            &quot;type&quot;: &quot;computer_20251124&quot;,
+            &quot;name&quot;: &quot;computer&quot;,
+            &quot;display_width_px&quot;: 1280,
+            &quot;display_height_px&quot;: 720,
+        },
+    ],
+    messages=[...],
+)
+</code></pre><p>Useful controls for the advisor tool include:</p>
+<ul>
+<li><strong><code>max_uses</code>:</strong> cap advisor calls per request. Helpful when you want to bound the worst-case cost.</li>
+<li><strong>Conversation-wide cap in your harness:</strong> the advisor bills at Opus 4.7 rates for each consult, so on very long sessions you may want to stop offering the advisor after some number of uses.</li>
+<li><strong>Advisor-side caching:</strong> on multi-call conversations, caching the advisor's prefix pays off after roughly three consults. In the reference implementation we default to 5-minute ephemeral caching.</li>
+</ul>
+<p>Two non-obvious things worth knowing: the advisor runs without tools and without context management, so it can't click or browse on your behalf, it only returns text advice. And because the executor model doesn't always remember the advisor exists on long-horizon tasks, see the reminder nudges section below.</p>
+<h2 id="h-36"><strong>Cleaning up orphaned advisor blocks</strong></h2>
+<p>When the advisor tool fires, the executor emits a <code>server_tool_use</code> block with name: &quot;advisor&quot; followed by an <code>advisor_tool_result</code> block in the returned content. These blocks live in your messages array alongside everything else.</p>
+<p>If you later drop the advisor tool from your tools array — because you hit a conversation-wide cap, changed config, or switched models — those prior <code>server_tool_use</code> / <code>advisor_tool_result</code> blocks become orphaned. The API will return a 400 on the next request because the referenced tool is no longer declared.</p>
+<p>The fix is a simple pre-send pass: whenever the advisor is disabled for a turn, walk the message history and strip any content blocks of type <code>server_tool_use</code> (with name == &quot;advisor&quot;) and <code>advisor_tool_result</code>.</p>
+<p><em>Example of removing stale advisor blocks:</em></p>
+<pre class="code"><code>def strip_orphaned_advisor_blocks(messages):
+    &quot;&quot;&quot;Remove advisor server_tool_use / tool_result blocks from history.
+    Call this before any request that doesn't include the advisor tool.&quot;&quot;&quot;
+    for msg in messages:
+        content = msg.get(&quot;content&quot;)
+        if not isinstance(content, list):
+            continue
+        msg[&quot;content&quot;] = [
+            block for block in content
+            if not (
+                isinstance(block, dict)
+                and (
+                    (block.get(&quot;type&quot;) == &quot;server_tool_use&quot;
+                     and block.get(&quot;name&quot;) == &quot;advisor&quot;)
+                    or block.get(&quot;type&quot;) == &quot;advisor_tool_result&quot;
+                )
+            )
+        ]
+    return messages
+</code></pre><h2 id="h-37"><strong>Periodic reminder nudges</strong></h2>
+<p>On long sessions, the executor model can forget which tools are available or which ones it should prefer. Two short reminder patterns have helped in our testing:</p>
+<p><strong>Batch reminder.</strong> If you expose <code>computer_batch</code> or <code>browser_batch</code> alongside the standard tools and observe the model chaining single-action calls when a batch would be appropriate, append a short system-level nudge after the next tool result: &quot;Remember you can use <code>computer_batch</code> to combine sequential actions in a single tool call when they don't depend on intermediate screenshots.&quot; The goal is to pull the model back toward batching without dictating exactly when.</p>
+<p><strong>Advisor reminder.</strong> The advisor tool is easy for the executor to forget exists, especially if it hasn't been called in many turns. On sessions longer than ~20 turns without an advisor call, append a brief reminder that the advisor is available for planning or course-correction moments. In the reference implementation we use a 20-turn cadence and append a one-line hint.</p>
+<p>Both nudges are light-touch context injections, not system-prompt rewrites. They cost a few tens of input tokens per append. If your system prompt is already long or your cache breakpoints are precisely placed, weigh whether the lift is worth the added invalidation risk.</p>
+<h2 id="h-38"><strong>Debugging patterns in the reference implementation</strong></h2>
+<p>When something misbehaves and you're not sure whether the problem is your harness, your screenshots, or the model, three side utilities in the reference implementation are worth reaching for before you start adding logging:</p>
+<ul>
+<li><strong>Trajectory viewer (streamlit run viewer/app.py).</strong> Loads a recorded trajectory and lets you step through the agent's turns with screenshots, thinking, tool calls, and usage per step. Best for answering &quot;what did the model actually see, and what did it decide?&quot; after a failed run.</li>
+<li><strong>Tool debug panel (uvicorn debug.server:app --reload)</strong>. A small web UI that lets you exercise each tool individually: take a screenshot, capture click coordinates, type, scroll, zoom. Useful for confirming that your capture pipeline and coordinate scaling are actually producing what you expect.</li>
+<li><strong>Localization playground (uvicorn localize.server:app --reload --port 8001)</strong>. Upload any image and ask the model to point at a target. Renders the predicted coordinates back on your image at both display and native resolution. This is the fastest way to diagnose whether a click miss is a resize bug, a coordinate-scaling bug, or a genuine model error. This is especially useful when a customer reports bad clicks and you want to reproduce the failure in isolation.</li>
+</ul>
+<p>None of these are required to build a working integration; they're debugging aids for when the default feedback loop (log, re-run, squint at transcripts) isn't fast enough.</p>
+<h2 id="h-39"><strong>Improving reliability: teaching Claude</strong></h2>
+<p>Instead of iterating on text prompts until Claude gets a workflow right, you can show it the correct behavior directly. Record yourself performing the task, capturing screenshots, actions, and optionally voice narration at each step, then replay that demonstration as context when Claude executes the same workflow. The recording becomes a reusable specification Claude can follow, adapting to differences in the live UI state.</p>
+<p>We use this pattern internally in Claude in Chrome (where we call it &quot;Teach Mode&quot;) and are sharing it here because the underlying approach is broadly useful for anyone building computer use or browser use products. It helps in two ways: improving reliability on workflows Claude can mostly handle but occasionally gets wrong, and unlocking entirely new workflows that Claude can't complete from a text prompt alone. The core idea (capture a demonstration, feed it back as context) is straightforward to implement and adapts well to both browser and desktop environments.</p>
+<h3 id="h-40"><strong>The core concept: show, don't tell</strong></h3>
+<p>Traditional prompt engineering asks users to describe what they want in words, then iterate when the AI misunderstands. This pattern inverts that: users demonstrate the task while the system records their actions, screenshots, and (optionally) voice narration. During playback, Claude receives the full demonstration as context and follows the same sequence of steps, adapting to any differences in the current UI state.</p>
+<p>The key insight is that playback isn't strict replay. Claude uses the demonstration as a guide while reasoning about the live environment. If a button has moved or a menu has been reorganized, Claude can find the equivalent element in the current UI rather than blindly clicking at recorded coordinates.</p>
+<h3 id="h-41"><strong>The data model</strong></h3>
+<p>The fundamental unit is a “workflow step”, a single action captured during recording. Each step bundles what was done, where it happened, and what the screen looked like:</p>
+<pre class="code"><code>from dataclasses import dataclass, field
+from typing import Literal, Optional
+
+@dataclass
+class WorkflowStep:
+    action: Literal[&quot;click&quot;, &quot;type&quot;, &quot;navigate&quot;, &quot;scroll&quot;, &quot;select&quot;]
+    description: str                         # Human-readable, e.g. &quot;Click the Submit button&quot;
+    timestamp: float
+    selector: Optional[str] = None           # CSS selector or XPath
+    coordinates: Optional[dict] = None       # {&quot;x&quot;: int, &quot;y&quot;: int}
+    url: Optional[str] = None
+    screenshot: Optional[str] = None         # Base64-encoded screenshot
+    viewport_dimensions: Optional[dict] = None  # {&quot;width&quot;: int, &quot;height&quot;: int}
+    speech_transcript: Optional[str] = None  # Voice narration, if captured
+    value: Optional[str] = None              # For type actions
+
+@dataclass
+class SavedWorkflow:
+    id: str
+    name: str                                # e.g. &quot;Submit expense report&quot;
+    steps: list[WorkflowStep] = field(default_factory=list)
+    description: Optional[str] = None        # AI-generated summary of the workflow
+    start_url: Optional[str] = None
+    created_at: float = 0.0
+    usage_count: int = 0
+</code></pre><p>Capturing both selectors and coordinates is intentional: selectors are more robust to layout changes, but coordinates provide a visual fallback Claude can use when selectors break. Viewport dimensions are stored so coordinates can be scaled when the playback environment differs from the recording environment.</p>
+<h3 id="h-42"><strong>Recording: what to capture</strong></h3>
+<p>At minimum, capture click events, keyboard input, navigation changes, and a screenshot at each action. For each click, generate a human-readable description (from aria-labels, text content, or via a quick Claude call) and annotate the screenshot with a visual marker at the click position:</p>
+<pre class="code"><code>def on_click(event):
+    step = WorkflowStep(
+        action=&quot;click&quot;,
+        selector=generate_selector(event.target),
+        coordinates={&quot;x&quot;: event.client_x, &quot;y&quot;: event.client_y},
+        url=current_url(),
+        description=generate_description(event.target),
+        timestamp=now(),
+        viewport_dimensions=get_viewport_size(),
+    )
+    # Annotate screenshot with a circle at the click position
+    screenshot = capture_screenshot()
+    step.screenshot = annotate_with_circle(screenshot, event.client_x, event.client_y)
+    workflow_steps.append(step)
+</code></pre><p>The annotation (a colored circle at the click location) serves two purposes: it helps users verify the recording captured the right element, and during playback it shows Claude exactly where the action occurred. Your playback prompt should clarify that these markers are recording artifacts, not part of the live UI.</p>
+<h3 id="h-43"><strong>Playback: constructing the prompt</strong></h3>
+<p>This is the most important piece. When a user triggers a saved workflow, you construct a message to Claude containing three things: the user's intent, a context block explaining the demonstration format, and the recorded screenshots.</p>
+<p>The context block tells Claude how to interpret annotated screenshots and how to adapt when the live UI differs:</p>
+<pre class="code"><code>def generate_playback_context(steps: list[WorkflowStep]) -&gt; str:
+    steps_description = &quot;\n&quot;.join(
+        f&quot;Step {i+1}: {step.description}&quot;
+        for i, step in enumerate(steps)
+    )
+
+    return f&quot;&quot;&quot;&lt;demonstration_context&gt;
+The user has recorded a demonstration showing how to perform this task.
+
+RECORDED STEPS:
+{steps_description}
+
+ABOUT THE SCREENSHOTS:
+- Each screenshot shows the screen state when an action was taken
+- BLUE CIRCLES mark where the user clicked — these are recording annotations
+- The blue highlighting is NOT part of the actual interface
+- Your own screenshots will NOT have these markers
+
+HOW TO USE THIS DEMONSTRATION:
+1. Review all steps and screenshots to understand the complete workflow
+2. Take your own screenshot to see the CURRENT page state
+3. The blue highlights show which element to interact with — find it in your current view
+4. Follow the same sequence of actions, adapting to any differences
+5. If the UI has changed significantly, use judgment to find equivalent elements
+&lt;/demonstration_context&gt;&quot;&quot;&quot;
+</code></pre><p>Then assemble the full message with the user's prompt, the context block, and each step's screenshot as an image:</p>
+<pre class="code"><code>import anthropic
+
+client = anthropic.Anthropic()
+
+content = [
+    {&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: user_prompt},
+    {&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: generate_playback_context(workflow.steps)},
+]
+
+for i, step in enumerate(workflow.steps):
+    if step.screenshot:
+        content.append({&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: f&quot;[Step {i+1}: {step.description}]&quot;})
+        content.append({
+            &quot;type&quot;: &quot;image&quot;,
+            &quot;source&quot;: {&quot;type&quot;: &quot;base64&quot;, &quot;media_type&quot;: &quot;image/jpeg&quot;, &quot;data&quot;: step.screenshot},
+        })
+
+response = client.beta.messages.create(
+    model=&quot;claude-sonnet-4-6&quot;,
+    max_tokens=4096,
+    betas=[&quot;computer-use-2025-11-24&quot;],
+    messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: content}],
+    tools=[{
+        &quot;type&quot;: &quot;computer_20251124&quot;,
+        &quot;name&quot;: &quot;computer&quot;,
+        &quot;display_width_px&quot;: 1280,
+        &quot;display_height_px&quot;: 720,
+    }],
+)
+</code></pre><h3 id="h-44"><strong>Playback modes</strong></h3>
+<p>Not every workflow needs the same level of adherence to the recorded demonstration. Some workflows are too long, consuming a significant amount of input tokens which ultimately degrades latency and increases cost. Consider supporting a strictness parameter that you include in the context prompt:</p>
+<p><strong>Strict:</strong> follow steps exactly; stop and report if the UI has changed too much. Good for compliance-sensitive workflows where the exact sequence matters.</p>
+<p><strong>Adaptive:</strong> use the demonstration as a guide but adapt to UI changes. This is the best default for most use cases — it handles minor layout shifts, updated button labels, and reorganized menus gracefully.</p>
+<p>‍<strong>Goal-oriented:</strong> focus on the end result; treat the recorded steps as hints rather than instructions. Useful when the UI changes frequently but the goal stays the same. Use a model to summarize the recorded demonstration, using strategies similar to the one described in the next section, then pass that summary to the CU model.</p>
+<h3 id="h-45"><strong>Example: end-to-end expense report workflow</strong></h3>
+<p>Here's what a saved workflow looks like in practice. The workflow captures five steps: navigating to the expense form, selecting an expense type, choosing &quot;Travel&quot; from the dropdown, entering an amount, and clicking Submit.</p>
+<pre class="code"><code>expense_workflow = SavedWorkflow(
+    id=&quot;wf_abc123&quot;,
+    name=&quot;Submit Expense Report&quot;,
+    start_url=&quot;https://expenses.company.com/new&quot;,
+    steps=[
+        WorkflowStep(
+            action=&quot;navigate&quot;,
+            url=&quot;https://expenses.company.com/new&quot;,
+            description=&quot;Navigate to new expense form&quot;,
+            timestamp=1700000000,
+        ),
+        WorkflowStep(
+            action=&quot;click&quot;,
+            selector=&quot;#expense-type-dropdown&quot;,
+            coordinates={&quot;x&quot;: 400, &quot;y&quot;: 200},
+            description=&quot;Click on expense type dropdown&quot;,
+            timestamp=1700000001,
+        ),
+        WorkflowStep(
+            action=&quot;click&quot;,
+            selector=&quot;[data-value='travel']&quot;,
+            coordinates={&quot;x&quot;: 400, &quot;y&quot;: 280},
+            description='Select &quot;Travel&quot; expense type',
+            timestamp=1700000002,
+        ),
+        WorkflowStep(
+            action=&quot;type&quot;,
+            selector=&quot;#amount-input&quot;,
+            value=&quot;150.00&quot;,
+            description=&quot;Enter expense amount&quot;,
+            timestamp=1700000003,
+        ),
+        WorkflowStep(
+            action=&quot;click&quot;,
+            selector=&quot;#submit-expense-btn&quot;,
+            coordinates={&quot;x&quot;: 1150, &quot;y&quot;: 420},
+            description=&quot;Click the Submit button&quot;,
+            speech_transcript=&quot;Now I'll click submit to send the report for approval&quot;,
+            timestamp=1700000004,
+        ),
+    ],
+)
+</code></pre><p>When a user later says &quot;Submit my expense report for the team lunch ($85.50)&quot;, the playback service constructs a prompt with the demonstration context, all five annotated screenshots, and the specific values from the new request. Claude sees exactly where to click, what sequence to follow, and adapts the amounts and descriptions to match the current task. If your workflow is too long for this approach to be practical due to input token count, then consider first compacting the workflow before using it as an example. See the following section for tips on managing context.</p>
+<h2 id="h-46"><strong>Getting started with computer and browser use</strong></h2>
+<p>These practices reflect our current best understanding of what makes computer use integrations reliable in production. They apply to the Claude 4.6 model family and Opus 4.7, and will be updated as new models and techniques emerge.</p>
+<p>As your integration matures, the patterns that matter most will depend on your specific environment, target applications, and reliability requirements.<em>‍</em></p>
+<p><em>Get started with the <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool">computer use documentation</a>, check out our new <a href="https://github.com/anthropics/claude-quickstarts/tree/main/computer-use-best-practices">demo implementation</a> of these best practices, or revisit the <a href="https://www.anthropic.com/news/developing-computer-use">original computer use research post</a> for background on how these capabilities were built and where they're headed.</em></p>
+<p><em>Acknowledgements: This article &amp; corresponding demo were written by Lucas Gonzalez and Luca Weihs. The authors would like to thank Molly Vorwerck, Javier Rando, Maya Nielan, Gabe Mulley, and Brigit Brown for their contributions.</em></p>
+
+          <div class="note">这是抓取当天的英文原文快照，供对照；正式版本以<a href="https://claude.com/resources/articles/best-practices-for-computer-and-browser-use-with-claude" target="_blank" rel="noopener">claude.com 原文</a>为准。</div>
+        </article><aside class="toc-rail"><nav class="toc-list"><div class="toc-h">本文目录</div><a href="#h-1" class="">Getting started: resolution and scaling</a><a href="#h-2" class="">Ensure proper scaling</a><a href="#h-3" class="">Recommended resolutions</a><a href="#h-4" class="">Coordinate scaling</a><a href="#h-5" class="">Content ordering in the messages array</a><a href="#h-6" class="">Diagnosing click issues</a><a href="#h-7" class="">Model selection for clicking tasks</a><a href="#h-8" class="">Handling small targets</a><a href="#h-9" class="">Approaches we tested that didn't help</a><a href="#h-10" class="">Inspecting failures</a><a href="#h-11" class="">Quick reference</a><a href="#h-12" class="">Tuning thinking effort for computer use</a><a href="#h-13" class="">Claude Opus 4.7</a><a href="#h-14" class="lv3">Recommendations for effort levels</a><a href="#h-15" class="">Claude 4.6 models</a><a href="#h-16" class="lv3">Recommendations for effort levels</a><a href="#h-17" class="">Example configuration of medium setting effort level</a><a href="#h-18" class="">Why more thinking doesn't always help</a><a href="#h-19" class="">Improving safety: leveraging prompt injection classifiers</a><a href="#h-20" class="">How we approach prompt injection defense</a><a href="#h-21" class="">Using Claude’s built-in classifiers</a><a href="#h-22" class="">If you're not using the official computer use tool</a><a href="#h-23" class="">Best practices regardless of classifier use</a><a href="#h-24" class="">Context management for computer use</a><a href="#h-25" class="">Placing cache breakpoints</a><a href="#h-26" class="">Approach 1: Rolling buffer (cache-aware)</a><a href="#h-27" class="">Approach 2: LLM-based compaction</a><a href="#h-28" class="lv3">The summarization prompt</a><a href="#h-29" class="lv3">Server-side compaction (beta)</a><a href="#h-30" class="lv3">Truncate client-side to match the server</a><a href="#h-31" class="">Client-side compaction</a><a href="#h-32" class="">Putting it together</a><a href="#h-33" class="">Experimental settings for improving computer and browser use</a><a href="#h-34" class="">Batch tools</a><a href="#h-35" class="">The advisor tool (beta)</a><a href="#h-36" class="">Cleaning up orphaned advisor blocks</a><a href="#h-37" class="">Periodic reminder nudges</a><a href="#h-38" class="">Debugging patterns in the reference implementation</a><a href="#h-39" class="">Improving reliability: teaching Claude</a><a href="#h-40" class="lv3">The core concept: show, don't tell</a><a href="#h-41" class="lv3">The data model</a><a href="#h-42" class="lv3">Recording: what to capture</a><a href="#h-43" class="lv3">Playback: constructing the prompt</a><a href="#h-44" class="lv3">Playback modes</a><a href="#h-45" class="lv3">Example: end-to-end expense report workflow</a><a href="#h-46" class="">Getting started with computer and browser use</a></nav></aside></div>
+  <footer>原文版权归 Anthropic PBC 所有 · 非官方中文整理 · <a href="https://github.com/yibie/claude-best-practices-zh">GitHub</a></footer>
+</main></div>
+<script src="/theme.js" defer></script>
+<script>
+(function(){
+  var root=document.documentElement;
+  // 字号
+  var FONTS=[15,16,17.5,19];
+  var fs=Number(localStorage.getItem('bp-font')||1)||1;
+  var applyFs=function(v){fs=Math.max(0,Math.min(FONTS.length-1,v));root.style.setProperty('--doc-font',FONTS[fs]+'px');localStorage.setItem('bp-font',String(fs));
+    document.querySelectorAll('.fontctl button').forEach(function(b){b.classList.toggle('on',Number(b.dataset.fs)===0?fs===1:false);});};
+  if(document.querySelector('.doc')) applyFs(fs);
+  document.querySelectorAll('.fontctl button').forEach(function(b){
+    b.addEventListener('click',function(){ var d=Number(b.dataset.fs); applyFs(d===0?1:fs+d); });
+  });
+  // 阅读进度
+  var bar=document.querySelector('#readbar i');
+  if(!bar) return;
+  var main=document.querySelector('main');
+  var scroller=null;
+  var nodes=[document.scrollingElement||document.documentElement];
+  var update=function(){
+    var el=document.scrollingElement||document.documentElement;
+    var max=el.scrollHeight-el.clientHeight;
+    var pct=max>0?Math.min(100,(el.scrollTop/max)*100):0;
+    var doc=document.querySelector('.doc');
+    if(doc){var r=doc.getBoundingClientRect();var top=r.top+el.scrollTop;var h=r.height;var seen=(el.scrollTop+el.clientHeight*0.5-top)/h;pct=Math.max(2,Math.min(100,seen*100));}
+    bar.style.width=pct.toFixed(1)+'%';
+  };
+  document.addEventListener('scroll',update,{passive:true});
+  window.addEventListener('resize',update);
+  update();
+})();
+</script>
+<script>
+const q=document.getElementById('q'),hits=document.getElementById('hits');
+let idx=null,loading=null,timer=null;
+const ensure=async()=>{if(idx)return idx;if(!loading)loading=fetch('/search.json').then(r=>r.json()).then(d=>{idx=d;return d;});return loading;};
+q.addEventListener('input',()=>{clearTimeout(timer);const k=q.value.trim().toLowerCase();
+  if(!k){hits.style.display='none';return;}
+  hits.style.display='block';hits.innerHTML='<a>搜索中…</a>';
+  timer=setTimeout(async()=>{const data=await ensure();
+    const out=data.map(d=>({d,s:d.t.toLowerCase().includes(k)?0:1})).filter(x=>x.s===0||x.d.x.toLowerCase().includes(k)).sort((a,b)=>a.s-b.s).slice(0,18).map(x=>x.d);
+    hits.innerHTML=out.length?out.map(d=>'<a href="'+d.u+'">'+d.t+'<span class="k">'+d.k+'</span></a>').join(''):'<a>没有匹配结果</a>';},120);});
+q.addEventListener('keydown',e=>{if(e.key==='Enter'){const a=hits.querySelector('a[href]');if(a)location.href=a.getAttribute('href');}});
+document.addEventListener('click',e=>{if(!e.target.closest('#hits')&&e.target!==q)hits.style.display='none';});
+</script>
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+const dark = document.documentElement.dataset.theme !== 'light';
+mermaid.initialize({ startOnLoad: true, theme: dark ? 'dark' : 'neutral' });
+document.addEventListener('themechange', () => location.reload());
+</script>
+</body></html>

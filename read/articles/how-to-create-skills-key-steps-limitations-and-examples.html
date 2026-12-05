@@ -1,0 +1,708 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>如何创建 Skills：关键步骤、限制与示例 · Claude 最佳实践</title>
+<meta name="description" content="Learn how to write tailored skills that deliver stronger, more effective outputs from Claude."/>
+<meta name="theme-color" content="#0a0b0d"/>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23e0795c'/></svg>"/>
+<script>(function(){try{var c=localStorage.getItem('bp-theme')||'auto';var m=window.matchMedia('(prefers-color-scheme: dark)').matches;var t=c==='auto'?(m?'dark':'light'):c;document.documentElement.dataset.theme=t;document.documentElement.dataset.choice=c;}catch(e){}})();</script>
+<style>
+:root{
+  --bg:#0a0b0d; --bg2:#0c0e12; --panel:#101318; --panel2:#151a21;
+  --ink:#eceef1; --dim:#9aa1ab; --faint:#5d646e;
+  --line:rgba(255,255,255,.09); --line-strong:rgba(255,255,255,.16);
+  --accent:#e0795c; --accent-soft:rgba(224,121,92,.14);
+  --link:#8fb0ff; --code-bg:#151c27; --mark:rgba(224,121,92,.28);
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+html[data-theme="light"]{
+  --bg:#f6f5f2; --bg2:#efece7; --panel:#fffefa; --panel2:#f2efe9;
+  --ink:#15171b; --dim:#5a6068; --faint:#8b9099;
+  --line:rgba(20,22,26,.12); --line-strong:rgba(20,22,26,.24);
+  --accent:#c05a3a; --accent-soft:rgba(192,90,58,.12);
+  --link:#2f5bd0; --code-bg:#ece9e2; --mark:rgba(192,90,58,.2);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration:none}
+a:hover{text-decoration:underline}
+.layout{display:flex;min-height:100vh}
+
+/* sidebar */
+.side{width:272px;flex:0 0 272px;border-right:1px solid var(--line);background:var(--bg2);position:sticky;top:0;height:100vh;overflow:auto;padding-bottom:36px}
+.brand{display:block;padding:18px 20px 14px;border-bottom:1px solid var(--line)}
+.brand b{display:block;font-family:var(--mono);font-size:13px;color:var(--ink);letter-spacing:.02em}
+.brand span{font-size:11.5px;color:var(--faint);font-family:var(--mono)}
+.quick{display:flex;gap:6px;padding:11px 16px;border-bottom:1px solid var(--line)}
+.quick a{font-size:11.5px;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-family:var(--mono)}
+.quick a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+.nav{padding:10px 10px}
+.group{margin-bottom:12px}
+.glabel{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--faint);text-transform:uppercase;padding:6px 8px}
+details{margin:1px 0}
+summary{cursor:pointer;padding:5px 8px;border-radius:6px;font-size:13px;color:var(--dim);display:flex;justify-content:space-between;gap:8px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:hover{background:var(--panel);color:var(--ink)}
+summary span{color:var(--faint);font-size:11px;font-family:var(--mono)}
+details ul{list-style:none;margin:2px 0 6px;padding:0 0 0 6px;border-left:1px solid var(--line)}
+details li a{display:block;padding:3px 8px;font-size:12.5px;color:var(--dim);border-radius:5px;line-height:1.5}
+details li a:hover{background:var(--panel);color:var(--ink);text-decoration:none}
+details li.on a{color:var(--ink);background:var(--panel2);box-shadow:inset 2px 0 0 var(--accent)}
+
+/* main */
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 26px;
+  background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar input{flex:1;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--ink);
+  padding:7px 11px;font-size:13px;outline:none;font-family:var(--sans)}
+.topbar input::placeholder{color:var(--faint)}
+.topbar input:focus{border-color:var(--accent)}
+.topbar .meta{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--faint);white-space:nowrap}
+#hits{position:absolute;top:52px;left:26px;width:min(520px,70vw);max-height:62vh;overflow:auto;background:var(--panel);
+  border:1px solid var(--line-strong);border-radius:12px;display:none;z-index:30;box-shadow:0 18px 48px rgba(0,0,0,.35)}
+#hits a{display:block;padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink);font-size:13px}
+#hits a:last-child{border-bottom:none}
+#hits a:hover{background:var(--panel2);text-decoration:none}
+#hits .k{color:var(--faint);font-size:11px;display:block;font-family:var(--mono);margin-top:2px}
+
+article{max-width:840px;padding:40px 28px 96px;margin:0 auto;width:100%}
+article h1{font-size:clamp(26px,3.4vw,34px);line-height:1.3;margin:0 0 12px;letter-spacing:-.015em}
+article h2{font-size:20px;margin:40px 0 12px;padding-top:12px;border-top:1px solid var(--line)}
+article h3{font-size:16.5px;margin:26px 0 8px}
+article p{margin:12px 0}
+article ul,article ol{padding-left:22px}
+article li{margin:5px 0}
+article blockquote{margin:16px 0;padding:10px 16px;border-left:2px solid var(--accent);background:var(--panel);color:var(--dim);border-radius:0 8px 8px 0}
+article code{background:var(--code-bg);padding:1px 5px;border-radius:4px;font-size:13.5px;font-family:var(--mono)}
+article pre{margin:16px 0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto}
+article pre code{background:none;padding:0;font-size:13px;line-height:1.65}
+article table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;display:block;overflow:auto}
+article th,article td{border:1px solid var(--line);padding:7px 11px;text-align:left;vertical-align:top}
+article th{background:var(--panel);font-weight:600;font-family:var(--mono);font-size:12.5px;letter-spacing:.02em}
+article img{max-width:100%;border-radius:8px;margin:14px 0;border:1px solid var(--line)}
+article hr{border:none;border-top:1px solid var(--line);margin:30px 0}
+
+.meta-line{color:var(--faint);font-size:12.5px;margin-bottom:24px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-family:var(--mono)}
+.tag{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:1px 9px;background:var(--panel);font-family:var(--mono)}
+.mermaid{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin:18px 0;text-align:center;overflow:auto}
+.note{font-size:13px;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:16px 0}
+footer{padding:16px 28px 40px;border-top:1px solid var(--line);color:var(--faint);font-size:12px;text-align:center;font-family:var(--mono)}
+footer a{color:var(--faint)}
+
+/* 索引表 */
+.idx-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin:34px 0 10px;
+  border-bottom:1px solid var(--line);padding-bottom:8px}
+.idx-head h2{font-family:var(--mono);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:0;border:none;padding:0}
+.idx-head .n{font-family:var(--mono);font-size:11.5px;color:var(--faint)}
+.idx-row{display:grid;grid-template-columns:1fr auto;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.idx-row:hover{background:color-mix(in srgb,var(--panel) 60%,transparent)}
+.idx-row .t{font-size:15px;color:var(--ink);line-height:1.5}
+.idx-row .t small{display:block;color:var(--faint);font-size:12px;font-family:var(--mono);margin-top:2px}
+.idx-row .m{font-family:var(--mono);font-size:11px;color:var(--faint);white-space:nowrap;text-align:right}
+.row-links{display:inline-flex;gap:8px;margin-left:8px}
+.row-links a{font-size:10.5px;color:var(--faint);border-bottom:1px dotted var(--line-strong)}
+.row-links a:hover{color:var(--accent);text-decoration:none}
+.idx-row .m b{color:var(--accent);font-weight:500}
+.cat-block{margin:34px 0 44px;scroll-margin-top:70px}
+.cat-block h3{font-size:15px;margin:0 0 4px;display:flex;justify-content:space-between;align-items:baseline}
+.cat-block h3 span{font-family:var(--mono);font-size:11px;color:var(--faint)}
+.hero-mini{padding:44px 0 18px}
+.hero-mini h1{font-size:clamp(30px,4.4vw,44px);line-height:1.15;letter-spacing:-.02em;margin:0 0 12px}
+.hero-mini h1 em{font-style:normal;color:var(--accent)}
+.hero-mini p{color:var(--dim);font-size:16px;margin:0;max-width:640px}
+
+
+/* 阅读进度与字号 */
+#readbar{position:fixed;top:0;left:0;right:0;height:2px;z-index:40;background:transparent;pointer-events:none}
+#readbar i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s linear}
+.fontctl{display:inline-flex;align-items:center;gap:1px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:1px}
+.fontctl button{background:none;border:0;color:var(--dim);font-family:var(--mono);font-size:11px;padding:3px 7px;border-radius:6px;cursor:pointer}
+.fontctl button:hover{color:var(--ink);background:var(--panel2)}
+.fontctl button.on{color:var(--accent)}
+
+/* 文章页排版 */
+article.doc{max-width:760px}
+.doc-sub{color:var(--faint);font-size:13px;margin:-6px 0 26px;font-family:var(--mono)}
+.doc h1{font-size:clamp(25px,3vw,32px);line-height:1.28}
+.doc h2{font-size:20px;margin:38px 0 12px}
+.doc h3{font-size:16.5px}
+.doc p{font-size:var(--doc-font,16px);line-height:1.85;color:var(--dim)}
+.doc li{font-size:calc(var(--doc-font,16px) - 0.5px);line-height:1.8}
+.doc blockquote{font-size:calc(var(--doc-font,16px) - 0.5px)}
+.doc h2{font-size:calc(var(--doc-font,16px) + 4px)}
+.doc blockquote{font-size:15.5px}
+.doc table{table-layout:auto}
+.doc td:first-child,.doc th:first-child{min-width:4.5em}
+.doc pre{font-size:13px;line-height:1.65}
+.doc-foot{color:var(--faint);font-size:12px;margin-top:36px}
+.rel-block{margin:44px 0 8px;border-top:1px solid var(--line);padding-top:18px}
+.rel-block h3{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin:0 0 10px}
+.rel-chips{display:flex;gap:7px;flex-wrap:wrap}
+.rel-chips a{font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:3px 11px;color:var(--dim);background:var(--panel)}
+.rel-chips a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:34px 0 10px}
+.pager-cell{display:flex;flex-direction:column;gap:3px;border:1px solid var(--line);border-radius:12px;padding:11px 14px;background:var(--panel);color:var(--dim)}
+.pager-cell:hover{border-color:var(--line2);text-decoration:none;color:var(--ink)}
+.pager-cell span{font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+.pager-cell b{font-weight:500;font-size:13.5px;line-height:1.5}
+.pager-cell.empty{border:none;background:none}
+.doc-layout{max-width:1120px;margin:0 auto;padding:36px 28px 80px;display:grid;grid-template-columns:minmax(0,1fr);gap:36px;align-items:start}
+.doc-layout article.doc{max-width:760px;padding:0;margin:0}
+.toc-rail{display:none}
+@media(min-width:1240px){
+  .doc-layout{grid-template-columns:minmax(0,760px) 220px}
+  .toc-rail{display:block;position:sticky;top:24px;padding-top:4px}
+  .toc-list{border-left:1px solid var(--line);padding-left:14px;max-height:calc(100vh - 90px);overflow:auto}
+  .toc-list .toc-h{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin-bottom:8px}
+  .toc-list a{display:block;font-size:12.5px;color:var(--dim);padding:3px 0;line-height:1.5}
+  .toc-list a.lv3{padding-left:10px;font-size:12px;color:var(--faint)}
+  .toc-list a:hover{color:var(--accent);text-decoration:none}
+}
+
+@media(max-width:900px){
+  .side{display:none}
+  .topbar .meta{display:none}
+  article{padding:26px 18px 80px}
+  .idx-row{grid-template-columns:1fr}
+  .idx-row .m{text-align:left}
+}
+</style></head><body>
+<div class="layout">
+<aside class="side">
+  <a class="brand" href="/"><b>Claude 最佳实践</b><span>中文知识库</span></a>
+  <div class="quick">
+    <a href="/graph.html">知识图谱 ↗</a>
+    <a href="/mindmap.html">思维导图 ↗</a>
+  </div>
+  <nav class="nav">
+    <div class="group"><div class="glabel">概念维基</div><details><summary><a href="/wiki/INDEX.html#c-0" style="color:inherit;text-decoration:none;flex:1">智能体架构</a><span>13</span></summary><ul><li><a href="/wiki/子代理.html">子代理</a></li><li><a href="/wiki/智能体.html">智能体</a></li><li><a href="/wiki/智能体工作流.html">智能体工作流</a></li><li><a href="/wiki/动态工作流.html">动态工作流</a></li><li><a href="/wiki/智能体循环.html">智能体循环</a></li><li><a href="/wiki/智能体框架.html">智能体框架</a></li><li><a href="/wiki/记忆.html">记忆</a></li><li><a href="/wiki/长时运行智能体.html">长时运行智能体</a></li><li><a href="/wiki/多智能体系统.html">多智能体系统</a></li><li><a href="/wiki/会话.html">会话</a></li><li><a href="/wiki/智能体蓝图.html">智能体蓝图</a></li><li><a href="/wiki/任务委派.html">任务委派</a></li><li><a href="/wiki/自我改进循环.html">自我改进循环</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-1" style="color:inherit;text-decoration:none;flex:1">Claude Code 与编程</a><span>11</span></summary><ul><li><a href="/wiki/Claude-Code.html">Claude Code</a></li><li><a href="/wiki/智能体编程.html">智能体编程</a></li><li><a href="/wiki/Claude-Agent-SDK.html">Claude Agent SDK</a></li><li><a href="/wiki/代码审查.html">代码审查</a></li><li><a href="/wiki/代码现代化.html">代码现代化</a></li><li><a href="/wiki/技术债务.html">技术债务</a></li><li><a href="/wiki/计划模式.html">计划模式</a></li><li><a href="/wiki/合并队列.html">合并队列</a></li><li><a href="/wiki/测试驱动开发.html">测试驱动开发</a></li><li><a href="/wiki/调试.html">调试</a></li><li><a href="/wiki/根因分析.html">根因分析</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-2" style="color:inherit;text-decoration:none;flex:1">上下文工程</a><span>8</span></summary><ul><li><a href="/wiki/上下文工程.html">上下文工程</a></li><li><a href="/wiki/上下文窗口.html">上下文窗口</a></li><li><a href="/wiki/提示工程.html">提示工程</a></li><li><a href="/wiki/渐进式披露.html">渐进式披露</a></li><li><a href="/wiki/CLAUDE-md.html">CLAUDE.md</a></li><li><a href="/wiki/上下文压缩.html">上下文压缩</a></li><li><a href="/wiki/工具搜索.html">工具搜索</a></li><li><a href="/wiki/上下文.html">上下文</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-3" style="color:inherit;text-decoration:none;flex:1">工具与扩展</a><span>10</span></summary><ul><li><a href="/wiki/技能.html">技能</a></li><li><a href="/wiki/模型上下文协议.html">模型上下文协议</a></li><li><a href="/wiki/插件.html">插件</a></li><li><a href="/wiki/连接器.html">连接器</a></li><li><a href="/wiki/MCP-服务器.html">MCP 服务器</a></li><li><a href="/wiki/钩子.html">钩子</a></li><li><a href="/wiki/插件市场.html">插件市场</a></li><li><a href="/wiki/技能创建器.html">技能创建器</a></li><li><a href="/wiki/定时任务.html">定时任务</a></li><li><a href="/wiki/程序化工具调用.html">程序化工具调用</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-4" style="color:inherit;text-decoration:none;flex:1">模型与能力</a><span>6</span></summary><ul><li><a href="/wiki/努力等级.html">努力等级</a></li><li><a href="/wiki/Claude-Fable-5.html">Claude Fable 5</a></li><li><a href="/wiki/自适应思考.html">自适应思考</a></li><li><a href="/wiki/扩展思考.html">扩展思考</a></li><li><a href="/wiki/Claude-Opus-5-5.html">Claude Opus 5.5</a></li><li><a href="/wiki/前沿模型.html">前沿模型</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-5" style="color:inherit;text-decoration:none;flex:1">评估与验证</a><span>4</span></summary><ul><li><a href="/wiki/验证.html">验证</a></li><li><a href="/wiki/评估.html">评估</a></li><li><a href="/wiki/评估框架.html">评估框架</a></li><li><a href="/wiki/评分器.html">评分器</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-6" style="color:inherit;text-decoration:none;flex:1">成本与性能</a><span>11</span></summary><ul><li><a href="/wiki/提示缓存.html">提示缓存</a></li><li><a href="/wiki/单任务成本.html">单任务成本</a></li><li><a href="/wiki/模型路由.html">模型路由</a></li><li><a href="/wiki/令牌成本.html">令牌成本</a></li><li><a href="/wiki/投资回报率.html">投资回报率</a></li><li><a href="/wiki/顾问策略.html">顾问策略</a></li><li><a href="/wiki/令牌效率.html">令牌效率</a></li><li><a href="/wiki/爬山优化.html">爬山优化</a></li><li><a href="/wiki/快速模式.html">快速模式</a></li><li><a href="/wiki/延迟.html">延迟</a></li><li><a href="/wiki/缓存命中率.html">缓存命中率</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-7" style="color:inherit;text-decoration:none;flex:1">安全与治理</a><span>15</span></summary><ul><li><a href="/wiki/人在回路.html">人在回路</a></li><li><a href="/wiki/提示注入.html">提示注入</a></li><li><a href="/wiki/护栏.html">护栏</a></li><li><a href="/wiki/沙箱.html">沙箱</a></li><li><a href="/wiki/自动模式.html">自动模式</a></li><li><a href="/wiki/幻觉.html">幻觉</a></li><li><a href="/wiki/可观测性.html">可观测性</a></li><li><a href="/wiki/AI治理.html">AI治理</a></li><li><a href="/wiki/分类器.html">分类器</a></li><li><a href="/wiki/审计追踪.html">审计追踪</a></li><li><a href="/wiki/监管合规.html">监管合规</a></li><li><a href="/wiki/事件响应.html">事件响应</a></li><li><a href="/wiki/事故分诊.html">事故分诊</a></li><li><a href="/wiki/误报.html">误报</a></li><li><a href="/wiki/INDEX.html#c-7" style="color:var(--faint)">查看全部 15 个 →</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-8" style="color:inherit;text-decoration:none;flex:1">企业落地与组织</a><span>12</span></summary><ul><li><a href="/wiki/工作流自动化.html">工作流自动化</a></li><li><a href="/wiki/功能开关.html">功能开关</a></li><li><a href="/wiki/内部试用.html">内部试用</a></li><li><a href="/wiki/企业AI转型.html">企业AI转型</a></li><li><a href="/wiki/最佳实践.html">最佳实践</a></li><li><a href="/wiki/成熟度模型.html">成熟度模型</a></li><li><a href="/wiki/人机团队.html">人机团队</a></li><li><a href="/wiki/生产部署.html">生产部署</a></li><li><a href="/wiki/定时部署.html">定时部署</a></li><li><a href="/wiki/研究预览.html">研究预览</a></li><li><a href="/wiki/现场演示.html">现场演示</a></li><li><a href="/wiki/业务拓展代表.html">业务拓展代表</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-9" style="color:inherit;text-decoration:none;flex:1">产品线与功能</a><span>4</span></summary><ul><li><a href="/wiki/Claude-平台.html">Claude 平台</a></li><li><a href="/wiki/Claude-Cowork.html">Claude Cowork</a></li><li><a href="/wiki/Claude-Tag.html">Claude Tag</a></li><li><a href="/wiki/Claude-托管智能体.html">Claude 托管智能体</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-10" style="color:inherit;text-decoration:none;flex:1">行业与场景</a><span>6</span></summary><ul><li><a href="/wiki/商务智能体.html">商务智能体</a></li><li><a href="/wiki/对话式-AI.html">对话式 AI</a></li><li><a href="/wiki/自助式数据分析.html">自助式数据分析</a></li><li><a href="/wiki/金融服务.html">金融服务</a></li><li><a href="/wiki/遗留系统迁移.html">遗留系统迁移</a></li><li><a href="/wiki/商家智能体.html">商家智能体</a></li></ul></details></div>
+    <div class="group"><div class="glabel">中文译文</div><details open><summary><a href="/read/index.html#articles" style="color:inherit;text-decoration:none;flex:1">文章</a><span>144</span></summary><ul><li><a href="/read/articles/building-always-on-agents.html">构建常驻智能体</a></li><li><a href="/read/articles/claude-tag-guide-for-startups.html">面向初创企业的 Claude Tag 指南</a></li><li><a href="/read/articles/how-curative-is-building-a-national-provider-network-with-agents-on-claude.html">Curative 如何借助 Claude 上的智能体构建全国医疗服务提供方网络</a></li><li><a href="/read/articles/safely-scaling-multi-agent-teams-with-fable-5-2.html">使用 Claude Fable 5.2 安全扩展多智能体团队</a></li><li><a href="/read/articles/which-claude-model-should-you-build-with.html">该用哪个 Claude 模型来构建？</a></li><li><a href="/read/articles/how-to-manage-costs-and-demonstrate-roi-for-claude-code-on-google-cloud.html">在 Google Cloud 上管理 Claude Code 的成本并展示投资回报</a></li><li><a href="/read/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop.html">构建智能体：何时将子智能体折叠进主智能体循环</a></li><li><a href="/read/articles/redesigning-source-control.html">在 Anthropic 重新设计源代码管理</a></li><li><a href="/read/articles/how-an-anthropic-japan-business-development-representative-runs-his-day.html">Anthropic 日本的一位 BDR 如何用 Claude Managed Agents 度过一天</a></li><li><a href="/read/articles/solving-code-review-at-anthropic.html">Claude Code 团队如何进行代码审查</a></li><li><a href="/read/articles/building-effective-agent-automations.html">构建高效的智能体自动化</a></li><li><a href="/read/articles/automating-eval-design-and-hillclimbing.html">用 Claude 自动化评估设计与爬山优化</a></li><li><a href="/read/index.html#articles" style="color:var(--faint)">查看全部 144 篇 →</a></li></ul></details><details><summary><a href="/read/index.html#guides" style="color:inherit;text-decoration:none;flex:1">指南</a><span>14</span></summary><ul><li><a href="/read/guides/the-ai-investment-firm.html">AI 投资公司</a></li><li><a href="/read/guides/claude-science-product-guide.html">Claude Science 产品指南</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide-for-life-sciences.html">生命科学企业 AI 转型指南</a></li><li><a href="/read/guides/claude-cowork-product-guide.html">Claude Cowork 产品指南</a></li><li><a href="/read/guides/zero-trust-for-ai-agents.html">AI 智能体的零信任</a></li><li><a href="/read/guides/the-founders-playbook-building-an-ai-native-startup.html">创始人实战手册：打造 AI 原生初创公司</a></li><li><a href="/read/guides/deploying-claude-across-your-organization.html">在整个组织内部署 Claude：Anthropic 如何使用 Cowork</a></li><li><a href="/read/guides/the-code-modernization-playbook.html">代码现代化实战手册</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide-for-retail.html">零售企业 AI 转型指南</a></li><li><a href="/read/guides/the-complete-guide-to-building-skills-for-claude.html">构建 Claude Skills 完整指南</a></li><li><a href="/read/guides/building-effective-ai-agents.html">构建高效的 AI 智能体：架构模式与实现框架</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide.html">企业 AI 转型指南</a></li><li><a href="/read/index.html#guides" style="color:var(--faint)">查看全部 14 篇 →</a></li></ul></details><details><summary><a href="/read/index.html#webinars" style="color:inherit;text-decoration:none;flex:1">网络研讨会</a><span>16</span></summary><ul><li><a href="/read/webinars/build-agents-with-claude-platform-on-google-cloud.html">在 Google Cloud 上使用 Claude 模型构建智能体</a></li><li><a href="/read/webinars/claude-for-nonprofits-a-staff-guide-to-making-claude-useful-on-day-one.html">Claude for Nonprofits：让 Claude 在第一天就发挥作用的员工指南</a></li><li><a href="/read/webinars/unified-claude-what-it-means-for-admins.html">统一版 Claude：对管理员意味着什么</a></li><li><a href="/read/webinars/building-claude-commerce-agents.html">构建 Claude 商业智能体</a></li><li><a href="/read/webinars/claude-code-maximizing-value.html">最大化 Claude Code 的价值</a></li><li><a href="/read/webinars/claude-on-vertex-ai.html">在 Vertex AI 上使用 Claude 构建高级智能体能力</a></li><li><a href="/read/webinars/claude-code-service-delivery.html">面向服务交付的 Claude Code：向 Claude Code 负责人 Boris Cherny 学习</a></li><li><a href="/read/webinars/claude-code-for-financial-services-boris-cherny.html">面向金融服务业的 Claude Code：向 Claude Code 负责人 Boris Cherny 学习</a></li><li><a href="/read/webinars/building-with-claude-in-europe-agent-fundamentals.html">在欧洲使用 Claude 构建：智能体基础</a></li><li><a href="/read/webinars/agent-skills-transform-claude-from-assistant-to-specialized-agent.html">Agent Skills：将 Claude 从助手转变为专用智能体</a></li><li><a href="/read/webinars/deloitte-code-modernization.html">将遗留系统转化为战略资产：借助 AI 实现代码现代化</a></li><li><a href="/read/webinars/claude-code-best-practices-lightspeed.html">Claude Code 最佳实践：来自 Lightspeed 投资组合公司的高级用户洞见</a></li><li><a href="/read/index.html#webinars" style="color:var(--faint)">查看全部 16 篇 →</a></li></ul></details></div>
+    <div class="group"><div class="glabel">仓库</div>
+      <details><summary><a href="/en/index.html" style="color:inherit;text-decoration:none;flex:1">英文原文快照</a></summary></details>
+      <details><summary><a href="https://github.com/yibie/claude-best-practices-zh" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;flex:1">GitHub 仓库 ↗</a></summary></details>
+    </div>
+  </nav>
+</aside>
+<main>
+  <div id="readbar"><i></i></div>
+  <div class="topbar">
+    <input id="q" type="search" placeholder="搜索概念与文章…" autocomplete="off"/>
+    <span class="meta">100 概念 · 173 译文</span>
+    <div class="fontctl" role="group" aria-label="字号">
+      <button type="button" data-fs="-1" title="减小字号">A−</button>
+      <button type="button" data-fs="0" title="默认字号">A</button>
+      <button type="button" data-fs="1" title="放大字号">A+</button>
+    </div>
+    <div class="theme-slot"></div>
+    <div id="hits"></div>
+  </div>
+  <div class="doc-layout"><article class="doc">
+          <div class="meta-line">
+            <span class="tag">文章</span>
+            <span>2025-11-19</span>
+            <span>13 分钟</span>
+            <span class="tag">Claude apps</span>
+            <a href="https://claude.com/resources/articles/how-to-create-skills-key-steps-limitations-and-examples" target="_blank" rel="noopener">原文 ↗</a>
+            <a href="/en/articles/how-to-create-skills-key-steps-limitations-and-examples.html">English</a>
+
+          </div>
+          <h1>如何创建 Skills：关键步骤、限制与示例</h1>
+          <p class="doc-sub">How to create Skills: Key steps, limitations, and examples</p>
+          <p><a href="https://claude.com/resources/articles/skills">Skills（技能）</a>是自定义指令，用于扩展 Claude 在特定任务或领域中的能力。</p>
+<p>当你通过 <a href="http://skill.md/">SKILL.md</a> 文件创建 skill 时，你实际上是在教 Claude 如何更有效地处理特定场景。Skills 的强大之处在于，它们能够编码组织知识、标准化输出，并处理复杂的多步骤工作流——否则这些工作流需要反复解释，或投入精力构建自定义智能体。</p>
+<p>你可以借助我们的 <a href="https://github.com/anthropics/skills/tree/main/skill-creator">skill creator</a> 模板或手动方式，学习如何创建 skill，将 Claude 从通用助手转变为针对你特定工作流的专业专家。（小贴士：为简化操作，我们建议使用此模板构建你的 <a href="http://skill.md/">SKILL.md</a> 文件，再在此基础上进行定制。）</p>
+<h2 id="h-1"><strong>五步创建一个 skill</strong></h2>
+<p>遵循这一结构化方法，构建触发更可靠的 skills。</p>
+<h3 id="h-2"><strong>1. 理解核心需求</strong></h3>
+<p>在动笔之前，先明确你的 skill 解决什么问题。强大的 skills 针对具体需求，并有可衡量的成果。&quot;从 PDF 中提取财务数据并格式化为 CSV&quot; 优于 &quot;帮我处理财务相关的事情&quot;，因为前者明确了输入格式、操作和预期输出。</p>
+<p>先问自己：这个 skill 完成什么具体任务？什么触发条件应该激活它？成功是什么样子？有哪些边缘情况或限制？</p>
+<h3 id="h-3"><strong>2. 编写名称</strong></h3>
+<p>你的 skill 需要三个核心组成部分：<strong>name</strong>（清晰的标识符）、<strong>description</strong>（何时激活）和 <strong>instructions</strong>（如何执行）。事实上，name 和 description 是 <a href="http://skill.md/">SKILL.md</a> 文件中唯一影响触发的部分，换言之，即 Claude 为获取专业知识或工作流而调用 skill 的能力。</p>
+<p>名称应直白且具有描述性。使用小写字母加连字符（例如 pdf-editor、brand-guidelines）。保持简短清晰。</p>
+<h3 id="h-4"><strong>3. 编写 description 字段</strong></h3>
+<p>description 决定你的 skill 何时激活，因此是最关键的组成部分。从 Claude 的视角来写，聚焦于触发条件、能力和用例。</p>
+<p>一个强大的 description 需要平衡多个要素：具体能力、清晰的触发条件、相关上下文和边界。</p>
+<p><strong>较弱的 description</strong>：</p>
+<pre class="code"><code>This skill helps with PDFs and documents.
+</code></pre><p><strong>较强的 description</strong>：</p>
+<pre class="code"><code>Comprehensive PDF manipulation toolkit for extracting text and tables, creating new PDFs, merging/splitting documents, and handling forms. When Claude needs to fill in a PDF form or programmatically process, generate, or analyze PDF documents at scale. Use for document workflows and batch operations. Not for simple PDF viewing or basic conversions.
+</code></pre><p>更强的版本为 Claude 提供了多个数据点：具体动词（extract、create、merge）、具体用例（表单填写、批量操作）和清晰边界（不适用于简单查看）。</p>
+<h3 id="h-5"><strong>4. 编写主要指令</strong></h3>
+<p>你的指令应当结构化、易于浏览且可操作。使用 Markdown 标题、用于选项的要点列表，以及用于示例的代码块。</p>
+<p>用清晰的层级结构组织：概述、前提条件、执行步骤、示例、错误处理和限制。将复杂工作流拆分为离散阶段，明确输入和输出。</p>
+<p>包含展示正确用法的具体示例。明确 skill 不能做什么，以防止误用并管理预期。你的 <a href="http://skill.md/">SKILL.md</a> 文件还可以包含额外的参考文件和资源，以便在 skill 被触发时，为你要求智能体执行的操作提供更清晰的说明和指导。</p>
+<h3 id="h-6"><strong>5. 上传你的 skill</strong></h3>
+<p>根据你所使用的 Claude 平台，以下是上传 skill 以供使用的方法：</p>
+<ul>
+<li><a href="http://claude.ai/redirect/claudedotcom.v1.f3c9fc09-6928-4a88-a15c-b8005e93863b">Claude.ai</a>（Claude apps）：前往 <strong>Settings</strong> 并在那里添加你的自定义 skill。自定义 skills 需要 Pro、Max、Ultra、Team 或 Enterprise 套餐，并启用代码执行。在此上传的 skills 属于每个用户个人。它们不会在整个组织范围内共享，也无法由管理员集中管理。</li>
+<li><a href="https://www.claude.com/product/claude-code">Claude Code</a>：在你的插件或项目根目录中创建 skills/ 目录，并添加包含 SKILL.md 文件的 skill 文件夹。安装插件后，Claude 会自动发现并使用它们。示例结构：</li>
+</ul>
+<pre class="code"><code>my-project/
+├── skills/
+│   └── my-skill/
+│       └── SKILL.md
+</code></pre><ul>
+<li><a href="https://www.claude.com/platform/api">Claude Developer Platform</a>：通过 Skills API（/v1/skills 端点）上传 skills。使用带有必需 beta 标头的 POST 请求：</li>
+</ul>
+<pre class="code"><code>curl -X POST &quot;https://api.anthropic.com/v1/skills&quot; \
+  -H &quot;x-api-key: $ANTHROPIC_API_KEY&quot; \
+  -H &quot;anthropic-version: 2023-06-01&quot; \
+  -H &quot;anthropic-beta: skills-2025-10-02&quot; \
+  -F &quot;display_title=My Skill Name&quot; \
+  -F &quot;files[]=@my-skill/SKILL.md;filename=my-skill/SKILL.md&quot;
+</code></pre><h3 id="h-7"><strong>4. 测试与验证</strong></h3>
+<p>在部署之前，用真实场景测试你的 skill。系统化的测试能揭示指令中的缺口、description 中的歧义，以及只有在实际使用中才会浮现的意外边缘情况。</p>
+<p>创建一个覆盖三种场景的测试矩阵：</p>
+<ul>
+<li><strong>正常操作</strong>：用 skill 应能完美处理的典型请求进行测试。如果你构建了一个财务分析 skill，试试 &quot;分析微软最新的财报&quot; 或 &quot;为这份 10-K 文件构建一个数据包&quot;。这些基线测试确认你的指令是否按预期工作。</li>
+<li><strong>边缘情况</strong>：用不完整或不寻常的输入进行测试。数据缺失时会怎样？文件格式出乎意料时会怎样？用户提供模糊指令时会怎样？你的 skill 应优雅地处理这些情况——要么产出降级但有用的输出，要么说明继续所需的条件。</li>
+<li><strong>超出范围的请求</strong>：用看似相关但不应触发你 skill 的任务进行测试。如果你构建了一个 NDA 审查 skill，试试请求 &quot;审查这份雇佣协议&quot; 或 &quot;分析这份租约&quot;。该 skill 应保持休眠，让其他 skills 或 Claude 的通用能力来处理该请求。</li>
+</ul>
+<p>考虑实施以下测试以进行更深入的验证：</p>
+<ul>
+<li><strong>触发测试</strong>：skill 是否在预期时激活？用显式请求（&quot;使用财务数据包 skill 分析这家公司&quot;）和自然请求（&quot;帮我理解这家公司的财务状况&quot;）进行测试。不相关时它是否保持不激活？范围界定良好的 skill 知道何时不应激活。测试相似但不同的请求以验证边界。</li>
+<li><strong>功能测试</strong>：包括输出一致性（用相似输入多次运行是否产生可比结果？）、可用性（不熟悉该领域的人能否成功使用？）和文档准确性（你的示例是否与实际行为一致？）。</li>
+</ul>
+<h3 id="h-8"><strong>5. 基于使用情况迭代</strong></h3>
+<p>监控你的 skill 在真实使用中的表现。如果触发不一致，改进 description。如果输出出现意外变化，澄清指令。与提示词一样，最好的 skills 通过实际应用不断演进。</p>
+<h2 id="h-9"><strong>创建 skills 的通用最佳实践</strong></h2>
+<p>这些原则帮助你创建可维护、可复用且真正有用的 skills，而非纸上谈兵。</p>
+<h3 id="h-10"><strong>从用例出发</strong></h3>
+<p>不要凭空编写 skills。当你拥有真实、重复性的任务时再构建它们。最好的 skills 解决你经常遇到的问题。</p>
+<p>在创建 skill 之前，问自己：这个任务我做过至少五次吗？我还会再做至少十次吗？如果答案是肯定的，那么 skill 就有意义。</p>
+<h3 id="h-11"><strong>定义成功标准——并将其纳入 skill</strong></h3>
+<p>告诉 Claude 好的输出是什么样子。如果你在创建财务报告，明确所需章节、格式标准、验证检查和质量阈值。将这些标准纳入你的指令，以便 Claude 能够自我检查。</p>
+<h3 id="h-12"><strong>使用 Skill-Creator skill</strong></h3>
+<p><a href="https://github.com/anthropics/skills/tree/main/skill-creator">skill-creator skill</a> 引导你创建结构良好的 skills。它会提出澄清性问题、建议改进 description，并帮助正确格式化指令。可在 <a href="https://github.com/anthropics/skills">GitHub 上的 Skills 仓库</a>中获取，也可直接通过 <a href="http://claude.ai/redirect/claudedotcom.v1.f3c9fc09-6928-4a88-a15c-b8005e93863b">Claude.ai</a> 使用，它对你最初几个 skills 尤其有价值。</p>
+<h2 id="h-13"><strong>Skill 的限制与注意事项</strong></h2>
+<p>理解 skills 如何工作——以及它们的边界——有助于你设计更有效的 skills 并设定合理的预期。</p>
+<h3 id="h-14"><strong>Skill 触发</strong></h3>
+<p>Claude 会根据你的请求评估 skill descriptions 以确定相关性。这不是关键词匹配——Claude 理解语义关系。然而，模糊的 description 会降低触发准确性。</p>
+<p>如果多个 skills 分别处理复杂任务的不同方面，它们可以同时激活。过于通用的 description 会导致不当激活，而缺失的用例会导致漏触发。</p>
+<h3 id="h-15"><strong>适当的文件大小</strong></h3>
+<p>编写 skills 时，避免用不必要的内容膨胀上下文窗口。考虑每条信息是否需要每次都加载，还是仅在特定条件下加载。</p>
+<p>使用 &quot;菜单&quot; 方法：如果你的 skill 涵盖多个不同的流程或选项，SKILL.md 应描述可用的内容，并使用相对路径引用每个流程的独立文件。Claude 随后只读取与用户任务相关的文件，在该对话中不读取其他文件。</p>
+<p>这些独立文件不必代表互斥的路径。关键原则是将内容分解为合理的块，让 Claude 根据手头任务选择所需内容。</p>
+<h2 id="h-16"><strong>真实世界的 skills 示例</strong></h2>
+<h3 id="h-17"><strong>Skill 示例 #1：<a href="https://github.com/anthropics/skills/tree/main/document-skills/docx">docx 创建 skill</a></strong></h3>
+<pre class="code"><code>#---
+name: docx
+description: &quot;Comprehensive document creation, editing, and analysis with support for tracked changes, comments, formatting preservation, and text extraction. When Claude needs to work with professional documents (.docx files) for: (1) Creating new documents, (2) Modifying or editing content, (3) Working with tracked changes, (4) Adding comments, or any other document tasks&quot;
+license: Proprietary. LICENSE.txt has complete terms
+---
+
+# DOCX creation, editing, and analysis
+
+## Overview
+
+A user may ask you to create, edit, or analyze the contents of a .docx file. A .docx file is essentially a ZIP archive containing XML files and other resources that you can read or edit. You have different tools and workflows available for different tasks.
+
+## Workflow Decision Tree
+
+### Reading/Analyzing Content
+Use &quot;Text extraction&quot; or &quot;Raw XML access&quot; sections below
+
+### Creating New Document
+Use &quot;Creating a new Word document&quot; workflow
+
+### Editing Existing Document
+- **Your own document + simple changes**
+  Use &quot;Basic OOXML editing&quot; workflow
+
+- **Someone else's document**
+  Use **&quot;Redlining workflow&quot;** (recommended default)
+
+- **Legal, academic, business, or government docs**
+  Use **&quot;Redlining workflow&quot;** (required)
+
+## Reading and analyzing content
+
+### Text extraction
+If you just need to read the text contents of a document, you should convert the document to markdown using pandoc. Pandoc provides excellent support for preserving document structure and can show tracked changes:
+
+```bash
+# Convert document to markdown with tracked changes
+pandoc --track-changes=all path-to-file.docx -o output.md
+# Options: --track-changes=accept/reject/all
+```
+
+### Raw XML access
+You need raw XML access for: comments, complex formatting, document structure, embedded media, and metadata. For any of these features, you'll need to unpack a document and read its raw XML contents.
+
+#### Unpacking a file
+`python ooxml/scripts/unpack.py &lt;office_file&gt; &lt;output_directory&gt;`
+
+#### Key file structures
+* `word/document.xml` - Main document contents
+* `word/comments.xml` - Comments referenced in document.xml
+* `word/media/` - Embedded images and media files
+* Tracked changes use `&lt;w:ins&gt;` (insertions) and `&lt;w:del&gt;` (deletions) tags
+
+## Creating a new Word document
+
+When creating a new Word document from scratch, use **docx-js**, which allows you to create Word documents using JavaScript/TypeScript.
+
+### Workflow
+1. **MANDATORY - READ ENTIRE FILE**: Read [`docx-js.md`](docx-js.html) (~500 lines) completely from start to finish. **NEVER set any range limits when reading this file.** Read the full file content for detailed syntax, critical formatting rules, and best practices before proceeding with document creation.
+2. Create a JavaScript/TypeScript file using Document, Paragraph, TextRun components (You can assume all dependencies are installed, but if not, refer to the dependencies section below)
+3. Export as .docx using Packer.toBuffer()
+
+## Editing an existing Word document
+
+When editing an existing Word document, use the **Document library** (a Python library for OOXML manipulation). The library automatically handles infrastructure setup and provides methods for document manipulation. For complex scenarios, you can access the underlying DOM directly through the library.
+
+### Workflow
+1. **MANDATORY - READ ENTIRE FILE**: Read [`ooxml.md`](ooxml.html) (~600 lines) completely from start to finish. **NEVER set any range limits when reading this file.** Read the full file content for the Document library API and XML patterns for directly editing document files.
+2. Unpack the document: `python ooxml/scripts/unpack.py &lt;office_file&gt; &lt;output_directory&gt;`
+3. Create and run a Python script using the Document library (see &quot;Document Library&quot; section in ooxml.md)
+4. Pack the final document: `python ooxml/scripts/pack.py &lt;input_directory&gt; &lt;office_file&gt;`
+
+The Document library provides both high-level methods for common operations and direct DOM access for complex scenarios.
+
+## Redlining workflow for document review
+
+This workflow allows you to plan comprehensive tracked changes using markdown before implementing them in OOXML. **CRITICAL**: For complete tracked changes, you must implement ALL changes systematically.
+
+**Batching Strategy**: Group related changes into batches of 3-10 changes. This makes debugging manageable while maintaining efficiency. Test each batch before moving to the next.
+
+**Principle: Minimal, Precise Edits**
+When implementing tracked changes, only mark text that actually changes. Repeating unchanged text makes edits harder to review and appears unprofessional. Break replacements into: [unchanged text] + [deletion] + [insertion] + [unchanged text]. Preserve the original run's RSID for unchanged text by extracting the `&lt;w:r&gt;` element from the original and reusing it.
+
+Example - Changing &quot;30 days&quot; to &quot;60 days&quot; in a sentence:
+```python
+# BAD - Replaces entire sentence
+'&lt;w:del&gt;&lt;w:r&gt;&lt;w:delText&gt;The term is 30 days.&lt;/w:delText&gt;&lt;/w:r&gt;&lt;/w:del&gt;&lt;w:ins&gt;&lt;w:r&gt;&lt;w:t&gt;The term is 60 days.&lt;/w:t&gt;&lt;/w:r&gt;&lt;/w:ins&gt;'
+
+# GOOD - Only marks what changed, preserves original &lt;w:r&gt; for unchanged text
+'&lt;w:r w:rsidR=&quot;00AB12CD&quot;&gt;&lt;w:t&gt;The term is &lt;/w:t&gt;&lt;/w:r&gt;&lt;w:del&gt;&lt;w:r&gt;&lt;w:delText&gt;30&lt;/w:delText&gt;&lt;/w:r&gt;&lt;/w:del&gt;&lt;w:ins&gt;&lt;w:r&gt;&lt;w:t&gt;60&lt;/w:t&gt;&lt;/w:r&gt;&lt;/w:ins&gt;&lt;w:r w:rsidR=&quot;00AB12CD&quot;&gt;&lt;w:t&gt; days.&lt;/w:t&gt;&lt;/w:r&gt;'
+```
+
+### Tracked changes workflow
+
+1. **Get markdown representation**: Convert document to markdown with tracked changes preserved:
+   pandoc --track-changes=all path-to-file.docx -o current.md
+   ```
+   ```bash
+
+2. **Identify and group changes**: Review the document and identify ALL changes needed, organizing them into logical batches:
+
+   **Location methods** (for finding changes in XML):
+   - Section/heading numbers (e.g., &quot;Section 3.2&quot;, &quot;Article IV&quot;)
+   - Paragraph identifiers if numbered
+   - Grep patterns with unique surrounding text
+   - Document structure (e.g., &quot;first paragraph&quot;, &quot;signature block&quot;)
+   - **DO NOT use markdown line numbers** - they don't map to XML structure
+
+   **Batch organization** (group 3-10 related changes per batch):
+   - By section: &quot;Batch 1: Section 2 amendments&quot;, &quot;Batch 2: Section 5 updates&quot;
+   - By type: &quot;Batch 1: Date corrections&quot;, &quot;Batch 2: Party name changes&quot;
+   - By complexity: Start with simple text replacements, then tackle complex structural changes
+   - Sequential: &quot;Batch 1: Pages 1-3&quot;, &quot;Batch 2: Pages 4-6&quot;
+
+3. **Read documentation and unpack**:
+   - **MANDATORY - READ ENTIRE FILE**: Read [`ooxml.md`](ooxml.html) (~600 lines) completely from start to finish. **NEVER set any range limits when reading this file.** Pay special attention to the &quot;Document Library&quot; and &quot;Tracked Change Patterns&quot; sections.
+   - **Unpack the document**: `python ooxml/scripts/unpack.py &lt;file.docx&gt; &lt;dir&gt;`
+   - **Note the suggested RSID**: The unpack script will suggest an RSID to use for your tracked changes. Copy this RSID for use in step 4b.
+
+4. **Implement changes in batches**: Group changes logically (by section, by type, or by proximity) and implement them together in a single script. This approach:
+   - Makes debugging easier (smaller batch = easier to isolate errors)
+   - Allows incremental progress
+   - Maintains efficiency (batch size of 3-10 changes works well)
+
+   **Suggested batch groupings:**
+   - By document section (e.g., &quot;Section 3 changes&quot;, &quot;Definitions&quot;, &quot;Termination clause&quot;)
+   - By change type (e.g., &quot;Date changes&quot;, &quot;Party name updates&quot;, &quot;Legal term replacements&quot;)
+   - By proximity (e.g., &quot;Changes on pages 1-3&quot;, &quot;Changes in first half of document&quot;)
+
+   For each batch of related changes:
+
+   **a. Map text to XML**: Grep for text in `word/document.xml` to verify how text is split across `&lt;w:r&gt;` elements.
+
+   **b. Create and run script**: Use `get_node` to find nodes, implement changes, then `doc.save()`. See **&quot;Document Library&quot;** section in ooxml.md for patterns.
+
+   **Note**: Always grep `word/document.xml` immediately before writing a script to get current line numbers and verify text content. Line numbers change after each script run.
+
+5. **Pack the document**: After all batches are complete, convert the unpacked directory back to .docx:
+   ```bash
+   python ooxml/scripts/pack.py unpacked reviewed-document.docx
+   ```
+
+6. **Final verification**: Do a comprehensive check of the complete document:
+   - Convert final document to markdown:
+     ```bash
+     pandoc --track-changes=all reviewed-document.docx -o verification.md
+   - Verify ALL changes were applied correctly:
+     ```bash
+     grep &quot;original phrase&quot; verification.md  # Should NOT find it
+     grep &quot;replacement phrase&quot; verification.md  # Should find it
+     ```
+   - Check that no unintended changes were introduced
+     ```
+
+## Converting Documents to Images
+
+To visually analyze Word documents, convert them to images using a two-step process:
+
+1. **Convert DOCX to PDF**:
+   ```bash
+   soffice --headless --convert-to pdf document.docx
+   ```
+
+2. **Convert PDF pages to JPEG images**:
+   ```bash
+   pdftoppm -jpeg -r 150 document.pdf page
+   This creates files like `page-1.jpg`, `page-2.jpg`, etc.
+   ```
+
+Options:
+- `-r 150`: Sets resolution to 150 DPI (adjust for quality/size balance)
+- `-jpeg`: Output JPEG format (use `-png` for PNG if preferred)
+- `-f N`: First page to convert (e.g., `-f 2` starts from page 2)
+- `-l N`: Last page to convert (e.g., `-l 5` stops at page 5)
+- `page`: Prefix for output files
+
+Example for specific range:
+```bash
+pdftoppm -jpeg -r 150 -f 2 -l 5 document.pdf page  # Converts only pages 2-5
+```
+
+## Code Style Guidelines
+**IMPORTANT**: When generating code for DOCX operations:
+- Write concise code
+- Avoid verbose variable names and redundant operations
+- Avoid unnecessary print statements
+
+## Dependencies
+
+Required dependencies (install if not available):
+
+- **pandoc**: `sudo apt-get install pandoc` (for text extraction)
+- **docx**: `npm install -g docx` (for creating new documents)
+- **LibreOffice**: `sudo apt-get install libreoffice` (for PDF conversion)
+- **Poppler**: `sudo apt-get install poppler-utils` (for pdftoppm to convert PDF to images)
+- **defusedxml**: `pip install defusedxml` (for secure XML parsing)
+</code></pre><p><strong>它为何强大</strong>：提供了清晰的决策树，根据任务类型将 Claude 路由到正确的工作流；使用渐进式披露保持主文件精简，仅在需要时引用详细的实现文件；并包含具体的正反示例，准确展示如何实现修订痕迹等复杂模式。</p>
+<h3 id="h-18"><strong>Skill 示例 #2：<a href="https://github.com/anthropics/skills/blob/main/brand-guidelines/SKILL.md?plain=1">品牌指南</a></strong></h3>
+<pre class="code"><code>#name: brand-guidelines
+description: Applies Anthropic's official brand colors and typography to any sort of artifact that may benefit from having Anthropic's look-and-feel. Use it when brand colors or style guidelines, visual formatting, or company design standards apply.
+license: Complete terms in LICENSE.txt
+---
+
+# Anthropic Brand Styling
+
+## Overview
+
+To access Anthropic's official brand identity and style resources, use this skill.
+
+**Keywords**: branding, corporate identity, visual identity, post-processing, styling, brand colors, typography, Anthropic brand, visual formatting, visual design
+
+## Brand Guidelines
+
+### Colors
+
+**Main Colors:**
+
+- Dark: `#141413` - Primary text and dark backgrounds
+- Light: `#faf9f5` - Light backgrounds and text on dark
+- Mid Gray: `#b0aea5` - Secondary elements
+- Light Gray: `#e8e6dc` - Subtle backgrounds
+
+**Accent Colors:**
+
+- Orange: `#d97757` - Primary accent
+- Blue: `#6a9bcc` - Secondary accent
+- Green: `#788c5d` - Tertiary accent
+
+### Typography
+
+- **Headings**: Poppins (with Arial fallback)
+- **Body Text**: Lora (with Georgia fallback)
+- **Note**: Fonts should be pre-installed in your environment for best results
+
+## Features
+
+### Smart Font Application
+
+- Applies Poppins font to headings (24pt and larger)
+- Applies Lora font to body text
+- Automatically falls back to Arial/Georgia if custom fonts unavailable
+- Preserves readability across all systems
+
+### Text Styling
+
+- Headings (24pt+): Poppins font
+- Body text: Lora font
+- Smart color selection based on background
+- Preserves text hierarchy and formatting
+
+### Shape and Accent Colors
+
+- Non-text shapes use accent colors
+- Cycles through orange, blue, and green accents
+- Maintains visual interest while staying on-brand
+
+## Technical Details
+
+### Font Management
+
+- Uses system-installed Poppins and Lora fonts when available
+- Provides automatic fallback to Arial (headings) and Georgia (body)
+- No font installation required - works with existing system fonts
+- For best results, pre-install Poppins and Lora fonts in your environment
+
+### Color Application
+
+- Uses RGB color values for precise brand matching
+- Applied via python-pptx's RGBColor class
+- Maintains color fidelity across different systems
+</code></pre><p><strong>它为何强大</strong>：提供了 Claude 本身不具备的精确、可操作的信息（确切的十六进制色码、字体名称、字号阈值），并通过清晰的 description 告诉 Claude 它做什么以及何时触发。</p>
+<h3 id="h-19"><strong>Skill 示例 #3：<a href="https://claude.com/resources/articles/improving-frontend-design-through-skills">前端设计 skill</a></strong></h3>
+<pre class="code"><code>name: frontend-design
+description: Create distinctive, production-grade frontend interfaces with high design quality. Use this skill when the user asks to build web components, pages, or applications. Generates creative, polished code that avoids generic AI aesthetics.
+license: Complete terms in LICENSE.txt
+---
+
+This skill guides creation of distinctive, production-grade frontend interfaces that avoid generic &quot;AI slop&quot; aesthetics. Implement real working code with exceptional attention to aesthetic details and creative choices.
+
+The user provides frontend requirements: a component, page, application, or interface to build. They may include context about the purpose, audience, or technical constraints.
+
+## Design Thinking
+
+Before coding, understand the context and commit to a BOLD aesthetic direction:
+- **Purpose**: What problem does this interface solve? Who uses it?
+- **Tone**: Pick an extreme: brutally minimal, maximalist chaos, retro-futuristic, organic/natural, luxury/refined, playful/toy-like, editorial/magazine, brutalist/raw, art deco/geometric, soft/pastel, industrial/utilitarian, etc. There are so many flavors to choose from. Use these for inspiration but design one that is true to the aesthetic direction.
+- **Constraints**: Technical requirements (framework, performance, accessibility).
+- **Differentiation**: What makes this UNFORGETTABLE? What's the one thing someone will remember?
+
+**CRITICAL**: Choose a clear conceptual direction and execute it with precision. Bold maximalism and refined minimalism both work - the key is intentionality, not intensity.
+
+Then implement working code (HTML/CSS/JS, React, Vue, etc.) that is:
+- Production-grade and functional
+- Visually striking and memorable
+- Cohesive with a clear aesthetic point-of-view
+- Meticulously refined in every detail
+
+## Frontend Aesthetics Guidelines
+
+Focus on:
+- **Typography**: Choose fonts that are beautiful, unique, and interesting. Avoid generic fonts like Arial and Inter; opt instead for distinctive choices that elevate the frontend's aesthetics; unexpected, characterful font choices. Pair a distinctive display font with a refined body font.
+- **Color &amp; Theme**: Commit to a cohesive aesthetic. Use CSS variables for consistency. Dominant colors with sharp accents outperform timid, evenly-distributed palettes.
+- **Motion**: Use animations for effects and micro-interactions. Prioritize CSS-only solutions for HTML. Use Motion library for React when available. Focus on high-impact moments: one well-orchestrated page load with staggered reveals (animation-delay) creates more delight than scattered micro-interactions. Use scroll-triggering and hover states that surprise.
+- **Spatial Composition**: Unexpected layouts. Asymmetry. Overlap. Diagonal flow. Grid-breaking elements. Generous negative space OR controlled density.
+- **Backgrounds &amp; Visual Details**: Create atmosphere and depth rather than defaulting to solid colors. Add contextual effects and textures that match the overall aesthetic. Apply creative forms like gradient meshes, noise textures, geometric patterns, layered transparencies, dramatic shadows, decorative borders, custom cursors, and grain overlays.
+
+NEVER use generic AI-generated aesthetics like overused font families (Inter, Roboto, Arial, system fonts), cliched color schemes (particularly purple gradients on white backgrounds), predictable layouts and component patterns, and cookie-cutter design that lacks context-specific character.
+
+Interpret creatively and make unexpected choices that feel genuinely designed for the context. No design should be the same. Vary between light and dark themes, different fonts, different aesthetics. NEVER converge on common choices (Space Grotesk, for example) across generations.
+
+**IMPORTANT**: Match implementation complexity to the aesthetic vision. Maximalist designs need elaborate code with extensive animations and effects. Minimalist or refined designs need restraint, precision, and careful attention to spacing, typography, and subtle details. Elegance comes from executing the vision well.
+
+Remember: Claude is capable of extraordinary creative work. Don't hold back, show what can truly be created when thinking outside the box and committing fully to a distinctive vision.
+</code></pre><h2 id="h-20"><strong>常见问题</strong></h2>
+<h3 id="h-21"><strong>如何编写真正能触发的 description？</strong></h3>
+<p>聚焦于能力和场景，而非通用关键词。包含动作动词、具体文件类型和清晰的用例。不要写 &quot;文档处理 skill&quot;，而应写 &quot;从 PDF 中提取表格并转换为 CSV 格式，用于数据分析工作流&quot;。</p>
+<h3 id="h-22"><strong>Claude 如何决定调用哪些 skills？</strong></h3>
+<p>Claude 使用语义理解，将你的请求与 skill descriptions 进行比对。这不是关键词匹配——Claude 判断的是上下文相关性。如果多个 skills 处理你请求的不同方面，它们可以同时激活。</p>
+<h3 id="h-23"><strong>我的 description 应该多细？</strong></h3>
+<p>目标是单一用途的 skills。&quot;博客文章的 SEO 优化&quot; 足够聚焦以提供具体指令，又足够宽泛以保持可复用。太宽泛：&quot;内容营销助手&quot;。太狭窄：&quot;添加 meta 描述&quot;。</p>
+<h3 id="h-24"><strong>如何在整个组织内共享 Skills？</strong></h3>
+<p>无论团队规模大小，我们都建议创建一个包含 skill 规范的共享文档仓库。</p>
+<p><strong>对于较小团队</strong>，使用包含名称、description、指令和版本信息的模板格式。</p>
+<p><strong>对于中大型团队</strong>，建立 skills 治理流程：</p>
+<ul>
+<li>为每个领域（财务、法务、营销）指定 skill 负责人</li>
+<li>维护一个中央 wiki 或共享驱动器作为你的 skill 库</li>
+<li>为每个 skill 包含使用示例和常见故障排除</li>
+<li>对 skills 进行版本管理，并在变更日志中记录变更</li>
+<li>安排季度审查，以更新或淘汰过时的 skills</li>
+</ul>
+<p><strong>适用于所有团队规模的最佳实践</strong>：</p>
+<ul>
+<li>记录每个 skill 的业务目的</li>
+<li>为维护和更新分配明确的负责人</li>
+<li>创建上手材料，向新团队成员展示如何实施共享 skills</li>
+<li>跟踪哪些 skills 带来最大价值，以优先安排维护工作</li>
+<li>使用一致的命名约定，以便轻松找到 skills</li>
+</ul>
+<p>企业客户可以与 Anthropic 的客户成功团队合作，探索更多部署选项和治理框架。</p>
+<h3 id="h-25"><strong>如何调试 skills？</strong></h3>
+<p>分别测试触发和执行。如果 skills 不激活，扩展你的 description 并添加用例。如果结果不一致，为指令增加具体性并包含验证步骤。创建一个测试用例库，覆盖正常使用、边缘情况和超出范围的请求。</p>
+<h2 id="h-26"><strong>开始使用</strong></h2>
+<p>准备好使用 Skills 构建了吗？以下是开始的方法：</p>
+<p><a href="https://claude.ai/redirect/claudedotcom.v1.f3c9fc09-6928-4a88-a15c-b8005e93863b">Claude.ai</a> 用户：</p>
+<ul>
+<li>在 Settings → Features 中启用 Skills</li>
+<li>在 claude.ai/projects 创建你的第一个项目</li>
+<li>尝试将项目知识与 Skills 结合，用于你的下一个分析任务</li>
+</ul>
+<p>API 开发者：</p>
+<ul>
+<li>在<a href="https://docs.anthropic.com/">文档</a>中探索 Skills 端点</li>
+<li>查看我们的 <a href="https://platform.claude.com/cookbook/skills-notebooks-01-skills-introduction">skills cookbook</a></li>
+</ul>
+<p>Claude Code 用户：</p>
+<ul>
+<li>通过<a href="https://code.claude.com/docs/en/plugin-marketplaces">插件市场</a>安装 Skills</li>
+<li>查看我们的 <a href="https://platform.claude.com/cookbook/skills-notebooks-01-skills-introduction">skills cookbook</a></li>
+</ul>
+
+          <section class="rel-block"><h3>本文涉及的概念</h3><div class="rel-chips"><a href="/wiki/技能.html">技能</a><a href="/wiki/技能创建器.html">技能创建器</a><a href="/wiki/渐进式披露.html">渐进式披露</a><a href="/wiki/上下文窗口.html">上下文窗口</a></div></section>
+          <nav class="pager"><a class="pager-cell" href="/read/articles/using-claude-md-files.html"><span>← 上一篇</span><b>使用 CLAUDE.md 文件：为你的代码库定制 Claude Code</b></a><a class="pager-cell" href="/read/articles/building-companies-with-claude-code.html"><span>下一篇 →</span><b>三家 YC 初创公司如何用 Claude Code 打造自己的公司</b></a></nav>
+          <div class="note">本文由模型翻译并经二次校对，产品行为、价格与限制以<a href="https://claude.com/resources/articles/how-to-create-skills-key-steps-limitations-and-examples" target="_blank" rel="noopener">英文原文</a>为准。</div>
+        </article><aside class="toc-rail"><nav class="toc-list"><div class="toc-h">本文目录</div><a href="#h-1" class="">五步创建一个 skill</a><a href="#h-2" class="lv3">1. 理解核心需求</a><a href="#h-3" class="lv3">2. 编写名称</a><a href="#h-4" class="lv3">3. 编写 description 字段</a><a href="#h-5" class="lv3">4. 编写主要指令</a><a href="#h-6" class="lv3">5. 上传你的 skill</a><a href="#h-7" class="lv3">4. 测试与验证</a><a href="#h-8" class="lv3">5. 基于使用情况迭代</a><a href="#h-9" class="">创建 skills 的通用最佳实践</a><a href="#h-10" class="lv3">从用例出发</a><a href="#h-11" class="lv3">定义成功标准——并将其纳入 skill</a><a href="#h-12" class="lv3">使用 Skill-Creator skill</a><a href="#h-13" class="">Skill 的限制与注意事项</a><a href="#h-14" class="lv3">Skill 触发</a><a href="#h-15" class="lv3">适当的文件大小</a><a href="#h-16" class="">真实世界的 skills 示例</a><a href="#h-17" class="lv3">Skill 示例 #1：docx 创建 skill</a><a href="#h-18" class="lv3">Skill 示例 #2：品牌指南</a><a href="#h-19" class="lv3">Skill 示例 #3：前端设计 skill</a><a href="#h-20" class="">常见问题</a><a href="#h-21" class="lv3">如何编写真正能触发的 description？</a><a href="#h-22" class="lv3">Claude 如何决定调用哪些 skills？</a><a href="#h-23" class="lv3">我的 description 应该多细？</a><a href="#h-24" class="lv3">如何在整个组织内共享 Skills？</a><a href="#h-25" class="lv3">如何调试 skills？</a><a href="#h-26" class="">开始使用</a></nav></aside></div>
+  <footer>原文版权归 Anthropic PBC 所有 · 非官方中文整理 · <a href="https://github.com/yibie/claude-best-practices-zh">GitHub</a></footer>
+</main></div>
+<script src="/theme.js" defer></script>
+<script>
+(function(){
+  var root=document.documentElement;
+  // 字号
+  var FONTS=[15,16,17.5,19];
+  var fs=Number(localStorage.getItem('bp-font')||1)||1;
+  var applyFs=function(v){fs=Math.max(0,Math.min(FONTS.length-1,v));root.style.setProperty('--doc-font',FONTS[fs]+'px');localStorage.setItem('bp-font',String(fs));
+    document.querySelectorAll('.fontctl button').forEach(function(b){b.classList.toggle('on',Number(b.dataset.fs)===0?fs===1:false);});};
+  if(document.querySelector('.doc')) applyFs(fs);
+  document.querySelectorAll('.fontctl button').forEach(function(b){
+    b.addEventListener('click',function(){ var d=Number(b.dataset.fs); applyFs(d===0?1:fs+d); });
+  });
+  // 阅读进度
+  var bar=document.querySelector('#readbar i');
+  if(!bar) return;
+  var main=document.querySelector('main');
+  var scroller=null;
+  var nodes=[document.scrollingElement||document.documentElement];
+  var update=function(){
+    var el=document.scrollingElement||document.documentElement;
+    var max=el.scrollHeight-el.clientHeight;
+    var pct=max>0?Math.min(100,(el.scrollTop/max)*100):0;
+    var doc=document.querySelector('.doc');
+    if(doc){var r=doc.getBoundingClientRect();var top=r.top+el.scrollTop;var h=r.height;var seen=(el.scrollTop+el.clientHeight*0.5-top)/h;pct=Math.max(2,Math.min(100,seen*100));}
+    bar.style.width=pct.toFixed(1)+'%';
+  };
+  document.addEventListener('scroll',update,{passive:true});
+  window.addEventListener('resize',update);
+  update();
+})();
+</script>
+<script>
+const q=document.getElementById('q'),hits=document.getElementById('hits');
+let idx=null,loading=null,timer=null;
+const ensure=async()=>{if(idx)return idx;if(!loading)loading=fetch('/search.json').then(r=>r.json()).then(d=>{idx=d;return d;});return loading;};
+q.addEventListener('input',()=>{clearTimeout(timer);const k=q.value.trim().toLowerCase();
+  if(!k){hits.style.display='none';return;}
+  hits.style.display='block';hits.innerHTML='<a>搜索中…</a>';
+  timer=setTimeout(async()=>{const data=await ensure();
+    const out=data.map(d=>({d,s:d.t.toLowerCase().includes(k)?0:1})).filter(x=>x.s===0||x.d.x.toLowerCase().includes(k)).sort((a,b)=>a.s-b.s).slice(0,18).map(x=>x.d);
+    hits.innerHTML=out.length?out.map(d=>'<a href="'+d.u+'">'+d.t+'<span class="k">'+d.k+'</span></a>').join(''):'<a>没有匹配结果</a>';},120);});
+q.addEventListener('keydown',e=>{if(e.key==='Enter'){const a=hits.querySelector('a[href]');if(a)location.href=a.getAttribute('href');}});
+document.addEventListener('click',e=>{if(!e.target.closest('#hits')&&e.target!==q)hits.style.display='none';});
+</script>
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+const dark = document.documentElement.dataset.theme !== 'light';
+mermaid.initialize({ startOnLoad: true, theme: dark ? 'dark' : 'neutral' });
+document.addEventListener('themechange', () => location.reload());
+</script>
+</body></html>

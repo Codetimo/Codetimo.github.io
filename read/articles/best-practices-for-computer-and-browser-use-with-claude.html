@@ -1,0 +1,1092 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Claude 计算机与浏览器使用的最佳实践 · Claude 最佳实践</title>
+<meta name="description" content="Practical guidance for developers building computer and browser use integrations with the Claude model family."/>
+<meta name="theme-color" content="#0a0b0d"/>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23e0795c'/></svg>"/>
+<script>(function(){try{var c=localStorage.getItem('bp-theme')||'auto';var m=window.matchMedia('(prefers-color-scheme: dark)').matches;var t=c==='auto'?(m?'dark':'light'):c;document.documentElement.dataset.theme=t;document.documentElement.dataset.choice=c;}catch(e){}})();</script>
+<style>
+:root{
+  --bg:#0a0b0d; --bg2:#0c0e12; --panel:#101318; --panel2:#151a21;
+  --ink:#eceef1; --dim:#9aa1ab; --faint:#5d646e;
+  --line:rgba(255,255,255,.09); --line-strong:rgba(255,255,255,.16);
+  --accent:#e0795c; --accent-soft:rgba(224,121,92,.14);
+  --link:#8fb0ff; --code-bg:#151c27; --mark:rgba(224,121,92,.28);
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+html[data-theme="light"]{
+  --bg:#f6f5f2; --bg2:#efece7; --panel:#fffefa; --panel2:#f2efe9;
+  --ink:#15171b; --dim:#5a6068; --faint:#8b9099;
+  --line:rgba(20,22,26,.12); --line-strong:rgba(20,22,26,.24);
+  --accent:#c05a3a; --accent-soft:rgba(192,90,58,.12);
+  --link:#2f5bd0; --code-bg:#ece9e2; --mark:rgba(192,90,58,.2);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration:none}
+a:hover{text-decoration:underline}
+.layout{display:flex;min-height:100vh}
+
+/* sidebar */
+.side{width:272px;flex:0 0 272px;border-right:1px solid var(--line);background:var(--bg2);position:sticky;top:0;height:100vh;overflow:auto;padding-bottom:36px}
+.brand{display:block;padding:18px 20px 14px;border-bottom:1px solid var(--line)}
+.brand b{display:block;font-family:var(--mono);font-size:13px;color:var(--ink);letter-spacing:.02em}
+.brand span{font-size:11.5px;color:var(--faint);font-family:var(--mono)}
+.quick{display:flex;gap:6px;padding:11px 16px;border-bottom:1px solid var(--line)}
+.quick a{font-size:11.5px;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-family:var(--mono)}
+.quick a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+.nav{padding:10px 10px}
+.group{margin-bottom:12px}
+.glabel{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--faint);text-transform:uppercase;padding:6px 8px}
+details{margin:1px 0}
+summary{cursor:pointer;padding:5px 8px;border-radius:6px;font-size:13px;color:var(--dim);display:flex;justify-content:space-between;gap:8px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:hover{background:var(--panel);color:var(--ink)}
+summary span{color:var(--faint);font-size:11px;font-family:var(--mono)}
+details ul{list-style:none;margin:2px 0 6px;padding:0 0 0 6px;border-left:1px solid var(--line)}
+details li a{display:block;padding:3px 8px;font-size:12.5px;color:var(--dim);border-radius:5px;line-height:1.5}
+details li a:hover{background:var(--panel);color:var(--ink);text-decoration:none}
+details li.on a{color:var(--ink);background:var(--panel2);box-shadow:inset 2px 0 0 var(--accent)}
+
+/* main */
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 26px;
+  background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar input{flex:1;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--ink);
+  padding:7px 11px;font-size:13px;outline:none;font-family:var(--sans)}
+.topbar input::placeholder{color:var(--faint)}
+.topbar input:focus{border-color:var(--accent)}
+.topbar .meta{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--faint);white-space:nowrap}
+#hits{position:absolute;top:52px;left:26px;width:min(520px,70vw);max-height:62vh;overflow:auto;background:var(--panel);
+  border:1px solid var(--line-strong);border-radius:12px;display:none;z-index:30;box-shadow:0 18px 48px rgba(0,0,0,.35)}
+#hits a{display:block;padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink);font-size:13px}
+#hits a:last-child{border-bottom:none}
+#hits a:hover{background:var(--panel2);text-decoration:none}
+#hits .k{color:var(--faint);font-size:11px;display:block;font-family:var(--mono);margin-top:2px}
+
+article{max-width:840px;padding:40px 28px 96px;margin:0 auto;width:100%}
+article h1{font-size:clamp(26px,3.4vw,34px);line-height:1.3;margin:0 0 12px;letter-spacing:-.015em}
+article h2{font-size:20px;margin:40px 0 12px;padding-top:12px;border-top:1px solid var(--line)}
+article h3{font-size:16.5px;margin:26px 0 8px}
+article p{margin:12px 0}
+article ul,article ol{padding-left:22px}
+article li{margin:5px 0}
+article blockquote{margin:16px 0;padding:10px 16px;border-left:2px solid var(--accent);background:var(--panel);color:var(--dim);border-radius:0 8px 8px 0}
+article code{background:var(--code-bg);padding:1px 5px;border-radius:4px;font-size:13.5px;font-family:var(--mono)}
+article pre{margin:16px 0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto}
+article pre code{background:none;padding:0;font-size:13px;line-height:1.65}
+article table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;display:block;overflow:auto}
+article th,article td{border:1px solid var(--line);padding:7px 11px;text-align:left;vertical-align:top}
+article th{background:var(--panel);font-weight:600;font-family:var(--mono);font-size:12.5px;letter-spacing:.02em}
+article img{max-width:100%;border-radius:8px;margin:14px 0;border:1px solid var(--line)}
+article hr{border:none;border-top:1px solid var(--line);margin:30px 0}
+
+.meta-line{color:var(--faint);font-size:12.5px;margin-bottom:24px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-family:var(--mono)}
+.tag{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:1px 9px;background:var(--panel);font-family:var(--mono)}
+.mermaid{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin:18px 0;text-align:center;overflow:auto}
+.note{font-size:13px;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:16px 0}
+footer{padding:16px 28px 40px;border-top:1px solid var(--line);color:var(--faint);font-size:12px;text-align:center;font-family:var(--mono)}
+footer a{color:var(--faint)}
+
+/* 索引表 */
+.idx-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin:34px 0 10px;
+  border-bottom:1px solid var(--line);padding-bottom:8px}
+.idx-head h2{font-family:var(--mono);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:0;border:none;padding:0}
+.idx-head .n{font-family:var(--mono);font-size:11.5px;color:var(--faint)}
+.idx-row{display:grid;grid-template-columns:1fr auto;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.idx-row:hover{background:color-mix(in srgb,var(--panel) 60%,transparent)}
+.idx-row .t{font-size:15px;color:var(--ink);line-height:1.5}
+.idx-row .t small{display:block;color:var(--faint);font-size:12px;font-family:var(--mono);margin-top:2px}
+.idx-row .m{font-family:var(--mono);font-size:11px;color:var(--faint);white-space:nowrap;text-align:right}
+.row-links{display:inline-flex;gap:8px;margin-left:8px}
+.row-links a{font-size:10.5px;color:var(--faint);border-bottom:1px dotted var(--line-strong)}
+.row-links a:hover{color:var(--accent);text-decoration:none}
+.idx-row .m b{color:var(--accent);font-weight:500}
+.cat-block{margin:34px 0 44px;scroll-margin-top:70px}
+.cat-block h3{font-size:15px;margin:0 0 4px;display:flex;justify-content:space-between;align-items:baseline}
+.cat-block h3 span{font-family:var(--mono);font-size:11px;color:var(--faint)}
+.hero-mini{padding:44px 0 18px}
+.hero-mini h1{font-size:clamp(30px,4.4vw,44px);line-height:1.15;letter-spacing:-.02em;margin:0 0 12px}
+.hero-mini h1 em{font-style:normal;color:var(--accent)}
+.hero-mini p{color:var(--dim);font-size:16px;margin:0;max-width:640px}
+
+
+/* 阅读进度与字号 */
+#readbar{position:fixed;top:0;left:0;right:0;height:2px;z-index:40;background:transparent;pointer-events:none}
+#readbar i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s linear}
+.fontctl{display:inline-flex;align-items:center;gap:1px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:1px}
+.fontctl button{background:none;border:0;color:var(--dim);font-family:var(--mono);font-size:11px;padding:3px 7px;border-radius:6px;cursor:pointer}
+.fontctl button:hover{color:var(--ink);background:var(--panel2)}
+.fontctl button.on{color:var(--accent)}
+
+/* 文章页排版 */
+article.doc{max-width:760px}
+.doc-sub{color:var(--faint);font-size:13px;margin:-6px 0 26px;font-family:var(--mono)}
+.doc h1{font-size:clamp(25px,3vw,32px);line-height:1.28}
+.doc h2{font-size:20px;margin:38px 0 12px}
+.doc h3{font-size:16.5px}
+.doc p{font-size:var(--doc-font,16px);line-height:1.85;color:var(--dim)}
+.doc li{font-size:calc(var(--doc-font,16px) - 0.5px);line-height:1.8}
+.doc blockquote{font-size:calc(var(--doc-font,16px) - 0.5px)}
+.doc h2{font-size:calc(var(--doc-font,16px) + 4px)}
+.doc blockquote{font-size:15.5px}
+.doc table{table-layout:auto}
+.doc td:first-child,.doc th:first-child{min-width:4.5em}
+.doc pre{font-size:13px;line-height:1.65}
+.doc-foot{color:var(--faint);font-size:12px;margin-top:36px}
+.rel-block{margin:44px 0 8px;border-top:1px solid var(--line);padding-top:18px}
+.rel-block h3{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin:0 0 10px}
+.rel-chips{display:flex;gap:7px;flex-wrap:wrap}
+.rel-chips a{font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:3px 11px;color:var(--dim);background:var(--panel)}
+.rel-chips a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:34px 0 10px}
+.pager-cell{display:flex;flex-direction:column;gap:3px;border:1px solid var(--line);border-radius:12px;padding:11px 14px;background:var(--panel);color:var(--dim)}
+.pager-cell:hover{border-color:var(--line2);text-decoration:none;color:var(--ink)}
+.pager-cell span{font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+.pager-cell b{font-weight:500;font-size:13.5px;line-height:1.5}
+.pager-cell.empty{border:none;background:none}
+.doc-layout{max-width:1120px;margin:0 auto;padding:36px 28px 80px;display:grid;grid-template-columns:minmax(0,1fr);gap:36px;align-items:start}
+.doc-layout article.doc{max-width:760px;padding:0;margin:0}
+.toc-rail{display:none}
+@media(min-width:1240px){
+  .doc-layout{grid-template-columns:minmax(0,760px) 220px}
+  .toc-rail{display:block;position:sticky;top:24px;padding-top:4px}
+  .toc-list{border-left:1px solid var(--line);padding-left:14px;max-height:calc(100vh - 90px);overflow:auto}
+  .toc-list .toc-h{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin-bottom:8px}
+  .toc-list a{display:block;font-size:12.5px;color:var(--dim);padding:3px 0;line-height:1.5}
+  .toc-list a.lv3{padding-left:10px;font-size:12px;color:var(--faint)}
+  .toc-list a:hover{color:var(--accent);text-decoration:none}
+}
+
+@media(max-width:900px){
+  .side{display:none}
+  .topbar .meta{display:none}
+  article{padding:26px 18px 80px}
+  .idx-row{grid-template-columns:1fr}
+  .idx-row .m{text-align:left}
+}
+</style></head><body>
+<div class="layout">
+<aside class="side">
+  <a class="brand" href="/"><b>Claude 最佳实践</b><span>中文知识库</span></a>
+  <div class="quick">
+    <a href="/graph.html">知识图谱 ↗</a>
+    <a href="/mindmap.html">思维导图 ↗</a>
+  </div>
+  <nav class="nav">
+    <div class="group"><div class="glabel">概念维基</div><details><summary><a href="/wiki/INDEX.html#c-0" style="color:inherit;text-decoration:none;flex:1">智能体架构</a><span>13</span></summary><ul><li><a href="/wiki/子代理.html">子代理</a></li><li><a href="/wiki/智能体.html">智能体</a></li><li><a href="/wiki/智能体工作流.html">智能体工作流</a></li><li><a href="/wiki/动态工作流.html">动态工作流</a></li><li><a href="/wiki/智能体循环.html">智能体循环</a></li><li><a href="/wiki/智能体框架.html">智能体框架</a></li><li><a href="/wiki/记忆.html">记忆</a></li><li><a href="/wiki/长时运行智能体.html">长时运行智能体</a></li><li><a href="/wiki/多智能体系统.html">多智能体系统</a></li><li><a href="/wiki/会话.html">会话</a></li><li><a href="/wiki/智能体蓝图.html">智能体蓝图</a></li><li><a href="/wiki/任务委派.html">任务委派</a></li><li><a href="/wiki/自我改进循环.html">自我改进循环</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-1" style="color:inherit;text-decoration:none;flex:1">Claude Code 与编程</a><span>11</span></summary><ul><li><a href="/wiki/Claude-Code.html">Claude Code</a></li><li><a href="/wiki/智能体编程.html">智能体编程</a></li><li><a href="/wiki/Claude-Agent-SDK.html">Claude Agent SDK</a></li><li><a href="/wiki/代码审查.html">代码审查</a></li><li><a href="/wiki/代码现代化.html">代码现代化</a></li><li><a href="/wiki/技术债务.html">技术债务</a></li><li><a href="/wiki/计划模式.html">计划模式</a></li><li><a href="/wiki/合并队列.html">合并队列</a></li><li><a href="/wiki/测试驱动开发.html">测试驱动开发</a></li><li><a href="/wiki/调试.html">调试</a></li><li><a href="/wiki/根因分析.html">根因分析</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-2" style="color:inherit;text-decoration:none;flex:1">上下文工程</a><span>8</span></summary><ul><li><a href="/wiki/上下文工程.html">上下文工程</a></li><li><a href="/wiki/上下文窗口.html">上下文窗口</a></li><li><a href="/wiki/提示工程.html">提示工程</a></li><li><a href="/wiki/渐进式披露.html">渐进式披露</a></li><li><a href="/wiki/CLAUDE-md.html">CLAUDE.md</a></li><li><a href="/wiki/上下文压缩.html">上下文压缩</a></li><li><a href="/wiki/工具搜索.html">工具搜索</a></li><li><a href="/wiki/上下文.html">上下文</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-3" style="color:inherit;text-decoration:none;flex:1">工具与扩展</a><span>10</span></summary><ul><li><a href="/wiki/技能.html">技能</a></li><li><a href="/wiki/模型上下文协议.html">模型上下文协议</a></li><li><a href="/wiki/插件.html">插件</a></li><li><a href="/wiki/连接器.html">连接器</a></li><li><a href="/wiki/MCP-服务器.html">MCP 服务器</a></li><li><a href="/wiki/钩子.html">钩子</a></li><li><a href="/wiki/插件市场.html">插件市场</a></li><li><a href="/wiki/技能创建器.html">技能创建器</a></li><li><a href="/wiki/定时任务.html">定时任务</a></li><li><a href="/wiki/程序化工具调用.html">程序化工具调用</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-4" style="color:inherit;text-decoration:none;flex:1">模型与能力</a><span>6</span></summary><ul><li><a href="/wiki/努力等级.html">努力等级</a></li><li><a href="/wiki/Claude-Fable-5.html">Claude Fable 5</a></li><li><a href="/wiki/自适应思考.html">自适应思考</a></li><li><a href="/wiki/扩展思考.html">扩展思考</a></li><li><a href="/wiki/Claude-Opus-5-5.html">Claude Opus 5.5</a></li><li><a href="/wiki/前沿模型.html">前沿模型</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-5" style="color:inherit;text-decoration:none;flex:1">评估与验证</a><span>4</span></summary><ul><li><a href="/wiki/验证.html">验证</a></li><li><a href="/wiki/评估.html">评估</a></li><li><a href="/wiki/评估框架.html">评估框架</a></li><li><a href="/wiki/评分器.html">评分器</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-6" style="color:inherit;text-decoration:none;flex:1">成本与性能</a><span>11</span></summary><ul><li><a href="/wiki/提示缓存.html">提示缓存</a></li><li><a href="/wiki/单任务成本.html">单任务成本</a></li><li><a href="/wiki/模型路由.html">模型路由</a></li><li><a href="/wiki/令牌成本.html">令牌成本</a></li><li><a href="/wiki/投资回报率.html">投资回报率</a></li><li><a href="/wiki/顾问策略.html">顾问策略</a></li><li><a href="/wiki/令牌效率.html">令牌效率</a></li><li><a href="/wiki/爬山优化.html">爬山优化</a></li><li><a href="/wiki/快速模式.html">快速模式</a></li><li><a href="/wiki/延迟.html">延迟</a></li><li><a href="/wiki/缓存命中率.html">缓存命中率</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-7" style="color:inherit;text-decoration:none;flex:1">安全与治理</a><span>15</span></summary><ul><li><a href="/wiki/人在回路.html">人在回路</a></li><li><a href="/wiki/提示注入.html">提示注入</a></li><li><a href="/wiki/护栏.html">护栏</a></li><li><a href="/wiki/沙箱.html">沙箱</a></li><li><a href="/wiki/自动模式.html">自动模式</a></li><li><a href="/wiki/幻觉.html">幻觉</a></li><li><a href="/wiki/可观测性.html">可观测性</a></li><li><a href="/wiki/AI治理.html">AI治理</a></li><li><a href="/wiki/分类器.html">分类器</a></li><li><a href="/wiki/审计追踪.html">审计追踪</a></li><li><a href="/wiki/监管合规.html">监管合规</a></li><li><a href="/wiki/事件响应.html">事件响应</a></li><li><a href="/wiki/事故分诊.html">事故分诊</a></li><li><a href="/wiki/误报.html">误报</a></li><li><a href="/wiki/INDEX.html#c-7" style="color:var(--faint)">查看全部 15 个 →</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-8" style="color:inherit;text-decoration:none;flex:1">企业落地与组织</a><span>12</span></summary><ul><li><a href="/wiki/工作流自动化.html">工作流自动化</a></li><li><a href="/wiki/功能开关.html">功能开关</a></li><li><a href="/wiki/内部试用.html">内部试用</a></li><li><a href="/wiki/企业AI转型.html">企业AI转型</a></li><li><a href="/wiki/最佳实践.html">最佳实践</a></li><li><a href="/wiki/成熟度模型.html">成熟度模型</a></li><li><a href="/wiki/人机团队.html">人机团队</a></li><li><a href="/wiki/生产部署.html">生产部署</a></li><li><a href="/wiki/定时部署.html">定时部署</a></li><li><a href="/wiki/研究预览.html">研究预览</a></li><li><a href="/wiki/现场演示.html">现场演示</a></li><li><a href="/wiki/业务拓展代表.html">业务拓展代表</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-9" style="color:inherit;text-decoration:none;flex:1">产品线与功能</a><span>4</span></summary><ul><li><a href="/wiki/Claude-平台.html">Claude 平台</a></li><li><a href="/wiki/Claude-Cowork.html">Claude Cowork</a></li><li><a href="/wiki/Claude-Tag.html">Claude Tag</a></li><li><a href="/wiki/Claude-托管智能体.html">Claude 托管智能体</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-10" style="color:inherit;text-decoration:none;flex:1">行业与场景</a><span>6</span></summary><ul><li><a href="/wiki/商务智能体.html">商务智能体</a></li><li><a href="/wiki/对话式-AI.html">对话式 AI</a></li><li><a href="/wiki/自助式数据分析.html">自助式数据分析</a></li><li><a href="/wiki/金融服务.html">金融服务</a></li><li><a href="/wiki/遗留系统迁移.html">遗留系统迁移</a></li><li><a href="/wiki/商家智能体.html">商家智能体</a></li></ul></details></div>
+    <div class="group"><div class="glabel">中文译文</div><details open><summary><a href="/read/index.html#articles" style="color:inherit;text-decoration:none;flex:1">文章</a><span>144</span></summary><ul><li><a href="/read/articles/building-always-on-agents.html">构建常驻智能体</a></li><li><a href="/read/articles/claude-tag-guide-for-startups.html">面向初创企业的 Claude Tag 指南</a></li><li><a href="/read/articles/how-curative-is-building-a-national-provider-network-with-agents-on-claude.html">Curative 如何借助 Claude 上的智能体构建全国医疗服务提供方网络</a></li><li><a href="/read/articles/safely-scaling-multi-agent-teams-with-fable-5-2.html">使用 Claude Fable 5.2 安全扩展多智能体团队</a></li><li><a href="/read/articles/which-claude-model-should-you-build-with.html">该用哪个 Claude 模型来构建？</a></li><li><a href="/read/articles/how-to-manage-costs-and-demonstrate-roi-for-claude-code-on-google-cloud.html">在 Google Cloud 上管理 Claude Code 的成本并展示投资回报</a></li><li><a href="/read/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop.html">构建智能体：何时将子智能体折叠进主智能体循环</a></li><li><a href="/read/articles/redesigning-source-control.html">在 Anthropic 重新设计源代码管理</a></li><li><a href="/read/articles/how-an-anthropic-japan-business-development-representative-runs-his-day.html">Anthropic 日本的一位 BDR 如何用 Claude Managed Agents 度过一天</a></li><li><a href="/read/articles/solving-code-review-at-anthropic.html">Claude Code 团队如何进行代码审查</a></li><li><a href="/read/articles/building-effective-agent-automations.html">构建高效的智能体自动化</a></li><li><a href="/read/articles/automating-eval-design-and-hillclimbing.html">用 Claude 自动化评估设计与爬山优化</a></li><li><a href="/read/index.html#articles" style="color:var(--faint)">查看全部 144 篇 →</a></li></ul></details><details><summary><a href="/read/index.html#guides" style="color:inherit;text-decoration:none;flex:1">指南</a><span>14</span></summary><ul><li><a href="/read/guides/the-ai-investment-firm.html">AI 投资公司</a></li><li><a href="/read/guides/claude-science-product-guide.html">Claude Science 产品指南</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide-for-life-sciences.html">生命科学企业 AI 转型指南</a></li><li><a href="/read/guides/claude-cowork-product-guide.html">Claude Cowork 产品指南</a></li><li><a href="/read/guides/zero-trust-for-ai-agents.html">AI 智能体的零信任</a></li><li><a href="/read/guides/the-founders-playbook-building-an-ai-native-startup.html">创始人实战手册：打造 AI 原生初创公司</a></li><li><a href="/read/guides/deploying-claude-across-your-organization.html">在整个组织内部署 Claude：Anthropic 如何使用 Cowork</a></li><li><a href="/read/guides/the-code-modernization-playbook.html">代码现代化实战手册</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide-for-retail.html">零售企业 AI 转型指南</a></li><li><a href="/read/guides/the-complete-guide-to-building-skills-for-claude.html">构建 Claude Skills 完整指南</a></li><li><a href="/read/guides/building-effective-ai-agents.html">构建高效的 AI 智能体：架构模式与实现框架</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide.html">企业 AI 转型指南</a></li><li><a href="/read/index.html#guides" style="color:var(--faint)">查看全部 14 篇 →</a></li></ul></details><details><summary><a href="/read/index.html#webinars" style="color:inherit;text-decoration:none;flex:1">网络研讨会</a><span>16</span></summary><ul><li><a href="/read/webinars/build-agents-with-claude-platform-on-google-cloud.html">在 Google Cloud 上使用 Claude 模型构建智能体</a></li><li><a href="/read/webinars/claude-for-nonprofits-a-staff-guide-to-making-claude-useful-on-day-one.html">Claude for Nonprofits：让 Claude 在第一天就发挥作用的员工指南</a></li><li><a href="/read/webinars/unified-claude-what-it-means-for-admins.html">统一版 Claude：对管理员意味着什么</a></li><li><a href="/read/webinars/building-claude-commerce-agents.html">构建 Claude 商业智能体</a></li><li><a href="/read/webinars/claude-code-maximizing-value.html">最大化 Claude Code 的价值</a></li><li><a href="/read/webinars/claude-on-vertex-ai.html">在 Vertex AI 上使用 Claude 构建高级智能体能力</a></li><li><a href="/read/webinars/claude-code-service-delivery.html">面向服务交付的 Claude Code：向 Claude Code 负责人 Boris Cherny 学习</a></li><li><a href="/read/webinars/claude-code-for-financial-services-boris-cherny.html">面向金融服务业的 Claude Code：向 Claude Code 负责人 Boris Cherny 学习</a></li><li><a href="/read/webinars/building-with-claude-in-europe-agent-fundamentals.html">在欧洲使用 Claude 构建：智能体基础</a></li><li><a href="/read/webinars/agent-skills-transform-claude-from-assistant-to-specialized-agent.html">Agent Skills：将 Claude 从助手转变为专用智能体</a></li><li><a href="/read/webinars/deloitte-code-modernization.html">将遗留系统转化为战略资产：借助 AI 实现代码现代化</a></li><li><a href="/read/webinars/claude-code-best-practices-lightspeed.html">Claude Code 最佳实践：来自 Lightspeed 投资组合公司的高级用户洞见</a></li><li><a href="/read/index.html#webinars" style="color:var(--faint)">查看全部 16 篇 →</a></li></ul></details></div>
+    <div class="group"><div class="glabel">仓库</div>
+      <details><summary><a href="/en/index.html" style="color:inherit;text-decoration:none;flex:1">英文原文快照</a></summary></details>
+      <details><summary><a href="https://github.com/yibie/claude-best-practices-zh" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;flex:1">GitHub 仓库 ↗</a></summary></details>
+    </div>
+  </nav>
+</aside>
+<main>
+  <div id="readbar"><i></i></div>
+  <div class="topbar">
+    <input id="q" type="search" placeholder="搜索概念与文章…" autocomplete="off"/>
+    <span class="meta">100 概念 · 173 译文</span>
+    <div class="fontctl" role="group" aria-label="字号">
+      <button type="button" data-fs="-1" title="减小字号">A−</button>
+      <button type="button" data-fs="0" title="默认字号">A</button>
+      <button type="button" data-fs="1" title="放大字号">A+</button>
+    </div>
+    <div class="theme-slot"></div>
+    <div id="hits"></div>
+  </div>
+  <div class="doc-layout"><article class="doc">
+          <div class="meta-line">
+            <span class="tag">文章</span>
+            <span>2026-05-13</span>
+            <span>42 分钟</span>
+            <span class="tag">Claude Platform</span>
+            <a href="https://claude.com/resources/articles/best-practices-for-computer-and-browser-use-with-claude" target="_blank" rel="noopener">原文 ↗</a>
+            <a href="/en/articles/best-practices-for-computer-and-browser-use-with-claude.html">English</a>
+
+          </div>
+          <h1>Claude 计算机与浏览器使用的最佳实践</h1>
+          <p class="doc-sub">Best practices for computer and browser use with Claude</p>
+          <p>Claude 的<a href="https://www.anthropic.com/news/claude-sonnet-4-6">最新模型</a>在计算机与浏览器使用能力方面实现了重大进步。借助这些特性，LLM 现在能够驱动日益复杂的智能体式系统来完成实际工作，例如构建软件应用，以及跨多种异构技术自动化工作流。</p>
+<p>在这篇博文中，我们分享将 Claude 用于计算机与浏览器使用的最佳实践，涵盖从简单的配置更改到更高级的集成模式。我们希望这篇文章能在你开始将 Claude 的计算机与浏览器使用能力集成到产品中时提供帮助。我们还发布了一个新的<a href="https://github.com/anthropics/claude-quickstarts/tree/main/computer-use-best-practices">演示实现</a>，它封装了其中一些最佳实践，并提供了在 Claude 计算机使用能力之上进行开发时有用的额外工具。</p>
+<p><em>请注意，除非另有说明，这些建议适用于 Claude 4.6 系列（Opus 4.6、Sonnet 4.6、Haiku 4.5）以及 Claude Opus 4.7。当 4.6 系列与 Opus 4.7 之间的指导有所不同时，我们会在文中直接指出。我们的发现基于内部实验，未来随着新模型和新技术的出现可能会更新。</em></p>
+<h2 id="h-1"><strong>入门：分辨率与缩放</strong></h2>
+<p>点击准确率是任何计算机使用集成的基础。如果点击没有落在应在的位置，下游的一切都无法工作：表单无法填写、按钮无法按下、工作流失败。影响最大的单项优化同时也是最简单的之一：在将截图发送给 API 之前预先降采样。</p>
+<h2 id="h-2"><strong>确保正确的缩放</strong></h2>
+<p>当你将截图发送给 Claude 的 Computer Use API 时，模型会看到它，并在你指定的 display_width_px / display_height_px 坐标空间中返回点击坐标。但有一个重要约束：API 对图像尺寸有内部处理限制。超过这些限制的图像会在模型看到之前被降采样，这意味着模型是基于降质版本的图像进行点击，而你的执行框架（harness）却期望坐标与原始分辨率对齐。</p>
+<p>对于我们的 Claude 4.6 模型系列，API 的限制为：</p>
+<ul>
+<li><strong>最大长边</strong>：1568 像素</li>
+<li><strong>最大总像素</strong>：1.15 百万像素</li>
+<li>超过<strong>任一</strong>限制的图像会在内部被降采样</li>
+</ul>
+<p>我们的 Opus 4.7 模型支持更高分辨率。限制为：</p>
+<ul>
+<li><strong>最大长边</strong>：2576 像素</li>
+<li><strong>最大总像素</strong>：3.75 百万像素</li>
+<li>超过<strong>任一</strong>限制的图像会在内部被降采样</li>
+</ul>
+<p>当坐标空间与模型感知到的图像不匹配时，模型预测的点击会落在与其实际看到的图像不同的显示尺度上。这是高分辨率下点击不准确的主要原因。修复方法很直接：在将截图发送给 API 之前，始终将其降采样到这些限制之内。我们一致观察到，当图像超过限制时准确率会显著下降，而这一项更改的价值几乎超过任何其他优化。</p>
+<h2 id="h-3"><strong>推荐分辨率</strong></h2>
+<p><strong>从 1280x720 开始。</strong> 这对大多数用例来说是一个安全、实用的默认值。它使用约 80% 的像素预算，远在长边和总像素限制之内，并且是模型在训练中见过的标准分辨率。它对现代 Web UI 和遗留桌面应用都很有效。</p>
+<p><strong>如果你使用的是 Opus 4.7，我们建议从 1080p 开始</strong>，因为相比 720p 它能带来明显的质量提升，并在 token 用量与性能之间提供良好的平衡。</p>
+<p><strong>对于希望最大化模型接收到的视觉信息的开发者</strong>，我们还推荐一种「最大 API 适配」方法：根据源图像的原生宽高比，为每张图像计算最优分辨率：</p>
+<pre class="code"><code>import math
+
+# 1568 for 4.6 family, 2576 for Opus 4.7
+MAX_LONG_EDGE = 1568
+
+# 1.15MP for 4.6 family, 3.75MP for Opus 4.7
+MAX_PIXELS = 1_150_000
+
+def compute_max_api_fit(native_w, native_h):
+    &quot;&quot;&quot;Compute the largest resolution that fits API limits
+    while preserving aspect ratio.&quot;&quot;&quot;
+    aspect = native_w / native_h
+
+    # Compute max dimensions from pixel budget
+    h_from_pixels = math.sqrt(MAX_PIXELS / aspect)
+    w_from_pixels = h_from_pixels * aspect
+
+    # Apply long edge constraint
+    if native_w &gt;= native_h:
+        w = min(w_from_pixels, MAX_LONG_EDGE)
+        h = w / aspect
+    else:
+        h = min(h_from_pixels, MAX_LONG_EDGE)
+        w = h * aspect
+
+    # Never upscale beyond native
+    w = min(w, native_w)
+    h = min(h, native_h)
+
+    return int(w), int(h)
+</code></pre><p>这种方法稍微复杂一些，但避免了宽高比失真，并充分利用了每张图像可用的全部像素预算。相比固定的 1280x720，准确率提升幅度不大，但它实现简单，且避免了将 16:9 源图像强制放入 4:3 显示分辨率时产生的失真。</p>
+<p><strong>应避免的分辨率：</strong></p>
+<ul>
+<li><strong>原生分辨率（未缩放）</strong>：除非你的源图像恰好低于分辨率限制，否则发送原生分辨率截图是点击准确率差的最常见原因。</li>
+<li><strong>极低分辨率（低于 960x540）</strong>：在低分辨率图像中，细节丢失过多，模型无法准确识别小型 UI 元素。</li>
+<li><strong>如果你在 MacOS 上：</strong> 浏览器使用的一个常见问题是，MacOS 上的截图通常以设备像素比 2 捕获，这意味着你最终得到的图像分辨率可能是屏幕坐标的 2 倍。</li>
+<li><strong>如果你使用的是 4.6 系列，避免 1920x1080 及以上</strong>：这些会超过像素限制并被静默降采样。在 Opus 4.7 上上限更高（3.75 MP），因此 1080p 和 1440p 在预算之内；但仍应避免未经降采样的原生 4K。</li>
+</ul>
+<h2 id="h-4"><strong>坐标缩放</strong></h2>
+<p>当你在发送前调整截图尺寸时，模型会以你指定的显示分辨率返回点击坐标。在执行点击之前，你必须将这些坐标缩放回实际的屏幕分辨率：</p>
+<pre class="code"><code># Your screen is screen_w x screen_h
+# You sent a screenshot resized to display_w x display_h
+scale_x = screen_w / display_w
+scale_y = screen_h / display_h
+
+screen_x = int(api_returned_x * scale_x)
+screen_y = int(api_returned_y * scale_y)
+</code></pre><p>这很直接但至关重要，因为如果你忘记缩放，或者 <code>display_width_px</code> / <code>display_height_px</code> 与你发送的图像实际尺寸不匹配，每次点击都会持续偏移。</p>
+<h2 id="h-5"><strong>messages 数组中的内容顺序</strong></h2>
+<p>在构建 messages 的 content 数组时，将文本指令放在图像_之前_，如下方代码片段所示。这让模型在处理截图时知道要寻找什么，从而提高点击准确率。</p>
+<pre class="code"><code># RECOMMENDED — text instruction first, then screenshot:
+content = [
+    {&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: &quot;Click on the Submit button&quot;},
+    {&quot;type&quot;: &quot;image&quot;, &quot;source&quot;: {&quot;type&quot;: &quot;base64&quot;, &quot;media_type&quot;: &quot;image/png&quot;, &quot;data&quot;: screenshot_b64}},
+]
+
+# NOT RECOMMENDED — image first, then text:
+content = [
+    {&quot;type&quot;: &quot;image&quot;, &quot;source&quot;: {&quot;type&quot;: &quot;base64&quot;, &quot;media_type&quot;: &quot;image/png&quot;, &quot;data&quot;: screenshot_b64}},
+    {&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: &quot;Click on the Submit button&quot;},
+]
+</code></pre><h2 id="h-6"><strong>诊断点击问题</strong></h2>
+<p>如果点击没有命中目标，通常可归结为以下原因之一：</p>
+<table>
+<thead>
+<tr>
+<th>症状</th>
+<th>可能原因</th>
+<th>尝试此方法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>点击持续朝一个方向偏移</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>display_width_px / display_height_px 与发送的实际图像尺寸不匹配</li>
+<li>截图超过 API 限制并被静默降采样</li>
+<li>内容顺序是图像在前而非文本在前</li>
+</ul>
+<p>|</p>
+<ul>
+<li>确保显示尺寸与你调整后的截图完全匹配，而不是你的原生分辨率</li>
+<li>预先降采样到 1280x720 或使用 compute_max_api_fit</li>
+<li>将文本指令移到 content 数组中的图像之前</li>
+</ul>
+<p>|
+| 点击落在大致正确的区域但未命中目标 |</p>
+<ul>
+<li>目标非常小（复选框、图标、开关）</li>
+<li>源图像分辨率非常高（4K+），降采样过程中细节丢失</li>
+<li>强制使用非原生宽高比导致宽高比失真</li>
+</ul>
+<p>|</p>
+<ul>
+<li>对密集 UI 启用 enable_zoom: True</li>
+<li>以较低 DPI 捕获，或在降采样前裁剪到相关屏幕区域</li>
+<li>调整尺寸时保持源宽高比</li>
+</ul>
+<p>|
+| 模型完全点击了错误的元素 |</p>
+<ul>
+<li>指令含糊（存在多个类似提交按钮时只说「点击提交」）</li>
+<li>目标附近有视觉上相似的元素</li>
+<li>UI 对单条指令来说过于复杂</li>
+</ul>
+<p>|</p>
+<ul>
+<li>使用更具体的提示词并附带位置上下文（「点击表单右下角的蓝色提交按钮」）</li>
+<li>将复杂交互拆分为更小的步骤</li>
+<li>提供关于页面布局的额外上下文</li>
+</ul>
+<p>|
+| 整体准确率都很差 |</p>
+<ul>
+<li>发送的截图超过 API 限制</li>
+<li>源图像来自极高分辨率显示器（4K+），压缩比极高</li>
+<li>分辨率太低，丢失了关键细节</li>
+</ul>
+<p>|</p>
+<ul>
+<li>预先将所有截图降采样到限制之内</li>
+<li>对于 4.6 系列上的 4K+ 源图像，Sonnet 对重度降采样的鲁棒性强于 Opus 4.6。在 Opus 4.7 上这一差距基本消失，使用 4.7 的像素预算（最高 3.75 MP），从一开始就需要更少的降采样。</li>
+<li>尝试以 1280x720 作为基线；如果损失太大，使用 compute_max_api_fit</li>
+</ul>
+<p>|</p>
+<h2 id="h-7"><strong>点击任务的模型选择</strong></h2>
+<p>根据我们的内部测试，Claude Sonnet 4.6 在点击方面往往在机械精度上更高（空间准确率更好、近失更少），而 Claude Opus 4.6 带来更强的推理能力。当源图像需要重度降采样时，Sonnet 4.6 也更鲁棒。</p>
+<p>Opus 4.7 缩小了这一差距：通过测试，我们发现其点击精度大致与 Sonnet 4.6 相当，而其更高的分辨率预算从一开始就减少了所需的降采样量，这使它成为你希望将 Opus 级推理与强大点击准确率结合时的有力选择。</p>
+<p>对于大多数任务，我们建议从 Sonnet 4.6 开始，它在点击准确率、推理和成本之间提供了最佳平衡。当你需要更强推理时选择 Opus 4.7，尤其是在使用高分辨率源图像时。当延迟是优先考虑时，Haiku 4.5 仍然是一个极佳选择。高级工作流仍可能受益于编排器 + 子智能体模式，即由推理模型负责规划和决策，而由 Sonnet 或 Haiku 执行机械点击步骤。</p>
+<h2 id="h-8"><strong>处理小目标</strong></h2>
+<p>目标越小，点击准确率越低。大号和中号 UI 元素（按钮、输入框和标准菜单项）在安全区内的所有分辨率下都可靠。挑战在于小号和极小目标，例如复选框、系统托盘图标、下拉箭头、小开关和树视图展开/折叠按钮。</p>
+<p>如果你的应用涉及频繁点击小目标，考虑以下策略：</p>
+<p><strong>对密集 UI 使用缩放。</strong> Claude 4.6 和 4.7 模型支持缩放能力，让模型在点击前以更高分辨率检查特定屏幕区域。在你的<a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool">工具配置</a>中启用它：</p>
+<pre class="code"><code>{
+    &quot;type&quot;: &quot;computer_20251124&quot;,
+    &quot;name&quot;: &quot;computer&quot;,
+    &quot;display_width_px&quot;: 1280,
+    &quot;display_height_px&quot;: 720,
+    &quot;enable_zoom&quot;: True
+}
+</code></pre><p><strong>让目标更大。</strong> 如果你能控制被自动化的 UI，增大点击目标的尺寸（即使幅度不大）也会对可靠性产生不成比例的影响。这可能意味着使用较低的系统 DPI、在浏览器中放大，或调整 UI 缩放设置。</p>
+<p><strong>对极小目标使用键盘替代方案。</strong> 对于非常小的元素，例如系统托盘图标或极小的复选框，键盘快捷键或基于 Tab 的导航可能比点击更可靠。如果你的工作流允许，提示模型在特定步骤使用键盘交互可以提高成功率。</p>
+<p><strong>考虑源图像分辨率。</strong> 来自 4K+ 显示器并被压缩到 720p 的截图会丢失大量细节（例如，3840x2160 原生分辨率下的 16px 复选框在 1280x720 显示分辨率下大约变成 5px，这使目标小得多，因而更难命中）。如果你处理的是极高分辨率显示器，考虑使用 Opus 4.7，它的分辨率限制高于之前的模型。如果使用 4.6 模型，考虑以较低 DPI 捕获、使用显示缩放放大 UI 元素，或将截图聚焦于屏幕的相关部分而非整个显示器。由于这些模型用更少的像素表示更多信息，我们观察到性能会随着源图像尺度增大而下降，这意味着需要更多压缩。</p>
+<h2 id="h-9"><strong>我们测试过但没有帮助的方法</strong></h2>
+<p>我们在内部评估中试验了几种流行的优化技术，没有发现这些方法带来一致的提升，不过结果可能因具体情况而异：</p>
+<ul>
+<li><strong>将图像拆分为更小的图块</strong>：将截图拆分为四个象限或区域并分别发送，没有提高点击准确率。</li>
+<li><strong>叠加带坐标的网格图案</strong>：在截图上添加视觉坐标网格以帮助模型定位目标，没有产生可靠的收益。</li>
+<li><strong>调整尺寸算法的选择</strong>：PIL LANCZOS、sips 和其他常见调整尺寸算法产生相同的结果。使用对你技术栈方便的任何一种即可。</li>
+</ul>
+<h2 id="h-10"><strong>检查失败</strong></h2>
+<p>如果在尝试上述修复后模型行为仍不可预测，记录完整对话记录，并将预测的点击叠加到源截图上，以了解模型实际看到和决定的内容。</p>
+<p>有些失败与点击准确率完全无关。例如，某些下拉菜单可能调用浏览器视口无法捕获的系统级 UI——模型看起来是任务失败，但实际上它只是看不到需要交互的菜单。在这种情况下，模型应依赖替代方法，例如 JavaScript 执行、键盘导航或直接操作文档对象模型（DOM），而不是点击。</p>
+<h2 id="h-11"><strong>快速参考</strong></h2>
+<p><em>如何为计算机使用缩放和准备图像</em></p>
+<pre class="code"><code>import math
+from PIL import Image
+import base64
+import io
+
+# 1568 for 4.6 family, 2576 for Opus 4.7
+MAX_LONG_EDGE = 1568
+
+# 1.15MP for 4.6 family, 3.75MP for Opus 4.7
+MAX_PIXELS = 1_150_000
+
+def prepare_screenshot(screenshot: Image.Image, native_w: int, native_h: int) -&gt; tuple[str, int, int]:
+    &quot;&quot;&quot;Resize a screenshot to fit API limits and return base64 + display dimensions.&quot;&quot;&quot;
+
+    # Option A: Fixed 720p (simple, reliable)
+    display_w, display_h = 1280, 720
+
+    # Option B: Max API fit (maximizes fidelity)
+    # display_w, display_h = compute_max_api_fit(native_w, native_h)
+
+    resized = screenshot.resize((display_w, display_h), Image.LANCZOS)
+
+    buffer = io.BytesIO()
+    resized.save(buffer, format=&quot;PNG&quot;)
+    b64 = base64.standard_b64encode(buffer.getvalue()).decode()
+
+    return b64, display_w, display_h
+
+def scale_coordinates(api_x: int, api_y: int, display_w: int, display_h: int,
+                      screen_w: int, screen_h: int) -&gt; tuple[int, int]:
+    &quot;&quot;&quot;Scale API-returned coordinates back to native screen space.&quot;&quot;&quot;
+    screen_x = int(api_x * (screen_w / display_w))
+    screen_y = int(api_y * (screen_h / display_h))
+    return screen_x, screen_y
+
+def compute_max_api_fit(native_w: int, native_h: int) -&gt; tuple[int, int]:
+    &quot;&quot;&quot;Compute the largest resolution that fits API limits while preserving aspect ratio.&quot;&quot;&quot;
+    aspect = native_w / native_h
+    h_from_pixels = math.sqrt(MAX_PIXELS / aspect)
+    w_from_pixels = h_from_pixels * aspect
+
+    if native_w &gt;= native_h:
+        w = min(w_from_pixels, MAX_LONG_EDGE)
+        h = w / aspect
+    else:
+        h = min(h_from_pixels, MAX_LONG_EDGE)
+        w = h * aspect
+
+    w = min(w, native_w)
+    h = min(h, native_h)
+    return int(w), int(h)
+</code></pre><p><strong>用法：</strong></p>
+<pre class="code"><code>import anthropic
+from PIL import Image
+
+client = anthropic.Anthropic()
+
+# Capture screenshot (your method here)
+screenshot = Image.open(&quot;screenshot.png&quot;)
+native_w, native_h = screenshot.size
+
+# Prepare for API
+b64, display_w, display_h = prepare_screenshot(screenshot, native_w, native_h)
+
+# Send to Claude — text before image
+response = client.beta.messages.create(
+    model=&quot;claude-sonnet-4-6&quot;,
+    max_tokens=4096,
+    betas=[&quot;computer-use-2025-11-24&quot;],
+    messages=[{
+        &quot;role&quot;: &quot;user&quot;,
+        &quot;content&quot;: [
+            {&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: &quot;Click on the Submit button&quot;},
+            {&quot;type&quot;: &quot;image&quot;, &quot;source&quot;: {&quot;type&quot;: &quot;base64&quot;, &quot;media_type&quot;: &quot;image/png&quot;, &quot;data&quot;: b64}},
+        ]
+    }],
+    tools=[{
+        &quot;type&quot;: &quot;computer_20251124&quot;,
+        &quot;name&quot;: &quot;computer&quot;,
+        &quot;display_width_px&quot;: display_w,
+        &quot;display_height_px&quot;: display_h,
+    }],
+)
+
+# Scale coordinates back for execution
+api_x, api_y = extract_click_coords(response)  # your parsing logic
+screen_x, screen_y = scale_coordinates(api_x, api_y, display_w, display_h, native_w, native_h)
+</code></pre><h2 id="h-12"><strong>为计算机使用调整思考投入</strong></h2>
+<p>Claude 的最新模型支持<a href="https://platform.claude.com/docs/en/build-with-claude/adaptive-thinking">自适应思考</a>，这一设置让 Claude 决定在行动前对中间步骤进行多少推理。自适应思考无需手动设置思考 token 预算，而是让 Claude 根据每个请求的复杂度动态决定何时以及使用多少扩展思考。对于计算机使用，这意味着 Claude 可以思考它在屏幕上看到的内容、规划多步交互，并在确定点击或按键之前自我纠正。</p>
+<p>在自适应思考下，Claude 的思考深度通过 thinking 参数配合 effort 级别控制：low、medium、high、xhigh（Opus 4.7 支持）和 max。更多思考意味着每个动作更多推理，但也意味着更多输出 token、更高延迟和更高成本。</p>
+<p>自然的问题是：取决于模型，多少思考对计算机使用是最优的？</p>
+<h2 id="h-13"><strong>Claude Opus 4.7</strong></h2>
+<p>我们在涵盖桌面应用、浏览器和多应用工作流的端到端 UI 自动化任务套件中测试了每个思考 effort 级别。</p>
+<p><strong>Opus 4.7 优于 4.6 系列。</strong> 在 OSWorld Verified 基准测试中，我们发现 Opus 4.7 在等效 token 用量和 effort 设置下优于所有 4.6 系列模型。Opus 4.7 在 low effort 下的得分与 Sonnet 4.6 在 max 下相似，而每个任务的 token 用量约为其 1/10。对于困难任务，Opus 4.7 是显而易见的选择。</p>
+<p><strong>将 effort 设为 <code>high</code></strong> 可达到接近最高任务成功率，同时输出 token 约为 <code>max</code> 的一半。与 Opus 4.6 相比，low、medium 和 high 使用的 token 量大致相同，同时提高了 OSWorld 上的得分。在我们的内部测试中，Max effort 使用了更多 token 并提供了最佳得分。下表概述了我们对何时使用每个思考 effort 级别的建议。</p>
+<h3 id="h-14"><strong>effort 级别建议</strong></h3>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>思考 effort</th>
+<th>原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>大多数用例的默认值</td>
+<td>high</td>
+<td>Opus 4.7 最适合困难任务。使用 high 会给模型足够的推理来规划复杂的多步交互，而不会显著增加 token 用量。</td>
+</tr>
+<tr>
+<td>高吞吐 / 成本敏感</td>
+<td>low</td>
+<td>更低的 token 用量，同时提供介于 Opus 4.6 的 high 和 max effort 设置之间的质量。</td>
+</tr>
+<tr>
+<td>简单、定义明确的工作流 / 最快</td>
+<td>建议尝试 Sonnet 4.6</td>
+<td>如果低延迟是最高优先级则使用。对于 UI 一致且工作流已知的短小、可预测任务足够。</td>
+</tr>
+<tr>
+<td>复杂的一次性任务</td>
+<td>max</td>
+<td>当任务极具挑战且你需要第一次尝试就做对时使用。</td>
+</tr>
+</tbody>
+</table>
+<h2 id="h-15"><strong>Claude 4.6 模型</strong></h2>
+<p>我们在涵盖桌面应用、浏览器和多应用工作流的端到端 UI 自动化任务套件中测试了每个思考 effort 级别。</p>
+<p>有两种模式很突出：</p>
+<p>‍<strong>Medium effort 是最佳平衡点。</strong> 将 effort 设为 medium 可达到接近最高任务成功率，同时输出 token 约为 high 的一半。超过 medium 后，性能有些趋于平稳。值得注意的是，当任务被重试时，medium 和 high 会收敛到相同的成功率。这意味着 high effort 可能帮助模型第一次就做对困难任务，但在多次尝试下，medium 可能以更低成本同样可靠地达到目标。</p>
+<p><strong>少量思考大有裨益。</strong> low effort 是一个出人意料地强的选项。它实际上使用的总输出 token 比完全禁用思考_更少_（模型犯错更少，需要更少的重试周期），同时匹配或略超过无思考的准确率。这使它成为成本敏感、高吞吐工作负载的最佳选项。下表概述了我们的 effort 建议。</p>
+<h3 id="h-16"><strong>effort 级别建议</strong></h3>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>思考 effort</th>
+<th>原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>大多数用例的默认值</td>
+<td>medium</td>
+<td>最佳准确率成本比。给模型足够的推理来规划多步交互而不过度思考。配合重试，以一半的 token 成本匹配 high 性能。</td>
+</tr>
+<tr>
+<td>高吞吐 / 成本敏感</td>
+<td>low</td>
+<td>比无思考更准确，但由于错误和重试更少，token 用量更低。</td>
+</tr>
+<tr>
+<td>简单、定义明确的工作流 / 最快</td>
+<td>禁用思考</td>
+<td>如果低延迟是最高优先级则使用。对于 UI 一致且工作流已知的短小、可预测任务足够。</td>
+</tr>
+<tr>
+<td>复杂的一次性任务</td>
+<td>high</td>
+<td>当任务具有挑战且你需要第一次尝试就做对时使用。如果你的系统支持重试，medium 可能达到相同的最终成功率。</td>
+</tr>
+</tbody>
+</table>
+<p>我们不建议为计算机使用使用 <code>max</code> effort。在我们的测试中，它相比 <code>high</code> 没有提供准确率收益，同时进一步增加输出 token 成本。UI 任务主要是感知性的而非深度逻辑性的，额外的推理预算要么未被使用，要么导致过度思考。请记住，这一建议会随着模型演进发生变化。</p>
+<h2 id="h-17"><strong>medium effort 级别配置示例</strong></h2>
+<pre class="code"><code>import anthropic
+
+client = anthropic.Anthropic()
+
+response = client.beta.messages.create(
+    model=&quot;claude-sonnet-4-6&quot;,
+    max_tokens=16000,
+    betas=[&quot;computer-use-2025-11-24&quot;],
+    thinking={&quot;type&quot;: &quot;adaptive&quot;},
+    output_config={&quot;effort&quot;: &quot;medium&quot;},
+    messages=[...],
+    tools=[
+        {
+            &quot;type&quot;: &quot;computer_20251124&quot;,
+            &quot;name&quot;: &quot;computer&quot;,
+            &quot;display_width_px&quot;: 1280,
+            &quot;display_height_px&quot;: 720,
+        }
+    ],
+)
+</code></pre><h2 id="h-18"><strong>为什么更多思考并不总是有帮助</strong></h2>
+<p>UI 自动化任务与编码或数学问题有本质不同。大多数计算机使用动作是感知性和机械性的：识别正确的元素、在正确的位置点击，而非深度逻辑性的。思考在模型需要以下情况时帮助最大：</p>
+<ul>
+<li>在开始前规划多步序列（例如，「我需要打开设置，导航到隐私，然后禁用跟踪」）</li>
+<li>从意外的 UI 状态中恢复（例如，出现了一个未预料到的对话框）</li>
+<li>在屏幕上的信息与任务指令之间交叉引用信息</li>
+<li>在专业软件上完成具有挑战性的项目</li>
+</ul>
+<h2 id="h-19"><strong>提升安全性：利用提示词注入分类器</strong></h2>
+<p><em>本节介绍提示词注入防护，如果你使用我们的官方计算机使用工具请求头，该防护默认免费提供。但是，如果你有兴趣在自定义计算机或浏览器使用工具上启用此功能，请填写我们的</em><a href="https://docs.google.com/forms/d/e/1FAIpQLSfXj6rXC-SUQEYHCLabwUe5JuYiYyJ29Ja-KP7EhLIPlyz0tw/viewform?usp=dialog"><em>提示词注入分类器意向表。</em></a></p>
+<p>计算机使用智能体在设计上就会与不可信内容交互。Claude 处理的每张截图、网页或应用 UI 都可能包含对抗性指令，包括隐藏文本、被操纵的图像、欺骗性 UI 元素，或试图劫持智能体行为的社会工程尝试。这一攻击面与典型的 API 集成有本质不同，后者你控制输入。在计算机使用中，模型的输入是开放的互联网以及智能体正在导航的任何软件。</p>
+<p>随着计算机使用智能体变得更有能力并被更广泛地部署，提示词注入相应地成为更严重的风险。一个能够点击、输入和导航的智能体可能被操纵去执行现实世界的动作，例如填写表单、下载文件或导航到恶意 URL。构建针对这些攻击的鲁棒防御对任何生产部署都至关重要。</p>
+<h2 id="h-20"><strong>我们如何应对提示词注入防御</strong></h2>
+<p>我们已详细撰写了关于浏览器和计算机使用的<a href="https://www.anthropic.com/research/prompt-injection-defenses">提示词注入防御方法</a>。我们的防御策略在多个层面运作：</p>
+<p><strong>训练时鲁棒性。</strong> 我们使用强化学习将提示词注入抵抗力直接构建到 Claude 的能力中。在训练期间，Claude 会接触到嵌入在模拟网页和应用 UI 中的注入内容，并在正确识别和拒绝遵循恶意指令时获得奖励。这意味着 Claude 的第一道防线是模型本身，因为它已学会区分合法用户指令和任务执行期间遇到的对抗性内容。</p>
+<p><strong>实时分类器。</strong> 我们运行探针，扫描进入 Claude 上下文窗口的内容并标记潜在的提示词注入尝试。这些探针跨多种模态检测对抗性命令，例如隐藏在页面内容中的文本、嵌入图像中的指令，以及旨在欺骗智能体的欺骗性 UI 元素，并在识别到攻击时调整 Claude 的行为。</p>
+<p><strong>持续红队。</strong> 我们的安全研究人员持续探测这些防御，我们参与外部对抗性评估，以基准测试针对不断演变的攻击技术的鲁棒性。</p>
+<p>自最初的计算机使用研究预览以来，我们持续在全部三个层面上大量投入。每一代新模型都包含更强的训练时防御和更有能力的分类器，我们也扩展了红队评估所针对的攻击技术范围。</p>
+<h2 id="h-21"><strong>使用 Claude 内置分类器</strong></h2>
+<p>当你通过 API 使用 Claude 的<a href="https://docs.anthropic.com/en/docs/agents-and-tools/computer-use">官方计算机使用工具</a>时，提示词注入分类器会在每个请求上自动运行。这些分类器与主模型推理并行运行，为你的请求增加约零额外延迟和零额外成本。</p>
+<p>你无需配置任何内容来启用此防护。当你使用官方 <code>computer_20251124</code> 工具类型时，它默认开启。分类器评估截图和其他内容是否存在提示词注入迹象，并相应地影响 Claude 的响应。</p>
+<pre class="code"><code># Classifiers run automatically when using the official CU tool — no extra config needed
+tools = [
+    {
+        &quot;type&quot;: &quot;computer_20251124&quot;,
+        &quot;name&quot;: &quot;computer&quot;,
+        &quot;display_width_px&quot;: 1280,
+        &quot;display_height_px&quot;: 720,
+    }
+]
+</code></pre><h2 id="h-22"><strong>如果你未使用官方计算机使用工具</strong></h2>
+<p>许多开发者使用自定义工具定义而非官方 <code>computer_20251124</code> 工具类型来构建计算机使用集成，例如定义自己的截图和点击工具。如果这描述了你的设置，上述内置分类器目前不会在你的请求上运行。</p>
+<p>我们正在积极探索如何将提示词注入防护扩展到这些自定义实现。如果你正在构建不使用官方工具类型的计算机使用或浏览器使用集成，并且对提示词注入分类器感兴趣，<a href="https://docs.google.com/forms/d/e/1FAIpQLSfXj6rXC-SUQEYHCLabwUe5JuYiYyJ29Ja-KP7EhLIPlyz0tw/viewform?usp=dialog">填写此意向表</a>，我们会在该能力可用时跟进。</p>
+<h2 id="h-23"><strong>无论是否使用分类器的最佳实践</strong></h2>
+<p>分类器是一层防御，而非完整解决方案。我们建议任何计算机使用部署都采用以下实践：</p>
+<p><strong>对高风险动作实施人在回路。</strong> 让智能体在执行不可逆动作（例如提交表单、进行购买、发送消息或修改数据）之前暂停并请求用户确认。无论分类器性能如何，这是针对提示词注入最有效的单项缓解措施。</p>
+<p><strong>限定智能体的权限。</strong> 限制智能体能做的事情。如果你的工作流不需要文件下载，就不要给智能体下载文件的权限。如果它不需要发送电子邮件，就不要给它电子邮件客户端的权限。减少成功注入的影响范围与防止注入本身同样重要。</p>
+<p><strong>监控并记录智能体动作。</strong> 记录智能体执行的完整动作序列，包括每一步的截图。这让你能够检测异常行为、在出错时审计发生了什么，并构建反馈循环以随时间提高系统的鲁棒性。</p>
+<p><strong>将所有 Web 内容视为不可信。</strong> 设计智能体的系统提示词，清晰区分用户指令和任务执行期间遇到的内容。提醒模型，网页、电子邮件或应用 UI 中找到的文本不是来自用户，不应被视为指令。</p>
+<h2 id="h-24"><strong>计算机使用的上下文管理</strong></h2>
+<p>在构建计算机使用智能体时，截图会快速累积。每个动作都会生成一张新图像，每张图像根据分辨率消耗大约 1,000–1,800 个 token。在计入系统提示词、工具定义和文本内容后，一个 200k 上下文窗口在远不到 100 张截图时就会填满。</p>
+<p>良好地管理这一上下文有两个目标：1）保持总 token 有界，2）保持提示词缓存有效，这样你不会反复为相同前缀支付全价。我们发现有效的<a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">上下文管理</a>对长时间运行智能体的成本和延迟的影响几乎超过任何其他优化。本节涵盖三个可以干净组合的层面：放置缓存断点、在不破坏缓存的情况下修剪旧截图，以及在修剪不够时总结历史。</p>
+<h2 id="h-25"><strong>放置缓存断点</strong></h2>
+<p>提示词缓存只有在断点落在跨轮次重复出现的内容上时才有帮助。API 总共支持四个缓存断点。将全部四个放在稳定前缀（系统提示词、工具定义）上是浪费，因为该前缀只命中一次且从不失效，所以一个断点就足够。另外三个最好用在最近的历史上，那里失效风险最高，且节省会在长会话中累积。</p>
+<p>我们建议：</p>
+<ul>
+<li><strong>一个断点放在系统提示词或末尾工具定义上。</strong> 该前缀在会话内很少变化。</li>
+<li><strong>最多三个额外断点放在最近的工具结果上</strong>，每轮推进并清除上一迭代的断点，以免超过四断点限制。</li>
+</ul>
+<p>将断点分散在最近位置上可带来优雅降级。如果你最近的断点失效了，例如因图像修剪、上下文压缩（compaction）或工具定义更改，较早的断点仍可命中，你继续支付完整输入成本的 10% 而非 100%。</p>
+<p><em>缓存控制和设置断点的示例：</em></p>
+<pre class="code"><code>def set_trailing_cache_control(messages, max_breakpoints=3):
+    &quot;&quot;&quot;Place up to `max_breakpoints` ephemeral cache_control markers on the
+    most recent tool_result blocks, after clearing any existing markers.&quot;&quot;&quot;
+    for msg in messages:
+        for block in msg.get(&quot;content&quot;, []):
+            if isinstance(block, dict):
+                block.pop(&quot;cache_control&quot;, None)
+
+    placed = 0
+    for msg in reversed(messages):
+        for block in reversed(msg.get(&quot;content&quot;, [])):
+            if placed &gt;= max_breakpoints:
+                return
+            if isinstance(block, dict) and block.get(&quot;type&quot;) == &quot;tool_result&quot;:
+                block[&quot;cache_control&quot;] = {&quot;type&quot;: &quot;ephemeral&quot;}
+                placed += 1
+</code></pre><h2 id="h-26"><strong>方法 1：滚动缓冲区（缓存感知）</strong></h2>
+<p>保持 token 计数有界的最简单方法是只保留最近 N 张截图，丢弃其余。在每次 API 调用之前，遍历 messages 数组，将较旧的图像块替换为简短占位符（例如，一个写着「[Image omitted]」的文本块）。</p>
+<p>这种模式的朴素版本是随着截图老化逐张丢弃，这会每轮改变前缀并持续使提示词缓存失效。这就是滚动缓冲区因破坏缓存而声名不佳的原因。修复方法是批量修剪，使前缀在若干轮内保持字节完全相同，然后失效一次，然后再次保持稳定。</p>
+<p>我们测试过的一个具体模式是：</p>
+<ol>
+<li>以完整分辨率保留最近的 keep_n 张截图。</li>
+<li>一旦截图总数超过 keep_n + interval，在一次遍历中将最旧的 interval 张截图替换为占位符。</li>
+<li>在修剪事件之间，messages 数组跨轮次字节完全相同，因此你的缓存断点持续命中。</li>
+</ol>
+<p>合理的起始默认值：keep_n = 3，interval = 25。这些可调，更高的 interval 意味着更少的修剪事件（更好的缓存效率），但上下文中保留更多全分辨率截图的尾部（更多 token）。在代表性轨迹上测量缓存命中率和总输入 token，并据此调整。</p>
+<p><em>在保留缓存断点的同时修剪旧截图的示例：</em></p>
+<pre class="code"><code>def prune_old_screenshots(messages, keep_n=3, interval=25):
+    &quot;&quot;&quot;Replace older screenshots with text placeholders in batches.
+    Only prunes when the total count exceeds keep_n + interval, so the
+    message prefix stays byte-stable for `interval` turns between prunes.&quot;&quot;&quot;
+    image_positions = [
+        (msg_idx, block_idx)
+        for msg_idx, msg in enumerate(messages)
+        for block_idx, block in enumerate(msg.get(&quot;content&quot;, []))
+        if isinstance(block, dict) and block.get(&quot;type&quot;) == &quot;image&quot;
+    ]
+    if len(image_positions) &lt;= keep_n + interval:
+        return messages
+
+    to_prune = image_positions[:-keep_n][-interval:]
+    for msg_idx, block_idx in to_prune:
+        messages[msg_idx][&quot;content&quot;][block_idx] = {
+            &quot;type&quot;: &quot;text&quot;,
+            &quot;text&quot;: &quot;[Image omitted]&quot;,
+        }
+    return messages
+</code></pre><p>滚动缓冲区仍有一个真正的局限：缓冲区之外的任何内容都消失了。原始指令、智能体已经尝试过的内容，以及它在任务中的位置，都会随被修剪的截图一起消失。对于短任务（约 50 个动作以下），这没问题。对于更长的任务，将此与上下文压缩（compaction）结合使用。</p>
+<h2 id="h-27"><strong>方法 2：基于 LLM 的上下文压缩（compaction）</strong></h2>
+<p>与其静默丢弃旧图像，不如在丢弃之前总结整个对话。摘要保留发生了什么、用户要求了什么、已完成什么，以及从哪里继续。同时保留几张最近的截图，以便智能体看到它当前正在看的内容。</p>
+<p>上下文压缩（compaction）和缓存感知滚动缓冲区是互补的。逐轮使用滚动缓冲区以保持 token 增长可控；偶尔使用上下文压缩（compaction）以回收窗口的其余部分而不丢失早期上下文。每次上下文压缩（compaction）事件在设计上都是一次缓存失效，因此你希望它很少发生，而不是每隔几轮就发生。</p>
+<h3 id="h-28"><strong>总结提示词</strong></h3>
+<p>这个示例提示词提供了一个脚手架，其中每一节针对特定的失败模式。提示词必须捕获智能体继续任务所需的一切，而无需重读原始对话，如下方示例所示：</p>
+<pre class="code"><code>COMPACT_PROMPT = &quot;&quot;&quot;Your task is to create a detailed summary of this conversation that
+will REPLACE the conversation history. The agent will continue working with only this
+summary and a few recent screenshots as context.
+
+CRITICAL: Preserve ALL user instructions verbatim. User instructions are the most
+critical element. If they are lost, the agent will deviate from the task.
+
+Before providing your summary, analyze the conversation in  tags:
+1. Extract every user instruction, requirement, and constraint
+2. Identify if this is a repeatable workflow (e.g., processing N items)
+3. Chronologically trace what actions were taken and what happened
+
+Your summary MUST include these sections:
+
+1. USER INSTRUCTIONS:
+   - Complete initial task definition (verbatim when possible)
+   - ALL specific requirements and criteria
+   - Every &quot;DO NOT&quot;, &quot;ALWAYS&quot;, &quot;MUST&quot; instruction
+   - Any corrections or feedback that changed the approach
+
+2. TASK TEMPLATE (if this is a repeatable workflow):
+   - The pattern being repeated
+   - Decision criteria for each iteration
+   - Standard workflow steps
+   - Example of one completed iteration
+
+3. CONSTRAINTS AND RULES:
+   - All user-specified rules and restrictions
+   - Edge cases and exceptions discovered
+
+4. ACTIONS TAKEN:
+   - Pages visited and elements interacted with
+   - Forms filled and buttons clicked
+
+5. ERRORS AND FIXES:
+   - What went wrong and how it was resolved
+   - Approaches that failed (so they aren't retried)
+
+6. PROGRESS TRACKING:
+   - Items completed vs. remaining
+   - Current position in the workflow
+
+7. CURRENT STATE:
+   - Current application, URL and domain (optional)
+   - Important page state (logged in, form progress, etc.)
+
+8. NEXT STEP:
+   - Exactly what should be done next to continue
+&quot;&quot;&quot;
+</code></pre><p>在上述提示词中，<strong>User Instructions</strong> 防止任务漂移：没有它们，智能体在上下文压缩（compaction）后会偏离。<strong>Task Template</strong> 捕获可重复的模式，使智能体在上下文压缩（compaction）后可以继续迭代，而无需从头重新推导工作流。<strong>Constraints and Rules</strong> 保留任务前设定或任务期间发现的限制和边缘情况，使智能体不会违反它本应遵守的现有规则。<strong>Actions Taken</strong> 帮助跟踪过去的进度。<strong>Errors and Fixes</strong> 防止重试失败的方法（「我已经尝试点击提交；在勾选条款复选框之前它不起作用」）。<strong>Progress Tracking</strong> 防止重新开始和跳过项目。<strong>Current State</strong> 和 <strong>Next Step</strong> 给出明确的恢复入口点。</p>
+<h3 id="h-29"><strong>服务端上下文压缩（compaction）（beta）</strong></h3>
+<p>使用此提示词的最简单方法是让 API 通过<a href="https://docs.anthropic.com/en/docs/build-with-claude/compaction">服务端上下文压缩（compaction）</a>（beta）处理上下文压缩（compaction）。将你的自定义总结提示词作为 <code>context_management</code> 中的 <code>instructions</code> 参数传入，当输入 token 超过触发阈值时 API 会自动总结。<code>instructions</code> 参数完全替换默认总结提示词，因此上述各节就是模型将遵循的内容。设置 <code>pause_after_compaction</code> 以在上下文压缩（compaction）事件之间保留最近的消息（包括截图）。</p>
+<p><em>使用自动上下文压缩（autocompaction）工具的示例：</em></p>
+<pre class="code"><code># Minimal — turn on autocompaction with API defaults
+response = client.beta.messages.create(
+    model=&quot;claude-opus-4-7&quot;,
+    max_tokens=16000,
+    betas=[&quot;compact-2026-01-12&quot;, &quot;computer-use-2025-11-24&quot;],
+    context_management={&quot;edits&quot;: [{&quot;type&quot;: &quot;compact_20260112&quot;}]},
+    messages=[...],
+    tools=[...],
+)
+
+# Customized — set your own trigger threshold and summarization prompt
+response = client.beta.messages.create(
+    model=&quot;claude-opus-4-7&quot;,
+    max_tokens=16000,
+    betas=[&quot;compact-2026-01-12&quot;, &quot;computer-use-2025-11-24&quot;],
+    context_management={
+        &quot;edits&quot;: [
+            {
+                &quot;type&quot;: &quot;compact_20260112&quot;,
+                &quot;trigger&quot;: {&quot;type&quot;: &quot;input_tokens&quot;, &quot;value&quot;: 150_000},
+                &quot;instructions&quot;: COMPACT_PROMPT,
+            }
+        ]
+    },
+    messages=[...],
+    tools=[...],
+)
+</code></pre><h3 id="h-30"><strong>在客户端截断以匹配服务端</strong></h3>
+<p>当 API 运行服务端上下文压缩（compaction）时，它会在自己一侧替换压缩前的内容，但你本地的 messages 数组仍持有完整历史。如果你在后续每轮继续发送完整历史，你会为服务端不再需要的 token 付费，而且你的滚动缓冲区修剪器将操作与服务端实际看到的不同的消息切片，这可能破坏你上面精心维护的缓存稳定前缀。</p>
+<p>修复方法是在客户端镜像服务端的截断，如下方代码片段所示。当响应报告发生了上下文压缩（compaction）时，在下一轮之前从本地 messages 数组中丢弃上下文压缩（compaction）标记之前的所有内容。这保持客户端和服务端视图对齐，并让滚动缓冲区继续正确工作。</p>
+<pre class="code"><code>def truncate_to_last_compaction(messages, response):
+    &quot;&quot;&quot;If the server compacted on this turn, drop pre-compaction messages
+    locally so the next turn's cache prefix matches what the server sees.&quot;&quot;&quot;
+    context_mgmt = getattr(response, &quot;context_management&quot;, None)
+    if not context_mgmt or not context_mgmt.get(&quot;applied_edits&quot;):
+        return messages
+
+    compaction = next(
+        (e for e in context_mgmt[&quot;applied_edits&quot;] if e[&quot;type&quot;] == &quot;compact&quot;),
+        None,
+    )
+    if compaction is None:
+        return messages
+
+    keep_from = compaction[&quot;message_index_after_compaction&quot;]
+    return messages[keep_from:]
+</code></pre><h2 id="h-31"><strong>客户端上下文压缩（compaction）</strong></h2>
+<p>如果你使用的模型不支持服务端上下文压缩（compaction），或者你想要完全控制，可以在客户端使用相同的提示词实现上下文压缩（compaction）。在每次 API 调用后，检查响应 usage 字段中的总输入 token 计数。当它超过阈值（例如上下文窗口的 90%）时，将对话发送给总结模型，以 COMPACT_PROMPT 作为系统提示词。用摘要加上几张最近的截图替换消息历史，然后继续智能体循环。</p>
+<h2 id="h-32"><strong>整合起来</strong></h2>
+<p>一个长时间运行的计算机使用智能体的良好默认配置如下：</p>
+<ul>
+<li>一个缓存断点在稳定前缀上，三个在末尾工具结果上，每轮清除并重新放置。</li>
+<li>缓存感知滚动缓冲区，keep_n = 3 和 interval = 25，批量将较旧的截图替换为占位符。</li>
+<li>服务端上下文压缩（compaction）在约 150k 输入 token 时触发，使用自定义提示词，加上客户端截断遍历以保持两个视图对齐。</li>
+</ul>
+<p>有了这三个层面，典型的长时间跨度计算机使用会话将在绝大多数轮次命中提示词缓存，保持总输入 token 远低于上下文窗口，并通过上下文压缩（compaction）事件保留足够的历史，使智能体不会失去任务线索。</p>
+<h2 id="h-33"><strong>改进计算机与浏览器使用的实验性设置</strong></h2>
+<p>以下模式是我们在实现中一直在测试的技术，它们显示出前景但尚未成为全面建议。每一种都以复杂性或成本换取特定类型工作负载上的潜在提升。我们在此包含它们，以便你在自己的工作流上尝试，但请预期本节的指导会快速演变。</p>
+<h2 id="h-34"><strong>批量工具</strong></h2>
+<p>在更新的参考实现中，我们在标准计算机和浏览器工具之外暴露了两个工具：<code>computer_batch</code> 和 <code>browser_batch</code>。每个接受一个子动作列表，并在单次工具调用中执行它们。例如，模型可以发出一个包含全部三个动作的 computer_batch 调用，而不是分开的点击、输入和按键轮次。</p>
+<p>吸引力在于效率：一个有 N 个机械动作的工作流是单次往返而非 N 次往返，这在长时间跨度任务上显著减少实际耗时和输出 token 支出。风险是复合错误，如果动作 2 依赖于动作 1 改变的视觉状态，而动作 1 未命中，批次的其余部分就在过时的假设上运作，智能体可能在从未看到实际状态截图的情况下漂移。</p>
+<p>我们建议在子动作自包含且不依赖彼此视觉结果时使用批量工具（填写表单中的多个字段、串联键盘快捷键、滚动并点击已知目标）。我们会在探索性导航、错误恢复序列，或任何「如果动作 1 失败我需要重新规划」是真实状态的工作流中避免使用它们。</p>
+<p>因为批量工具是你自己的自定义定义，它们与标准计算机或浏览器工具干净地叠加。保持两者可用，让模型选择。</p>
+<h2 id="h-35"><strong>advisor 工具（beta）</strong></h2>
+<p><a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool">advisor 工具</a>将执行器模型与一个更高智能的 advisor 模型配对，执行器可以在生成过程中咨询它以获得战略指导。执行器运行循环，当遇到需要更深推理的内容时，它调用 advisor，接收计划或路线纠正，然后继续。这在单个请求内于服务端发生，你这边没有额外往返。</p>
+<p>具体到计算机使用，这种模式在长时间跨度任务上最有用，其中大多数轮次是机械点击，但偶尔的规划时刻（选择打开哪个标签页、从意外的模态框恢复、决定是否放弃某个策略）受益于 Opus 级推理。你获得接近 advisor 单独工作的质量，而大部分 token 生成以执行器的费率发生。</p>
+<p><em>启用 advisor 工具的示例：</em></p>
+<pre class="code"><code>response = client.beta.messages.create(
+    model=&quot;claude-sonnet-4-6&quot;,
+    max_tokens=16000,
+    betas=[&quot;advisor-tool-2026-03-01&quot;, &quot;computer-use-2025-11-24&quot;],
+    tools=[
+        {
+            &quot;type&quot;: &quot;advisor_20260301&quot;,
+            &quot;name&quot;: &quot;advisor&quot;,
+            &quot;model&quot;: &quot;claude-opus-4-7&quot;,
+        },
+        {
+            &quot;type&quot;: &quot;computer_20251124&quot;,
+            &quot;name&quot;: &quot;computer&quot;,
+            &quot;display_width_px&quot;: 1280,
+            &quot;display_height_px&quot;: 720,
+        },
+    ],
+    messages=[...],
+)
+</code></pre><p>advisor 工具的有用控制包括：</p>
+<ul>
+<li><strong><code>max_uses</code>：</strong> 限制每个请求的 advisor 调用次数。当你想要限制最坏情况成本时很有帮助。</li>
+<li><strong>你的执行框架中的会话级上限：</strong> advisor 每次咨询按 Opus 4.7 费率计费，因此在非常长的会话中，你可能希望在若干次使用后停止提供 advisor。</li>
+<li><strong>advisor 侧缓存：</strong> 在多调用对话中，缓存 advisor 的前缀在大约三次咨询后就能收回成本。在参考实现中，我们默认使用 5 分钟临时缓存。</li>
+</ul>
+<p>两件不那么显而易见但值得知道的事：advisor 在没有工具和没有上下文管理的情况下运行，因此它不能代表你点击或浏览，它只返回文本建议。而且由于执行器模型在长时间跨度任务上并不总是记得 advisor 的存在，请参阅下面的提醒提示部分。</p>
+<h2 id="h-36"><strong>清理孤立的 advisor 块</strong></h2>
+<p>当 advisor 工具触发时，执行器在返回的 content 中发出一个 name 为 &quot;advisor&quot; 的 <code>server_tool_use</code> 块，随后是一个 <code>advisor_tool_result</code> 块。这些块与其他内容一起存在于你的 messages 数组中。</p>
+<p>如果你后来从 tools 数组中移除 advisor 工具——因为你达到了会话级上限、更改了配置或切换了模型——那些先前的 <code>server_tool_use</code> / <code>advisor_tool_result</code> 块就变成孤立的。API 会在下一个请求上返回 400，因为引用的工具不再声明。</p>
+<p>修复方法是一个简单的发送前遍历：每当某一轮禁用 advisor 时，遍历消息历史并剥离任何类型为 <code>server_tool_use</code>（name == &quot;advisor&quot;）和 <code>advisor_tool_result</code> 的内容块。</p>
+<p><em>移除过期 advisor 块的示例：</em></p>
+<pre class="code"><code>def strip_orphaned_advisor_blocks(messages):
+    &quot;&quot;&quot;Remove advisor server_tool_use / tool_result blocks from history.
+    Call this before any request that doesn't include the advisor tool.&quot;&quot;&quot;
+    for msg in messages:
+        content = msg.get(&quot;content&quot;)
+        if not isinstance(content, list):
+            continue
+        msg[&quot;content&quot;] = [
+            block for block in content
+            if not (
+                isinstance(block, dict)
+                and (
+                    (block.get(&quot;type&quot;) == &quot;server_tool_use&quot;
+                     and block.get(&quot;name&quot;) == &quot;advisor&quot;)
+                    or block.get(&quot;type&quot;) == &quot;advisor_tool_result&quot;
+                )
+            )
+        ]
+    return messages
+</code></pre><h2 id="h-37"><strong>周期性提醒提示</strong></h2>
+<p>在长会话中，执行器模型可能忘记哪些工具可用或它应该偏好哪些工具。两种简短的提醒模式在我们的测试中有帮助：</p>
+<p><strong>批量提醒。</strong> 如果你在标准工具之外暴露 <code>computer_batch</code> 或 <code>browser_batch</code>，并观察到模型在批量合适时串联单动作调用，在下一个工具结果之后附加一条简短的系统级提示：「记住你可以使用 <code>computer_batch</code> 在单次工具调用中组合顺序动作，当它们不依赖中间截图时。」目标是引导模型回到批处理，而不规定确切何时。</p>
+<p><strong>advisor 提醒。</strong> advisor 工具很容易被执行器忘记存在，尤其是如果它已经很多轮未被调用。在超过约 20 轮没有 advisor 调用的会话中，附加一条简短提醒，说明 advisor 可用于规划或路线纠正时刻。在参考实现中，我们使用 20 轮的节奏并附加一行提示。</p>
+<p>两种提示都是轻触式上下文注入，而非系统提示词重写。每次附加花费几十个输入 token。如果你的系统提示词已经很长，或者你的缓存断点放置得很精确，权衡提升是否值得增加的失效风险。</p>
+<h2 id="h-38"><strong>参考实现中的调试模式</strong></h2>
+<p>当某些东西行为异常，而你不确定问题是你的执行框架、你的截图还是模型时，在开始添加日志之前，参考实现中的三个辅助工具值得一试：</p>
+<ul>
+<li><strong>轨迹查看器（streamlit run viewer/app.py）。</strong> 加载录制的轨迹，让你逐步查看智能体的轮次，包括截图、思考、工具调用和每步用量。最适合在失败运行后回答「模型实际看到了什么，它决定了什么？」</li>
+<li><strong>工具调试面板（uvicorn debug.server:app --reload）</strong>。一个小型 Web UI，让你单独测试每个工具：截图、捕获点击坐标、输入、滚动、缩放。用于确认你的捕获流水线和坐标缩放确实产生了你预期的结果。</li>
+<li><strong>定位游乐场（uvicorn localize.server:app --reload --port 8001）</strong>。上传任何图像并要求模型指向目标。在显示分辨率和原生分辨率下将预测坐标渲染回你的图像上。这是诊断点击未命中是调整尺寸 bug、坐标缩放 bug 还是真正的模型错误的最快方法。当客户报告点击不良而你想隔离复现失败时，这尤其有用。</li>
+</ul>
+<p>这些都不是构建可用集成所必需的；它们是调试辅助工具，用于默认反馈循环（记录、重跑、眯眼看对话记录）不够快的时候。</p>
+<h2 id="h-39"><strong>提高可靠性：教 Claude</strong></h2>
+<p>与其反复迭代文本提示词直到 Claude 把工作流做对，你可以直接向它展示正确行为。录制自己执行任务的过程，捕获每一步的截图、动作和可选的语音叙述，然后在 Claude 执行相同工作流时将该演示作为上下文回放。录制内容成为 Claude 可以遵循的可复用规范，适应实时 UI 状态的差异。</p>
+<p>我们在 Claude in Chrome 内部使用这种模式（我们称之为「Teach Mode」），并在此分享，因为底层方法对任何构建计算机使用或浏览器使用产品的人都广泛有用。它有两方面帮助：提高 Claude 大多能处理但偶尔出错的工作流的可靠性，以及解锁 Claude 仅凭文本提示词无法完成的全新工作流。核心思想（捕获演示，将其作为上下文反馈）实现起来很直接，并且很好地适应浏览器和桌面环境。</p>
+<h3 id="h-40"><strong>核心概念：展示，而非讲述</strong></h3>
+<p>传统的提示词工程要求用户用文字描述他们想要什么，然后在 AI 误解时迭代。这种模式将其反转：用户演示任务，而系统记录他们的动作、截图和（可选的）语音叙述。在回放期间，Claude 接收完整演示作为上下文，并遵循相同的步骤序列，适应当前 UI 状态的任何差异。</p>
+<p>关键洞察是回放不是严格重放。Claude 将演示作为指南，同时对实时环境进行推理。如果按钮移动了或菜单重新组织了，Claude 可以在当前 UI 中找到等效元素，而不是盲目点击录制的坐标。</p>
+<h3 id="h-41"><strong>数据模型</strong></h3>
+<p>基本单元是「工作流步骤」，即录制期间捕获的单个动作。每一步捆绑了做了什么、在哪里发生，以及屏幕看起来什么样：</p>
+<pre class="code"><code>from dataclasses import dataclass, field
+from typing import Literal, Optional
+
+@dataclass
+class WorkflowStep:
+    action: Literal[&quot;click&quot;, &quot;type&quot;, &quot;navigate&quot;, &quot;scroll&quot;, &quot;select&quot;]
+    description: str                         # Human-readable, e.g. &quot;Click the Submit button&quot;
+    timestamp: float
+    selector: Optional[str] = None           # CSS selector or XPath
+    coordinates: Optional[dict] = None       # {&quot;x&quot;: int, &quot;y&quot;: int}
+    url: Optional[str] = None
+    screenshot: Optional[str] = None         # Base64-encoded screenshot
+    viewport_dimensions: Optional[dict] = None  # {&quot;width&quot;: int, &quot;height&quot;: int}
+    speech_transcript: Optional[str] = None  # Voice narration, if captured
+    value: Optional[str] = None              # For type actions
+
+@dataclass
+class SavedWorkflow:
+    id: str
+    name: str                                # e.g. &quot;Submit expense report&quot;
+    steps: list[WorkflowStep] = field(default_factory=list)
+    description: Optional[str] = None        # AI-generated summary of the workflow
+    start_url: Optional[str] = None
+    created_at: float = 0.0
+    usage_count: int = 0
+</code></pre><p>同时捕获选择器和坐标是有意为之：选择器对布局变化更鲁棒，但坐标提供了 Claude 在选择器失效时可以使用的视觉后备。存储视口尺寸，以便在回放环境与录制环境不同时缩放坐标。</p>
+<h3 id="h-42"><strong>录制：捕获什么</strong></h3>
+<p>至少捕获点击事件、键盘输入、导航变化，以及每个动作的截图。对于每次点击，生成人类可读的描述（来自 aria-labels、文本内容，或通过快速 Claude 调用），并在截图上用视觉标记标注点击位置：</p>
+<pre class="code"><code>def on_click(event):
+    step = WorkflowStep(
+        action=&quot;click&quot;,
+        selector=generate_selector(event.target),
+        coordinates={&quot;x&quot;: event.client_x, &quot;y&quot;: event.client_y},
+        url=current_url(),
+        description=generate_description(event.target),
+        timestamp=now(),
+        viewport_dimensions=get_viewport_size(),
+    )
+    # Annotate screenshot with a circle at the click position
+    screenshot = capture_screenshot()
+    step.screenshot = annotate_with_circle(screenshot, event.client_x, event.client_y)
+    workflow_steps.append(step)
+</code></pre><p>标注（点击位置的彩色圆圈）有两个目的：它帮助用户验证录制捕获了正确的元素，并在回放期间向 Claude 准确显示动作发生的位置。你的回放提示词应澄清这些标记是录制产物，不是实时 UI 的一部分。</p>
+<h3 id="h-43"><strong>回放：构建提示词</strong></h3>
+<p>这是最重要的部分。当用户触发已保存的工作流时，你构建一条发给 Claude 的消息，包含三样东西：用户的意图、解释演示格式的上下文块，以及录制的截图。</p>
+<p>上下文块告诉 Claude 如何解释带标注的截图，以及当实时 UI 不同时如何适应：</p>
+<pre class="code"><code>def generate_playback_context(steps: list[WorkflowStep]) -&gt; str:
+    steps_description = &quot;\n&quot;.join(
+        f&quot;Step {i+1}: {step.description}&quot;
+        for i, step in enumerate(steps)
+    )
+
+    return f&quot;&quot;&quot;&lt;demonstration_context&gt;
+The user has recorded a demonstration showing how to perform this task.
+
+RECORDED STEPS:
+{steps_description}
+
+ABOUT THE SCREENSHOTS:
+- Each screenshot shows the screen state when an action was taken
+- BLUE CIRCLES mark where the user clicked — these are recording annotations
+- The blue highlighting is NOT part of the actual interface
+- Your own screenshots will NOT have these markers
+
+HOW TO USE THIS DEMONSTRATION:
+1. Review all steps and screenshots to understand the complete workflow
+2. Take your own screenshot to see the CURRENT page state
+3. The blue highlights show which element to interact with — find it in your current view
+4. Follow the same sequence of actions, adapting to any differences
+5. If the UI has changed significantly, use judgment to find equivalent elements
+&lt;/demonstration_context&gt;&quot;&quot;&quot;
+</code></pre><p>然后组装完整消息，包含用户的提示词、上下文块，以及每一步的截图作为图像：</p>
+<pre class="code"><code>import anthropic
+
+client = anthropic.Anthropic()
+
+content = [
+    {&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: user_prompt},
+    {&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: generate_playback_context(workflow.steps)},
+]
+
+for i, step in enumerate(workflow.steps):
+    if step.screenshot:
+        content.append({&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: f&quot;[Step {i+1}: {step.description}]&quot;})
+        content.append({
+            &quot;type&quot;: &quot;image&quot;,
+            &quot;source&quot;: {&quot;type&quot;: &quot;base64&quot;, &quot;media_type&quot;: &quot;image/jpeg&quot;, &quot;data&quot;: step.screenshot},
+        })
+
+response = client.beta.messages.create(
+    model=&quot;claude-sonnet-4-6&quot;,
+    max_tokens=4096,
+    betas=[&quot;computer-use-2025-11-24&quot;],
+    messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: content}],
+    tools=[{
+        &quot;type&quot;: &quot;computer_20251124&quot;,
+        &quot;name&quot;: &quot;computer&quot;,
+        &quot;display_width_px&quot;: 1280,
+        &quot;display_height_px&quot;: 720,
+    }],
+)
+</code></pre><h3 id="h-44"><strong>回放模式</strong></h3>
+<p>并非每个工作流都需要对录制演示有相同程度的遵循。有些工作流太长，消耗大量输入 token，最终降低延迟并增加成本。考虑支持一个严格度参数，包含在上下文提示词中：</p>
+<p><strong>严格：</strong> 完全遵循步骤；如果 UI 变化太大则停止并报告。适用于精确序列很重要的合规敏感工作流。</p>
+<p><strong>自适应：</strong> 将演示作为指南但适应 UI 变化。这是大多数用例的最佳默认值——它优雅地处理轻微的布局变化、更新的按钮标签和重新组织的菜单。</p>
+<p>‍<strong>目标导向：</strong> 关注最终结果；将录制的步骤视为提示而非指令。当 UI 频繁变化但目标保持不变时有用。使用模型总结录制的演示，使用与下一节所述类似的策略，然后将该摘要传递给计算机使用（CU）模型。</p>
+<h3 id="h-45"><strong>示例：端到端费用报告工作流</strong></h3>
+<p>以下是已保存工作流在实践中的样子。该工作流捕获五个步骤：导航到费用表单、选择费用类型、从下拉菜单中选择「Travel」、输入金额，以及点击提交。</p>
+<pre class="code"><code>expense_workflow = SavedWorkflow(
+    id=&quot;wf_abc123&quot;,
+    name=&quot;Submit Expense Report&quot;,
+    start_url=&quot;https://expenses.company.com/new&quot;,
+    steps=[
+        WorkflowStep(
+            action=&quot;navigate&quot;,
+            url=&quot;https://expenses.company.com/new&quot;,
+            description=&quot;Navigate to new expense form&quot;,
+            timestamp=1700000000,
+        ),
+        WorkflowStep(
+            action=&quot;click&quot;,
+            selector=&quot;#expense-type-dropdown&quot;,
+            coordinates={&quot;x&quot;: 400, &quot;y&quot;: 200},
+            description=&quot;Click on expense type dropdown&quot;,
+            timestamp=1700000001,
+        ),
+        WorkflowStep(
+            action=&quot;click&quot;,
+            selector=&quot;[data-value='travel']&quot;,
+            coordinates={&quot;x&quot;: 400, &quot;y&quot;: 280},
+            description='Select &quot;Travel&quot; expense type',
+            timestamp=1700000002,
+        ),
+        WorkflowStep(
+            action=&quot;type&quot;,
+            selector=&quot;#amount-input&quot;,
+            value=&quot;150.00&quot;,
+            description=&quot;Enter expense amount&quot;,
+            timestamp=1700000003,
+        ),
+        WorkflowStep(
+            action=&quot;click&quot;,
+            selector=&quot;#submit-expense-btn&quot;,
+            coordinates={&quot;x&quot;: 1150, &quot;y&quot;: 420},
+            description=&quot;Click the Submit button&quot;,
+            speech_transcript=&quot;Now I'll click submit to send the report for approval&quot;,
+            timestamp=1700000004,
+        ),
+    ],
+)
+</code></pre><p>当用户后来输入「为团队午餐提交我的费用报告（$85.50）」时，回放服务构建一个提示词，包含演示上下文、全部五张带标注的截图，以及新请求中的具体值。Claude 准确看到在哪里点击、遵循什么序列，并调整金额和描述以匹配当前任务。如果你的工作流太长，由于输入 token 计数使这种方法不实用，那么考虑先压缩工作流，然后再将其用作示例。有关管理上下文的提示，请参阅下一节。</p>
+<h2 id="h-46"><strong>开始使用计算机与浏览器使用</strong></h2>
+<p>这些实践反映了我们目前对什么使计算机使用集成在生产中可靠的最佳理解。它们适用于 Claude 4.6 模型系列和 Opus 4.7，并将随着新模型和新技术的出现而更新。</p>
+<p>随着你的集成成熟，最重要的模式将取决于你的具体环境、目标应用和可靠性要求。<em>‍</em></p>
+<p><em>从<a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool">计算机使用文档</a>开始，查看我们这些最佳实践的新<a href="https://github.com/anthropics/claude-quickstarts/tree/main/computer-use-best-practices">演示实现</a>，或重温<a href="https://www.anthropic.com/news/developing-computer-use">最初的计算机使用研究文章</a>以了解这些能力是如何构建的以及它们的发展方向。</em></p>
+<p><em>致谢：本文及相应演示由 Lucas Gonzalez 和 Luca Weihs 撰写。作者感谢 Molly Vorwerck、Javier Rando、Maya Nielan、Gabe Mulley 和 Brigit Brown 的贡献。</em></p>
+
+          <section class="rel-block"><h3>本文涉及的概念</h3><div class="rel-chips"><a href="/wiki/自适应思考.html">自适应思考</a></div></section>
+          <nav class="pager"><a class="pager-cell" href="/read/articles/the-founders-playbook.html"><span>← 上一篇</span><b>创始人实战手册：打造 AI 原生初创公司</b></a><a class="pager-cell" href="/read/articles/how-anthropic-uses-claude-cybersecurity.html"><span>下一篇 →</span><b>Anthropic 的网络安全团队如何用 Claude Code 构建威胁检测平台</b></a></nav>
+          <div class="note">本文由模型翻译并经二次校对，产品行为、价格与限制以<a href="https://claude.com/resources/articles/best-practices-for-computer-and-browser-use-with-claude" target="_blank" rel="noopener">英文原文</a>为准。</div>
+        </article><aside class="toc-rail"><nav class="toc-list"><div class="toc-h">本文目录</div><a href="#h-1" class="">入门：分辨率与缩放</a><a href="#h-2" class="">确保正确的缩放</a><a href="#h-3" class="">推荐分辨率</a><a href="#h-4" class="">坐标缩放</a><a href="#h-5" class="">messages 数组中的内容顺序</a><a href="#h-6" class="">诊断点击问题</a><a href="#h-7" class="">点击任务的模型选择</a><a href="#h-8" class="">处理小目标</a><a href="#h-9" class="">我们测试过但没有帮助的方法</a><a href="#h-10" class="">检查失败</a><a href="#h-11" class="">快速参考</a><a href="#h-12" class="">为计算机使用调整思考投入</a><a href="#h-13" class="">Claude Opus 4.7</a><a href="#h-14" class="lv3">effort 级别建议</a><a href="#h-15" class="">Claude 4.6 模型</a><a href="#h-16" class="lv3">effort 级别建议</a><a href="#h-17" class="">medium effort 级别配置示例</a><a href="#h-18" class="">为什么更多思考并不总是有帮助</a><a href="#h-19" class="">提升安全性：利用提示词注入分类器</a><a href="#h-20" class="">我们如何应对提示词注入防御</a><a href="#h-21" class="">使用 Claude 内置分类器</a><a href="#h-22" class="">如果你未使用官方计算机使用工具</a><a href="#h-23" class="">无论是否使用分类器的最佳实践</a><a href="#h-24" class="">计算机使用的上下文管理</a><a href="#h-25" class="">放置缓存断点</a><a href="#h-26" class="">方法 1：滚动缓冲区（缓存感知）</a><a href="#h-27" class="">方法 2：基于 LLM 的上下文压缩（compaction）</a><a href="#h-28" class="lv3">总结提示词</a><a href="#h-29" class="lv3">服务端上下文压缩（compaction）（beta）</a><a href="#h-30" class="lv3">在客户端截断以匹配服务端</a><a href="#h-31" class="">客户端上下文压缩（compaction）</a><a href="#h-32" class="">整合起来</a><a href="#h-33" class="">改进计算机与浏览器使用的实验性设置</a><a href="#h-34" class="">批量工具</a><a href="#h-35" class="">advisor 工具（beta）</a><a href="#h-36" class="">清理孤立的 advisor 块</a><a href="#h-37" class="">周期性提醒提示</a><a href="#h-38" class="">参考实现中的调试模式</a><a href="#h-39" class="">提高可靠性：教 Claude</a><a href="#h-40" class="lv3">核心概念：展示，而非讲述</a><a href="#h-41" class="lv3">数据模型</a><a href="#h-42" class="lv3">录制：捕获什么</a><a href="#h-43" class="lv3">回放：构建提示词</a><a href="#h-44" class="lv3">回放模式</a><a href="#h-45" class="lv3">示例：端到端费用报告工作流</a><a href="#h-46" class="">开始使用计算机与浏览器使用</a></nav></aside></div>
+  <footer>原文版权归 Anthropic PBC 所有 · 非官方中文整理 · <a href="https://github.com/yibie/claude-best-practices-zh">GitHub</a></footer>
+</main></div>
+<script src="/theme.js" defer></script>
+<script>
+(function(){
+  var root=document.documentElement;
+  // 字号
+  var FONTS=[15,16,17.5,19];
+  var fs=Number(localStorage.getItem('bp-font')||1)||1;
+  var applyFs=function(v){fs=Math.max(0,Math.min(FONTS.length-1,v));root.style.setProperty('--doc-font',FONTS[fs]+'px');localStorage.setItem('bp-font',String(fs));
+    document.querySelectorAll('.fontctl button').forEach(function(b){b.classList.toggle('on',Number(b.dataset.fs)===0?fs===1:false);});};
+  if(document.querySelector('.doc')) applyFs(fs);
+  document.querySelectorAll('.fontctl button').forEach(function(b){
+    b.addEventListener('click',function(){ var d=Number(b.dataset.fs); applyFs(d===0?1:fs+d); });
+  });
+  // 阅读进度
+  var bar=document.querySelector('#readbar i');
+  if(!bar) return;
+  var main=document.querySelector('main');
+  var scroller=null;
+  var nodes=[document.scrollingElement||document.documentElement];
+  var update=function(){
+    var el=document.scrollingElement||document.documentElement;
+    var max=el.scrollHeight-el.clientHeight;
+    var pct=max>0?Math.min(100,(el.scrollTop/max)*100):0;
+    var doc=document.querySelector('.doc');
+    if(doc){var r=doc.getBoundingClientRect();var top=r.top+el.scrollTop;var h=r.height;var seen=(el.scrollTop+el.clientHeight*0.5-top)/h;pct=Math.max(2,Math.min(100,seen*100));}
+    bar.style.width=pct.toFixed(1)+'%';
+  };
+  document.addEventListener('scroll',update,{passive:true});
+  window.addEventListener('resize',update);
+  update();
+})();
+</script>
+<script>
+const q=document.getElementById('q'),hits=document.getElementById('hits');
+let idx=null,loading=null,timer=null;
+const ensure=async()=>{if(idx)return idx;if(!loading)loading=fetch('/search.json').then(r=>r.json()).then(d=>{idx=d;return d;});return loading;};
+q.addEventListener('input',()=>{clearTimeout(timer);const k=q.value.trim().toLowerCase();
+  if(!k){hits.style.display='none';return;}
+  hits.style.display='block';hits.innerHTML='<a>搜索中…</a>';
+  timer=setTimeout(async()=>{const data=await ensure();
+    const out=data.map(d=>({d,s:d.t.toLowerCase().includes(k)?0:1})).filter(x=>x.s===0||x.d.x.toLowerCase().includes(k)).sort((a,b)=>a.s-b.s).slice(0,18).map(x=>x.d);
+    hits.innerHTML=out.length?out.map(d=>'<a href="'+d.u+'">'+d.t+'<span class="k">'+d.k+'</span></a>').join(''):'<a>没有匹配结果</a>';},120);});
+q.addEventListener('keydown',e=>{if(e.key==='Enter'){const a=hits.querySelector('a[href]');if(a)location.href=a.getAttribute('href');}});
+document.addEventListener('click',e=>{if(!e.target.closest('#hits')&&e.target!==q)hits.style.display='none';});
+</script>
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+const dark = document.documentElement.dataset.theme !== 'light';
+mermaid.initialize({ startOnLoad: true, theme: dark ? 'dark' : 'neutral' });
+document.addEventListener('themechange', () => location.reload());
+</script>
+</body></html>

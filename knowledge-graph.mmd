@@ -1,0 +1,118 @@
+```mermaid
+graph LR
+  subgraph g0["智能体架构"]
+    n____["子代理"]
+    n____["智能体"]
+    n_______["智能体工作流"]
+    n______["动态工作流"]
+    n______["智能体循环"]
+    n______["智能体框架"]
+    n___["记忆"]
+    n________["长时运行智能体"]
+  end
+  subgraph g1["Claude Code 与编程"]
+    n_Claude_Code["Claude Code"]
+    n______["智能体编程"]
+    n_Claude_Agent_SDK["Claude Agent SDK"]
+    n_____["代码审查"]
+    n______["代码现代化"]
+    n_____["技术债务"]
+  end
+  subgraph g2["上下文工程"]
+    n______["上下文工程"]
+    n______["上下文窗口"]
+    n_____["提示工程"]
+    n______["渐进式披露"]
+    n_CLAUDE_md["CLAUDE.md"]
+    n______["上下文压缩"]
+    n_____["工具搜索"]
+    n____["上下文"]
+  end
+  subgraph g3["工具与扩展"]
+    n___["技能"]
+    n________["模型上下文协议"]
+    n___["插件"]
+    n____["连接器"]
+    n_MCP____["MCP 服务器"]
+    n___["钩子"]
+    n_____["插件市场"]
+    n______["技能创建器"]
+  end
+  subgraph g4["模型与能力"]
+    n_____["努力等级"]
+    n_Claude_Fable_5["Claude Fable 5"]
+    n______["自适应思考"]
+  end
+  subgraph g5["评估与验证"]
+    n___["验证"]
+    n___["评估"]
+    n_____["评估框架"]
+  end
+  subgraph g6["成本与性能"]
+    n_____["提示缓存"]
+    n______["单任务成本"]
+    n_____["模型路由"]
+    n_____["令牌成本"]
+    n______["投资回报率"]
+    n_____["顾问策略"]
+  end
+  subgraph g7["安全与治理"]
+    n_____["人在回路"]
+    n_____["提示注入"]
+    n___["护栏"]
+    n___["沙箱"]
+    n_____["自动模式"]
+    n___["幻觉"]
+    n_____["可观测性"]
+    n_AI__["AI治理"]
+  end
+  subgraph g8["企业落地与组织"]
+    n_______["工作流自动化"]
+    n_____["功能开关"]
+    n_____["内部试用"]
+    n___AI__["企业AI转型"]
+    n_____["最佳实践"]
+  end
+  subgraph g9["产品线与功能"]
+    n_Claude___["Claude 平台"]
+    n_Claude_Cowork["Claude Cowork"]
+    n_Claude_Tag["Claude Tag"]
+    n_Claude______["Claude 托管智能体"]
+  end
+  n______ -->|启用| n___
+  n_Claude_Code -->|属于| n____
+  n_Claude___ -->|用于| n____
+  n______ -->|用于| n___
+  n________ -->|用于| n_Claude_Code
+  n_Claude_Cowork -->|依赖| n___
+  n_Claude_Cowork -->|启用| n_____
+  n______ -->|用于| n____
+  n_Claude_Code -->|属于| n_Claude___
+  n______ -->|解决| n______
+  n_Claude_Agent_SDK -->|启用| n______
+  n______ -->|用于| n____
+  n_____ -->|解决| n_____
+  n___ -->|启用| n_____
+  n______ -->|衡量| n_____
+  n___ -->|用于| n_______
+  n_Claude_Cowork -->|用于| n___
+  n_Claude_Cowork -->|启用| n____
+  n_Claude_Code -->|用于| n________
+  n______ -->|属于| n______
+  n_CLAUDE_md -->|用于| n_Claude_Code
+  n_Claude___ -->|用于| n___AI__
+  n_Claude______ -->|启用| n___
+  n_Claude______ -->|启用| n_____
+  n_Claude_Agent_SDK -->|依赖| n______
+  n___ -->|依赖| n________
+  n_Claude___ -->|启用| n_Claude______
+  n_Claude___ -->|启用| n____
+  n_Claude_Code -->|依赖| n_____
+  n_Claude_Code -->|启用| n_____
+  n_Claude___ -->|启用| n_____
+  n____ -->|解决| n______
+  n________ -->|启用| n_MCP____
+  n_Claude_Code -->|启用| n____
+  n_Claude_Code -->|启用| n___
+  n___ -->|依赖| n___
+```

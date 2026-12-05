@@ -1,0 +1,784 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>English originals · Claude Best Practices</title>
+<meta name="description" content="英文原文快照索引"/>
+<meta name="theme-color" content="#0a0b0d"/>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23e0795c'/></svg>"/>
+<script>(function(){try{var c=localStorage.getItem('bp-theme')||'auto';var m=window.matchMedia('(prefers-color-scheme: dark)').matches;var t=c==='auto'?(m?'dark':'light'):c;document.documentElement.dataset.theme=t;document.documentElement.dataset.choice=c;}catch(e){}})();</script>
+<style>
+:root{
+  --bg:#0a0b0d; --bg2:#0c0e12; --panel:#101318; --panel2:#151a21;
+  --ink:#eceef1; --dim:#9aa1ab; --faint:#5d646e;
+  --line:rgba(255,255,255,.09); --line-strong:rgba(255,255,255,.16);
+  --accent:#e0795c; --accent-soft:rgba(224,121,92,.14);
+  --link:#8fb0ff; --code-bg:#151c27; --mark:rgba(224,121,92,.28);
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+html[data-theme="light"]{
+  --bg:#f6f5f2; --bg2:#efece7; --panel:#fffefa; --panel2:#f2efe9;
+  --ink:#15171b; --dim:#5a6068; --faint:#8b9099;
+  --line:rgba(20,22,26,.12); --line-strong:rgba(20,22,26,.24);
+  --accent:#c05a3a; --accent-soft:rgba(192,90,58,.12);
+  --link:#2f5bd0; --code-bg:#ece9e2; --mark:rgba(192,90,58,.2);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration:none}
+a:hover{text-decoration:underline}
+.layout{display:flex;min-height:100vh}
+
+/* sidebar */
+.side{width:272px;flex:0 0 272px;border-right:1px solid var(--line);background:var(--bg2);position:sticky;top:0;height:100vh;overflow:auto;padding-bottom:36px}
+.brand{display:block;padding:18px 20px 14px;border-bottom:1px solid var(--line)}
+.brand b{display:block;font-family:var(--mono);font-size:13px;color:var(--ink);letter-spacing:.02em}
+.brand span{font-size:11.5px;color:var(--faint);font-family:var(--mono)}
+.quick{display:flex;gap:6px;padding:11px 16px;border-bottom:1px solid var(--line)}
+.quick a{font-size:11.5px;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-family:var(--mono)}
+.quick a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+.nav{padding:10px 10px}
+.group{margin-bottom:12px}
+.glabel{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--faint);text-transform:uppercase;padding:6px 8px}
+details{margin:1px 0}
+summary{cursor:pointer;padding:5px 8px;border-radius:6px;font-size:13px;color:var(--dim);display:flex;justify-content:space-between;gap:8px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:hover{background:var(--panel);color:var(--ink)}
+summary span{color:var(--faint);font-size:11px;font-family:var(--mono)}
+details ul{list-style:none;margin:2px 0 6px;padding:0 0 0 6px;border-left:1px solid var(--line)}
+details li a{display:block;padding:3px 8px;font-size:12.5px;color:var(--dim);border-radius:5px;line-height:1.5}
+details li a:hover{background:var(--panel);color:var(--ink);text-decoration:none}
+details li.on a{color:var(--ink);background:var(--panel2);box-shadow:inset 2px 0 0 var(--accent)}
+
+/* main */
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 26px;
+  background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar input{flex:1;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--ink);
+  padding:7px 11px;font-size:13px;outline:none;font-family:var(--sans)}
+.topbar input::placeholder{color:var(--faint)}
+.topbar input:focus{border-color:var(--accent)}
+.topbar .meta{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--faint);white-space:nowrap}
+#hits{position:absolute;top:52px;left:26px;width:min(520px,70vw);max-height:62vh;overflow:auto;background:var(--panel);
+  border:1px solid var(--line-strong);border-radius:12px;display:none;z-index:30;box-shadow:0 18px 48px rgba(0,0,0,.35)}
+#hits a{display:block;padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink);font-size:13px}
+#hits a:last-child{border-bottom:none}
+#hits a:hover{background:var(--panel2);text-decoration:none}
+#hits .k{color:var(--faint);font-size:11px;display:block;font-family:var(--mono);margin-top:2px}
+
+article{max-width:840px;padding:40px 28px 96px;margin:0 auto;width:100%}
+article h1{font-size:clamp(26px,3.4vw,34px);line-height:1.3;margin:0 0 12px;letter-spacing:-.015em}
+article h2{font-size:20px;margin:40px 0 12px;padding-top:12px;border-top:1px solid var(--line)}
+article h3{font-size:16.5px;margin:26px 0 8px}
+article p{margin:12px 0}
+article ul,article ol{padding-left:22px}
+article li{margin:5px 0}
+article blockquote{margin:16px 0;padding:10px 16px;border-left:2px solid var(--accent);background:var(--panel);color:var(--dim);border-radius:0 8px 8px 0}
+article code{background:var(--code-bg);padding:1px 5px;border-radius:4px;font-size:13.5px;font-family:var(--mono)}
+article pre{margin:16px 0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto}
+article pre code{background:none;padding:0;font-size:13px;line-height:1.65}
+article table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;display:block;overflow:auto}
+article th,article td{border:1px solid var(--line);padding:7px 11px;text-align:left;vertical-align:top}
+article th{background:var(--panel);font-weight:600;font-family:var(--mono);font-size:12.5px;letter-spacing:.02em}
+article img{max-width:100%;border-radius:8px;margin:14px 0;border:1px solid var(--line)}
+article hr{border:none;border-top:1px solid var(--line);margin:30px 0}
+
+.meta-line{color:var(--faint);font-size:12.5px;margin-bottom:24px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-family:var(--mono)}
+.tag{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:1px 9px;background:var(--panel);font-family:var(--mono)}
+.mermaid{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin:18px 0;text-align:center;overflow:auto}
+.note{font-size:13px;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:16px 0}
+footer{padding:16px 28px 40px;border-top:1px solid var(--line);color:var(--faint);font-size:12px;text-align:center;font-family:var(--mono)}
+footer a{color:var(--faint)}
+
+/* 索引表 */
+.idx-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin:34px 0 10px;
+  border-bottom:1px solid var(--line);padding-bottom:8px}
+.idx-head h2{font-family:var(--mono);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:0;border:none;padding:0}
+.idx-head .n{font-family:var(--mono);font-size:11.5px;color:var(--faint)}
+.idx-row{display:grid;grid-template-columns:1fr auto;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.idx-row:hover{background:color-mix(in srgb,var(--panel) 60%,transparent)}
+.idx-row .t{font-size:15px;color:var(--ink);line-height:1.5}
+.idx-row .t small{display:block;color:var(--faint);font-size:12px;font-family:var(--mono);margin-top:2px}
+.idx-row .m{font-family:var(--mono);font-size:11px;color:var(--faint);white-space:nowrap;text-align:right}
+.row-links{display:inline-flex;gap:8px;margin-left:8px}
+.row-links a{font-size:10.5px;color:var(--faint);border-bottom:1px dotted var(--line-strong)}
+.row-links a:hover{color:var(--accent);text-decoration:none}
+.idx-row .m b{color:var(--accent);font-weight:500}
+.cat-block{margin:34px 0 44px;scroll-margin-top:70px}
+.cat-block h3{font-size:15px;margin:0 0 4px;display:flex;justify-content:space-between;align-items:baseline}
+.cat-block h3 span{font-family:var(--mono);font-size:11px;color:var(--faint)}
+.hero-mini{padding:44px 0 18px}
+.hero-mini h1{font-size:clamp(30px,4.4vw,44px);line-height:1.15;letter-spacing:-.02em;margin:0 0 12px}
+.hero-mini h1 em{font-style:normal;color:var(--accent)}
+.hero-mini p{color:var(--dim);font-size:16px;margin:0;max-width:640px}
+
+
+/* 阅读进度与字号 */
+#readbar{position:fixed;top:0;left:0;right:0;height:2px;z-index:40;background:transparent;pointer-events:none}
+#readbar i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s linear}
+.fontctl{display:inline-flex;align-items:center;gap:1px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:1px}
+.fontctl button{background:none;border:0;color:var(--dim);font-family:var(--mono);font-size:11px;padding:3px 7px;border-radius:6px;cursor:pointer}
+.fontctl button:hover{color:var(--ink);background:var(--panel2)}
+.fontctl button.on{color:var(--accent)}
+
+/* 文章页排版 */
+article.doc{max-width:760px}
+.doc-sub{color:var(--faint);font-size:13px;margin:-6px 0 26px;font-family:var(--mono)}
+.doc h1{font-size:clamp(25px,3vw,32px);line-height:1.28}
+.doc h2{font-size:20px;margin:38px 0 12px}
+.doc h3{font-size:16.5px}
+.doc p{font-size:var(--doc-font,16px);line-height:1.85;color:var(--dim)}
+.doc li{font-size:calc(var(--doc-font,16px) - 0.5px);line-height:1.8}
+.doc blockquote{font-size:calc(var(--doc-font,16px) - 0.5px)}
+.doc h2{font-size:calc(var(--doc-font,16px) + 4px)}
+.doc blockquote{font-size:15.5px}
+.doc table{table-layout:auto}
+.doc td:first-child,.doc th:first-child{min-width:4.5em}
+.doc pre{font-size:13px;line-height:1.65}
+.doc-foot{color:var(--faint);font-size:12px;margin-top:36px}
+.rel-block{margin:44px 0 8px;border-top:1px solid var(--line);padding-top:18px}
+.rel-block h3{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin:0 0 10px}
+.rel-chips{display:flex;gap:7px;flex-wrap:wrap}
+.rel-chips a{font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:3px 11px;color:var(--dim);background:var(--panel)}
+.rel-chips a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:34px 0 10px}
+.pager-cell{display:flex;flex-direction:column;gap:3px;border:1px solid var(--line);border-radius:12px;padding:11px 14px;background:var(--panel);color:var(--dim)}
+.pager-cell:hover{border-color:var(--line2);text-decoration:none;color:var(--ink)}
+.pager-cell span{font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+.pager-cell b{font-weight:500;font-size:13.5px;line-height:1.5}
+.pager-cell.empty{border:none;background:none}
+.doc-layout{max-width:1120px;margin:0 auto;padding:36px 28px 80px;display:grid;grid-template-columns:minmax(0,1fr);gap:36px;align-items:start}
+.doc-layout article.doc{max-width:760px;padding:0;margin:0}
+.toc-rail{display:none}
+@media(min-width:1240px){
+  .doc-layout{grid-template-columns:minmax(0,760px) 220px}
+  .toc-rail{display:block;position:sticky;top:24px;padding-top:4px}
+  .toc-list{border-left:1px solid var(--line);padding-left:14px;max-height:calc(100vh - 90px);overflow:auto}
+  .toc-list .toc-h{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin-bottom:8px}
+  .toc-list a{display:block;font-size:12.5px;color:var(--dim);padding:3px 0;line-height:1.5}
+  .toc-list a.lv3{padding-left:10px;font-size:12px;color:var(--faint)}
+  .toc-list a:hover{color:var(--accent);text-decoration:none}
+}
+
+@media(max-width:900px){
+  .side{display:none}
+  .topbar .meta{display:none}
+  article{padding:26px 18px 80px}
+  .idx-row{grid-template-columns:1fr}
+  .idx-row .m{text-align:left}
+}
+</style></head><body>
+<div class="layout">
+<aside class="side">
+  <a class="brand" href="/"><b>Claude 最佳实践</b><span>中文知识库</span></a>
+  <div class="quick">
+    <a href="/graph.html">知识图谱 ↗</a>
+    <a href="/mindmap.html">思维导图 ↗</a>
+  </div>
+  <nav class="nav">
+    <div class="group"><div class="glabel">概念维基</div><details><summary><a href="/wiki/INDEX.html#c-0" style="color:inherit;text-decoration:none;flex:1">智能体架构</a><span>13</span></summary><ul><li><a href="/wiki/子代理.html">子代理</a></li><li><a href="/wiki/智能体.html">智能体</a></li><li><a href="/wiki/智能体工作流.html">智能体工作流</a></li><li><a href="/wiki/动态工作流.html">动态工作流</a></li><li><a href="/wiki/智能体循环.html">智能体循环</a></li><li><a href="/wiki/智能体框架.html">智能体框架</a></li><li><a href="/wiki/记忆.html">记忆</a></li><li><a href="/wiki/长时运行智能体.html">长时运行智能体</a></li><li><a href="/wiki/多智能体系统.html">多智能体系统</a></li><li><a href="/wiki/会话.html">会话</a></li><li><a href="/wiki/智能体蓝图.html">智能体蓝图</a></li><li><a href="/wiki/任务委派.html">任务委派</a></li><li><a href="/wiki/自我改进循环.html">自我改进循环</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-1" style="color:inherit;text-decoration:none;flex:1">Claude Code 与编程</a><span>11</span></summary><ul><li><a href="/wiki/Claude-Code.html">Claude Code</a></li><li><a href="/wiki/智能体编程.html">智能体编程</a></li><li><a href="/wiki/Claude-Agent-SDK.html">Claude Agent SDK</a></li><li><a href="/wiki/代码审查.html">代码审查</a></li><li><a href="/wiki/代码现代化.html">代码现代化</a></li><li><a href="/wiki/技术债务.html">技术债务</a></li><li><a href="/wiki/计划模式.html">计划模式</a></li><li><a href="/wiki/合并队列.html">合并队列</a></li><li><a href="/wiki/测试驱动开发.html">测试驱动开发</a></li><li><a href="/wiki/调试.html">调试</a></li><li><a href="/wiki/根因分析.html">根因分析</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-2" style="color:inherit;text-decoration:none;flex:1">上下文工程</a><span>8</span></summary><ul><li><a href="/wiki/上下文工程.html">上下文工程</a></li><li><a href="/wiki/上下文窗口.html">上下文窗口</a></li><li><a href="/wiki/提示工程.html">提示工程</a></li><li><a href="/wiki/渐进式披露.html">渐进式披露</a></li><li><a href="/wiki/CLAUDE-md.html">CLAUDE.md</a></li><li><a href="/wiki/上下文压缩.html">上下文压缩</a></li><li><a href="/wiki/工具搜索.html">工具搜索</a></li><li><a href="/wiki/上下文.html">上下文</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-3" style="color:inherit;text-decoration:none;flex:1">工具与扩展</a><span>10</span></summary><ul><li><a href="/wiki/技能.html">技能</a></li><li><a href="/wiki/模型上下文协议.html">模型上下文协议</a></li><li><a href="/wiki/插件.html">插件</a></li><li><a href="/wiki/连接器.html">连接器</a></li><li><a href="/wiki/MCP-服务器.html">MCP 服务器</a></li><li><a href="/wiki/钩子.html">钩子</a></li><li><a href="/wiki/插件市场.html">插件市场</a></li><li><a href="/wiki/技能创建器.html">技能创建器</a></li><li><a href="/wiki/定时任务.html">定时任务</a></li><li><a href="/wiki/程序化工具调用.html">程序化工具调用</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-4" style="color:inherit;text-decoration:none;flex:1">模型与能力</a><span>6</span></summary><ul><li><a href="/wiki/努力等级.html">努力等级</a></li><li><a href="/wiki/Claude-Fable-5.html">Claude Fable 5</a></li><li><a href="/wiki/自适应思考.html">自适应思考</a></li><li><a href="/wiki/扩展思考.html">扩展思考</a></li><li><a href="/wiki/Claude-Opus-5-5.html">Claude Opus 5.5</a></li><li><a href="/wiki/前沿模型.html">前沿模型</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-5" style="color:inherit;text-decoration:none;flex:1">评估与验证</a><span>4</span></summary><ul><li><a href="/wiki/验证.html">验证</a></li><li><a href="/wiki/评估.html">评估</a></li><li><a href="/wiki/评估框架.html">评估框架</a></li><li><a href="/wiki/评分器.html">评分器</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-6" style="color:inherit;text-decoration:none;flex:1">成本与性能</a><span>11</span></summary><ul><li><a href="/wiki/提示缓存.html">提示缓存</a></li><li><a href="/wiki/单任务成本.html">单任务成本</a></li><li><a href="/wiki/模型路由.html">模型路由</a></li><li><a href="/wiki/令牌成本.html">令牌成本</a></li><li><a href="/wiki/投资回报率.html">投资回报率</a></li><li><a href="/wiki/顾问策略.html">顾问策略</a></li><li><a href="/wiki/令牌效率.html">令牌效率</a></li><li><a href="/wiki/爬山优化.html">爬山优化</a></li><li><a href="/wiki/快速模式.html">快速模式</a></li><li><a href="/wiki/延迟.html">延迟</a></li><li><a href="/wiki/缓存命中率.html">缓存命中率</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-7" style="color:inherit;text-decoration:none;flex:1">安全与治理</a><span>15</span></summary><ul><li><a href="/wiki/人在回路.html">人在回路</a></li><li><a href="/wiki/提示注入.html">提示注入</a></li><li><a href="/wiki/护栏.html">护栏</a></li><li><a href="/wiki/沙箱.html">沙箱</a></li><li><a href="/wiki/自动模式.html">自动模式</a></li><li><a href="/wiki/幻觉.html">幻觉</a></li><li><a href="/wiki/可观测性.html">可观测性</a></li><li><a href="/wiki/AI治理.html">AI治理</a></li><li><a href="/wiki/分类器.html">分类器</a></li><li><a href="/wiki/审计追踪.html">审计追踪</a></li><li><a href="/wiki/监管合规.html">监管合规</a></li><li><a href="/wiki/事件响应.html">事件响应</a></li><li><a href="/wiki/事故分诊.html">事故分诊</a></li><li><a href="/wiki/误报.html">误报</a></li><li><a href="/wiki/INDEX.html#c-7" style="color:var(--faint)">查看全部 15 个 →</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-8" style="color:inherit;text-decoration:none;flex:1">企业落地与组织</a><span>12</span></summary><ul><li><a href="/wiki/工作流自动化.html">工作流自动化</a></li><li><a href="/wiki/功能开关.html">功能开关</a></li><li><a href="/wiki/内部试用.html">内部试用</a></li><li><a href="/wiki/企业AI转型.html">企业AI转型</a></li><li><a href="/wiki/最佳实践.html">最佳实践</a></li><li><a href="/wiki/成熟度模型.html">成熟度模型</a></li><li><a href="/wiki/人机团队.html">人机团队</a></li><li><a href="/wiki/生产部署.html">生产部署</a></li><li><a href="/wiki/定时部署.html">定时部署</a></li><li><a href="/wiki/研究预览.html">研究预览</a></li><li><a href="/wiki/现场演示.html">现场演示</a></li><li><a href="/wiki/业务拓展代表.html">业务拓展代表</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-9" style="color:inherit;text-decoration:none;flex:1">产品线与功能</a><span>4</span></summary><ul><li><a href="/wiki/Claude-平台.html">Claude 平台</a></li><li><a href="/wiki/Claude-Cowork.html">Claude Cowork</a></li><li><a href="/wiki/Claude-Tag.html">Claude Tag</a></li><li><a href="/wiki/Claude-托管智能体.html">Claude 托管智能体</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-10" style="color:inherit;text-decoration:none;flex:1">行业与场景</a><span>6</span></summary><ul><li><a href="/wiki/商务智能体.html">商务智能体</a></li><li><a href="/wiki/对话式-AI.html">对话式 AI</a></li><li><a href="/wiki/自助式数据分析.html">自助式数据分析</a></li><li><a href="/wiki/金融服务.html">金融服务</a></li><li><a href="/wiki/遗留系统迁移.html">遗留系统迁移</a></li><li><a href="/wiki/商家智能体.html">商家智能体</a></li></ul></details></div>
+    <div class="group"><div class="glabel">中文译文</div><details><summary><a href="/read/index.html#articles" style="color:inherit;text-decoration:none;flex:1">文章</a><span>144</span></summary><ul><li><a href="/read/articles/building-always-on-agents.html">构建常驻智能体</a></li><li><a href="/read/articles/claude-tag-guide-for-startups.html">面向初创企业的 Claude Tag 指南</a></li><li><a href="/read/articles/how-curative-is-building-a-national-provider-network-with-agents-on-claude.html">Curative 如何借助 Claude 上的智能体构建全国医疗服务提供方网络</a></li><li><a href="/read/articles/safely-scaling-multi-agent-teams-with-fable-5-2.html">使用 Claude Fable 5.2 安全扩展多智能体团队</a></li><li><a href="/read/articles/which-claude-model-should-you-build-with.html">该用哪个 Claude 模型来构建？</a></li><li><a href="/read/articles/how-to-manage-costs-and-demonstrate-roi-for-claude-code-on-google-cloud.html">在 Google Cloud 上管理 Claude Code 的成本并展示投资回报</a></li><li><a href="/read/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop.html">构建智能体：何时将子智能体折叠进主智能体循环</a></li><li><a href="/read/articles/redesigning-source-control.html">在 Anthropic 重新设计源代码管理</a></li><li><a href="/read/articles/how-an-anthropic-japan-business-development-representative-runs-his-day.html">Anthropic 日本的一位 BDR 如何用 Claude Managed Agents 度过一天</a></li><li><a href="/read/articles/solving-code-review-at-anthropic.html">Claude Code 团队如何进行代码审查</a></li><li><a href="/read/articles/building-effective-agent-automations.html">构建高效的智能体自动化</a></li><li><a href="/read/articles/automating-eval-design-and-hillclimbing.html">用 Claude 自动化评估设计与爬山优化</a></li><li><a href="/read/index.html#articles" style="color:var(--faint)">查看全部 144 篇 →</a></li></ul></details><details><summary><a href="/read/index.html#guides" style="color:inherit;text-decoration:none;flex:1">指南</a><span>14</span></summary><ul><li><a href="/read/guides/the-ai-investment-firm.html">AI 投资公司</a></li><li><a href="/read/guides/claude-science-product-guide.html">Claude Science 产品指南</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide-for-life-sciences.html">生命科学企业 AI 转型指南</a></li><li><a href="/read/guides/claude-cowork-product-guide.html">Claude Cowork 产品指南</a></li><li><a href="/read/guides/zero-trust-for-ai-agents.html">AI 智能体的零信任</a></li><li><a href="/read/guides/the-founders-playbook-building-an-ai-native-startup.html">创始人实战手册：打造 AI 原生初创公司</a></li><li><a href="/read/guides/deploying-claude-across-your-organization.html">在整个组织内部署 Claude：Anthropic 如何使用 Cowork</a></li><li><a href="/read/guides/the-code-modernization-playbook.html">代码现代化实战手册</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide-for-retail.html">零售企业 AI 转型指南</a></li><li><a href="/read/guides/the-complete-guide-to-building-skills-for-claude.html">构建 Claude Skills 完整指南</a></li><li><a href="/read/guides/building-effective-ai-agents.html">构建高效的 AI 智能体：架构模式与实现框架</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide.html">企业 AI 转型指南</a></li><li><a href="/read/index.html#guides" style="color:var(--faint)">查看全部 14 篇 →</a></li></ul></details><details><summary><a href="/read/index.html#webinars" style="color:inherit;text-decoration:none;flex:1">网络研讨会</a><span>16</span></summary><ul><li><a href="/read/webinars/build-agents-with-claude-platform-on-google-cloud.html">在 Google Cloud 上使用 Claude 模型构建智能体</a></li><li><a href="/read/webinars/claude-for-nonprofits-a-staff-guide-to-making-claude-useful-on-day-one.html">Claude for Nonprofits：让 Claude 在第一天就发挥作用的员工指南</a></li><li><a href="/read/webinars/unified-claude-what-it-means-for-admins.html">统一版 Claude：对管理员意味着什么</a></li><li><a href="/read/webinars/building-claude-commerce-agents.html">构建 Claude 商业智能体</a></li><li><a href="/read/webinars/claude-code-maximizing-value.html">最大化 Claude Code 的价值</a></li><li><a href="/read/webinars/claude-on-vertex-ai.html">在 Vertex AI 上使用 Claude 构建高级智能体能力</a></li><li><a href="/read/webinars/claude-code-service-delivery.html">面向服务交付的 Claude Code：向 Claude Code 负责人 Boris Cherny 学习</a></li><li><a href="/read/webinars/claude-code-for-financial-services-boris-cherny.html">面向金融服务业的 Claude Code：向 Claude Code 负责人 Boris Cherny 学习</a></li><li><a href="/read/webinars/building-with-claude-in-europe-agent-fundamentals.html">在欧洲使用 Claude 构建：智能体基础</a></li><li><a href="/read/webinars/agent-skills-transform-claude-from-assistant-to-specialized-agent.html">Agent Skills：将 Claude 从助手转变为专用智能体</a></li><li><a href="/read/webinars/deloitte-code-modernization.html">将遗留系统转化为战略资产：借助 AI 实现代码现代化</a></li><li><a href="/read/webinars/claude-code-best-practices-lightspeed.html">Claude Code 最佳实践：来自 Lightspeed 投资组合公司的高级用户洞见</a></li><li><a href="/read/index.html#webinars" style="color:var(--faint)">查看全部 16 篇 →</a></li></ul></details></div>
+    <div class="group"><div class="glabel">仓库</div>
+      <details><summary><a href="/en/index.html" style="color:inherit;text-decoration:none;flex:1">英文原文快照</a></summary></details>
+      <details><summary><a href="https://github.com/yibie/claude-best-practices-zh" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;flex:1">GitHub 仓库 ↗</a></summary></details>
+    </div>
+  </nav>
+</aside>
+<main>
+  
+  <div class="topbar">
+    <input id="q" type="search" placeholder="搜索概念与文章…" autocomplete="off"/>
+    <span class="meta">100 概念 · 173 译文</span>
+    
+    <div class="theme-slot"></div>
+    <div id="hits"></div>
+  </div>
+  <article class="doc">
+        <div class="meta-line"><span class="tag">English</span><span>174 篇</span></div>
+        <h1>English originals</h1>
+        <p class="doc-sub">仓库 <code>raw/</code> 下抓取当天的英文原文快照，与中文译文一一对应；每篇顶部可切回译文。<a href="/read/index.html">← 中文译文目录</a></p>
+        <section class="cat-block" id="en-articles"><h3>Articles<span>144 篇</span></h3>
+        <div class="idx-row">
+          <div class="t"><a href="/en/articles/building-always-on-agents.html">Building always-on agents</a><small>构建常驻智能体</small></div>
+          <div class="m">2026-11-13 · 14 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/claude-tag-guide-for-startups.html">The Claude Tag guide for startups</a><small>面向初创企业的 Claude Tag 指南</small></div>
+          <div class="m">2026-11-13 · 14 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-curative-is-building-a-national-provider-network-with-agents-on-claude.html">How Curative is building a national provider network with agents on Claude</a><small>Curative 如何借助 Claude 上的智能体构建全国医疗服务提供方网络</small></div>
+          <div class="m">2026-11-10 · 10 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/safely-scaling-multi-agent-teams-with-fable-5-2.html">Safely scaling multi-agent teams with Claude Fable 5.2</a><small>使用 Claude Fable 5.2 安全扩展多智能体团队</small></div>
+          <div class="m">2026-11-09</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/which-claude-model-should-you-build-with.html">Which Claude model should you build with?</a><small>该用哪个 Claude 模型来构建？</small></div>
+          <div class="m">2026-11-09</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-to-manage-costs-and-demonstrate-roi-for-claude-code-on-google-cloud.html">Manage costs and demonstrate ROI for Claude Code on Google Cloud</a><small>在 Google Cloud 上管理 Claude Code 的成本并展示投资回报</small></div>
+          <div class="m">2026-10-27 · 17 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop.html">Building agents: When to fold subagents into your main agent loop </a><small>构建智能体：何时将子智能体折叠进主智能体循环</small></div>
+          <div class="m">2026-10-22 · 18 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/redesigning-source-control.html">Redesigning source control at Anthropic</a><small>在 Anthropic 重新设计源代码管理</small></div>
+          <div class="m">2026-10-19</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-an-anthropic-japan-business-development-representative-runs-his-day.html">How an Anthropic BDR in Japan runs his day with Claude Managed Agents</a><small>Anthropic 日本的一位 BDR 如何用 Claude Managed Agents 度过一天</small></div>
+          <div class="m">2026-10-16 · 14 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/solving-code-review-at-anthropic.html">How the Claude Code team does code review</a><small>Claude Code 团队如何进行代码审查</small></div>
+          <div class="m">2026-10-16</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/building-effective-agent-automations.html">Building effective agent automations</a><small>构建高效的智能体自动化</small></div>
+          <div class="m">2026-10-08</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/automating-eval-design-and-hillclimbing.html">Automating eval design and hillclimbing with Claude</a><small>用 Claude 自动化评估设计与爬山优化</small></div>
+          <div class="m">2026-10-07</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/claude-code-in-the-cloud.html">Claude Code in the cloud: a field guide to cloud sessions</a><small>云端 Claude Code：云会话实战指南</small></div>
+          <div class="m">2026-10-06</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-cresta-turned-cx-expertise-into-an-agent-builder-on-the-claude-agent-sdk.html">How Cresta turned CX expertise into an agent builder on the Claude Agent SDK</a><small>Cresta 如何将 CX 专业知识转化为基于 Claude Agent SDK 的智能体构建器</small></div>
+          <div class="m">2026-10-05 · 9 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/getting-started-with-claude-code-mods.html">Getting started with Claude Code mods</a><small>Claude Code mods 入门</small></div>
+          <div class="m">2026-10-01</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-anthropics-sales-team-rebuilt-inbound-with-claude-managed-agents.html">How Anthropic's sales team rebuilt inbound with Claude Managed Agents</a><small>Anthropic 的销售团队如何用 Claude Managed Agents 重建入站流程</small></div>
+          <div class="m">2026-09-30 · 10 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/agents-you-can-coach-how-asana-builds-human-agent-teams-with-claude.html">Agents you can coach: how Asana builds human-agent teams with Claude</a><small>你可以指导的智能体：Asana 如何用 Claude 构建人机团队</small></div>
+          <div class="m">2026-09-29 · 15 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/automating-eval-design-and-hillclimbing.html">Automating eval design and hillclimbing with Claude</a><small>用 Claude 自动化评估设计与爬山优化</small></div>
+          <div class="m">2026-09-28</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/building-with-claude-sonnet-5-5.html">Building with Claude Sonnet 5.5</a><small>使用 Claude Sonnet 5.5 构建</small></div>
+          <div class="m">2026-09-28</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/spending-your-effort.html">Using Claude Code: Spending your effort</a><small>使用 Claude Code：花好你的 effort</small></div>
+          <div class="m">2026-09-25</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/what-a-task-costs-on-opus-5-5.html">What a task costs on Opus 5.5</a><small>Opus 5.5 上完成一项任务的成本</small></div>
+          <div class="m">2026-09-25</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/claude-opus-5-5-built-for-coding-sessions-that-use-more-context.html">Coding sessions are longer and use more context. Claude Opus 5.5 is built with that in mind.</a><small>编码会话变得更长、使用更多上下文。Claude Opus 5.5 正是为此而生。</small></div>
+          <div class="m">2026-09-24 · 6 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-we-made-claude-ai-faster.html">How we made claude.ai 3x faster in two weeks</a><small>我们如何在两周内让 claude.ai 提速 3 倍</small></div>
+          <div class="m">2026-09-23</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-to-prepare-for-ai-driven-code-modernization-projects.html">How to prepare for AI-driven code modernization projects </a><small>如何为 AI 驱动的代码现代化项目做好准备</small></div>
+          <div class="m">2026-09-23 · 19 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/getting-the-most-out-of-opus-5-5.html">Getting the most out of Opus 5.5 in Claude and Claude Code</a><small>在 Claude 和 Claude Code 中充分发挥 Opus 5.5 的能力</small></div>
+          <div class="m">2026-09-22</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/working-at-the-frontier-how-balyasny-asset-management-evaluates-and-governs-claude-fable-5.html">Working at the frontier: How Balyasny Asset Management evaluates and governs Claude Fable 5</a><small>在前沿工作：Balyasny Asset Management 如何评估与治理 Claude Fable 5</small></div>
+          <div class="m">2026-09-17 · 9 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/building-an-ai-native-revenue-organization.html">Building an AI-native revenue organization</a><small>构建 AI 原生收入组织</small></div>
+          <div class="m">2026-09-15 · 3 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-healthcare-organizations-use-claude-tag.html">How healthcare organizations use Claude Tag</a><small>医疗健康组织如何使用 Claude Tag</small></div>
+          <div class="m">2026-09-14 · 11 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/agentic-coding-is-straining-ci-heres-how-we-scaled-test-impact-analysis-at-anthropic.html">Agentic coding is straining CI. Here’s how we scaled test impact analysis at Anthropic</a><small>智能体式编码正在给 CI 带来压力。我们如何在 Anthropic 扩展测试影响分析</small></div>
+          <div class="m">2026-09-14 · 10 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/reducing-cost-and-improving-performance-with-claude-platform.html">Reducing cost and improving performance with Claude Platform</a><small>使用 Claude Platform 降低成本并提升性能</small></div>
+          <div class="m">2026-09-08 · 16 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/claude-for-commerce-agents.html">Building commerce agents with Claude</a><small>使用 Claude 构建商务智能体</small></div>
+          <div class="m">2026-09-02 · 5 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/the-anatomy-of-effective-commerce-agents.html">A guide to the anatomy of effective commerce agents</a><small>有效电商智能体的解剖学指南</small></div>
+          <div class="m">2026-09-02 · 36 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-anthropic-employees-use-claude-tag.html">How Anthropic employees use Claude Tag</a><small>Anthropic 员工如何使用 Claude Tag</small></div>
+          <div class="m">2026-08-28 · 11 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-warp-builds-self-improving-agents-on-claude.html">How Warp builds self-improving agents on Claude</a><small>Warp 如何在 Claude 上构建自我改进的智能体</small></div>
+          <div class="m">2026-08-26 · 10 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-an-anthropic-field-marketer-uses-claude-code-to-send-weekly-personalized-updates-to-every-sales-rep.html">How an Anthropic field marketer uses Claude Code to send weekly personalized updates to every sales rep</a><small>Anthropic 的一位现场营销人员如何用 Claude Code 每周向每位销售代表发送个性化更新</small></div>
+          <div class="m">2026-08-24 · 10 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/the-ai-native-sdlc-playbook.html">The AI-native SDLC playbook</a><small>AI 原生 SDLC 实战手册</small></div>
+          <div class="m">2026-08-21 · 40 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/claude-code-guide-for-startups.html">The Claude Code guide for startups</a><small>面向初创企业的 Claude Code 指南</small></div>
+          <div class="m">2026-08-20 · 16 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-monday-com-transformed-its-platform-into-an-agent-first-product-where-humans-and-agents-collaborate.html">How monday.com transformed its platform into an agent-first product where humans and agents collaborate</a><small>monday.com 如何将其平台转型为人类与智能体协作的智能体优先产品</small></div>
+          <div class="m">2026-08-20 · 10 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/turning-conversation-into-knowledge-how-slack-builds-human-agent-teams.html">Turning conversation into knowledge: how Slack builds human-agent teams</a><small>将对话转化为知识：Slack 如何构建人机团队</small></div>
+          <div class="m">2026-08-19 · 10 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/ai-ci-cd-on-call.html">Claude on call: How Claude Tag serves as Anthropic’s first responder for CI/CD failures</a><small>Claude 值班：Claude Tag 如何成为 Anthropic 应对 CI/CD 故障的第一响应者</small></div>
+          <div class="m">2026-08-18 · 13 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-abc-legal-turned-every-employee-into-a-builder-with-claude-managed-agents.html">How ABC Legal turned every employee into a builder with Claude Managed Agents</a><small>ABC Legal 如何借助 Claude Managed Agents 让每位员工都成为构建者</small></div>
+          <div class="m">2026-08-17 · 16 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/maximizing-the-value-of-your-claude-code-sessions.html">Maximizing the value of your Claude Code sessions</a><small>最大化你的 Claude Code 会话价值</small></div>
+          <div class="m">2026-08-14 · 4 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-jetbrains-evaluates-and-deploys-claude-fable-5.html">Securing the frontier: How JetBrains evaluates and deploys Claude Fable 5</a><small>守护前沿：JetBrains 如何评估与部署 Claude Fable 5</small></div>
+          <div class="m">2026-08-13 · 7 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/self-service-data-analytics-in-slack-how-anthropic-deploys-claude-tag-for-ad-hoc-questions.html">Self-service data analytics in Slack: how Anthropic deploys Claude Tag for ad-hoc questions</a><small>Slack 中的自助式数据分析：Anthropic 如何部署 Claude Tag 应对临时性问题</small></div>
+          <div class="m">2026-08-13 · 2 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/auto-mode-in-production.html">Running auto mode in production</a><small>在生产环境中运行自动模式</small></div>
+          <div class="m">2026-08-07 · 10 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-anthropics-business-development-team-uses-claude-to-run-inbound-and-outbound-at-scale.html">How Anthropic's business development team uses Claude to run inbound and outbound at scale</a><small>Anthropic 的业务拓展团队如何用 Claude 大规模处理入站与出站业务</small></div>
+          <div class="m">2026-08-07 · 9 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/a-guide-to-cost-visibility-and-control-in-claude.html">A guide to cost visibility and control in Claude</a><small>Claude 成本可见性与控制指南</small></div>
+          <div class="m">2026-08-04 · 7 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/claude-models-explained-choosing-the-best-model-for-your-use-case.html">Claude models explained: choosing the best model for your use case</a><small>Claude 模型详解：为你的用例选择最佳模型</small></div>
+          <div class="m">2026-07-24 · 8 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/the-new-rules-of-context-engineering-for-claude-5-generation-models.html">The new rules of context engineering for Claude 5 generation models </a><small>Claude 5 代模型的上下文工程新规则</small></div>
+          <div class="m">2026-07-24 · 3 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-the-product-designer-who-built-claude-design-uses-it-to-explore-ideas-before-building-them.html">How the product designer who built Claude Design uses it to explore ideas before building them</a><small>打造 Claude Design 的产品设计师，如何在动手构建之前用它探索想法</small></div>
+          <div class="m">2026-07-24 · 11 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-outtake-built-a-cyber-investigator-on-claude.html">How Outtake built a cyber investigator on Claude</a><small>Outtake 如何在 Claude 上构建网络调查员</small></div>
+          <div class="m">2026-07-22 · 4 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/building-verification-loops-in-claude-code-with-skills.html">Building verification loops in Claude Code with skills</a><small>在 Claude Code 中用 Skills 构建验证循环</small></div>
+          <div class="m">2026-07-22 · 5 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-datadog-built-a-universal-machine-tool-for-claude-code.html">How Datadog built a “universal machine tool” for Claude Code</a><small>Datadog 如何为 Claude Code 打造“通用机床”</small></div>
+          <div class="m">2026-07-21 · 4 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-anthropic-secures-its-ai-native-software-development-lifecycle.html">How Anthropic secures its AI-native software development lifecycle</a><small>Anthropic 如何保障其 AI 原生软件开发生命周期的安全</small></div>
+          <div class="m">2026-07-21 · 6 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/working-at-the-frontier-rakuten.html">Working at the frontier: How Rakuten builds agents overnight with Claude Fable 5</a><small>在前沿工作：Rakuten 如何借助 Claude Fable 5 在一夜之间构建智能体</small></div>
+          <div class="m">2026-07-20 · 9 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/ciso-guide-to-agentic-ai.html">Zero risk isn't the job: a CISO's guide to agentic AI</a><small>零风险不是目标：CISO 的智能体式 AI 指南</small></div>
+          <div class="m">2026-07-17 · 21 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/working-at-the-frontier-cursor.html">Working at the frontier: How Cursor knew Claude Fable 5 was ready for the hardest 1% of problems</a><small>在前沿工作：Cursor 如何判断 Claude Fable 5 已准备好应对最难的 1% 问题</small></div>
+          <div class="m">2026-07-17 · 8 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/working-with-claude-fable-5-in-claude-cowork.html">Working with Claude Fable 5 in Claude Cowork</a><small>在 Claude Cowork 中使用 Claude Fable 5</small></div>
+          <div class="m">2026-07-16 · 16 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/ai-code-migration.html">How Anthropic runs large-scale code migrations with Claude Code</a><small>Anthropic 如何用 Claude Code 运行大规模代码迁移</small></div>
+          <div class="m">2026-07-16 · 7 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/working-at-the-frontier-why-base44-trusts-claude-fable-5-with-their-most-challenging-engineering-work.html">Working at the frontier: Why Base44 trusts Claude Fable 5 with their most challenging engineering work</a><small>在前沿工作：Base44 为何将最具挑战性的工程工作托付给 Claude Fable 5</small></div>
+          <div class="m">2026-07-15 · 6 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/working-at-the-frontier-how-hebbia-builds-ai-for-financial-diligence-that-cant-miss-a-detail.html">Working at the frontier: How Hebbia builds AI for financial diligence that can't miss a detail</a><small>在前沿工作：Hebbia 如何为金融尽职调查构建不容错漏的 AI</small></div>
+          <div class="m">2026-07-13 · 8 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/working-at-the-frontier-how-cognition-trusts-claude-fable-5-to-work-through-the-night.html">Working at the frontier: How Cognition trusts Claude Fable 5 to work through the night</a><small>在前沿工作：Cognition 如何信任 Claude Fable 5 通宵工作</small></div>
+          <div class="m">2026-07-10 · 6 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-anthropics-marketing-operations-team-uses-claude-cowork-to-automate-reporting-and-campaign-builds.html">How Anthropic's marketing operations team uses Claude Cowork to automate reporting and campaign builds</a><small>Anthropic 的市场运营团队如何使用 Claude Cowork 自动化报告与营销活动搭建</small></div>
+          <div class="m">2026-07-08 · 10 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/working-at-the-frontier-how-thomson-reuters-builds-ai-for-high--stakes-professional-work.html">Working at the frontier: How Thomson Reuters builds AI for high-stakes professional work</a><small>在前沿工作：Thomson Reuters 如何为高风险专业工作构建 AI</small></div>
+          <div class="m">2026-07-08 · 9 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/claude-model-and-effort-level-in-claude-code.html">Choosing a Claude model and effort level in Claude Code</a><small>在 Claude Code 中选择 Claude 模型与 effort 级别</small></div>
+          <div class="m">2026-07-07 · 3 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/a-field-guide-to-claude-fable-finding-your-unknowns.html">A field guide to Claude Fable 5: Finding your unknowns</a><small>Claude Fable 5 实战指南：发现你的未知</small></div>
+          <div class="m">2026-07-06 · 2 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/getting-started-with-loops.html">Loop engineering: Getting started with loops</a><small>循环工程：循环入门</small></div>
+          <div class="m">2026-06-30 · 2 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/agent-identity-access-model.html">Agent identity in Claude Tag: a new access model for autonomous, team-wide AI</a><small>Claude Tag 中的智能体身份：面向自主、团队级 AI 的全新访问模型</small></div>
+          <div class="m">2026-06-24 · 9 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/steering-claude-code-skills-hooks-rules-subagents-and-more.html">Steering Claude Code: when to use CLAUDE.md, skills, hooks, and subagents</a><small>引导 Claude Code：何时使用 CLAUDE.md、Skills、钩子（hooks）与子智能体</small></div>
+          <div class="m">2026-06-18 · 5 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/building-with-claude-managed-agents.html">The evolution of agentic surfaces: building with Claude Managed Agents</a><small>智能体界面的演进：使用 Claude Managed Agents 构建</small></div>
+          <div class="m">2026-06-10 · 16 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-anthropic-uses-claude-gtm-engineering.html">How one Anthropic seller rebuilt his team's workflows with Claude Code</a><small>一位 Anthropic 销售人员如何用 Claude Code 重建团队工作流</small></div>
+          <div class="m">2026-06-05 · 10 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/the-claude-cowork-product-guide.html">The Claude Cowork product guide</a><small>Claude Cowork 产品指南</small></div>
+          <div class="m">2026-06-05 · 3 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/running-an-ai-native-engineering-org.html">Running an AI-native engineering org</a><small>运营一个 AI 原生工程组织</small></div>
+          <div class="m">2026-06-03 · 9 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/best-practices-for-getting-started-with-claude-cowork.html">Best practices for getting started with Claude Cowork</a><small>Claude Cowork 入门最佳实践</small></div>
+          <div class="m">2026-06-03 · 11 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/lessons-from-building-claude-code-how-we-use-skills.html">Lessons from building Claude Code: How we use skills</a><small>构建 Claude Code 的经验：我们如何使用 Skills</small></div>
+          <div class="m">2026-06-03 · 2 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-anthropic-enables-self-service-data-analytics-with-claude.html">How Anthropic enables self-service data analytics with Claude</a><small>Anthropic 如何借助 Claude 实现自助式数据分析</small></div>
+          <div class="m">2026-06-03 · 5 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/a-harness-for-every-task-dynamic-workflows-in-claude-code.html">A harness for every task: dynamic workflows in Claude Code </a><small>为每个任务打造执行框架：Claude Code 中的动态工作流</small></div>
+          <div class="m">2026-06-02 · 15 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/zero-trust-for-ai-agents.html">Zero Trust for AI agents</a><small>面向 AI 智能体的零信任</small></div>
+          <div class="m">2026-05-27 · 4 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-coderabbit-used-claude-to-build-an-agent-orchestration-system.html">How CodeRabbit used Claude to build an agent orchestration system</a><small>CodeRabbit 如何用 Claude 构建智能体编排系统</small></div>
+          <div class="m">2026-05-27 · 7 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/using-llms-to-secure-source-code.html">Using LLMs to secure source code</a><small>使用 LLM 保护源代码安全</small></div>
+          <div class="m">2026-05-27 · 25 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-anthropics-finance-team-uses-claude-to-shape-the-narrative-behind-the-numbers.html">How Anthropic's finance team uses Claude to shape the narrative behind the numbers</a><small>Anthropic 的财务团队如何用 Claude 塑造数字背后的叙事</small></div>
+          <div class="m">2026-05-22 · 8 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-our-partners-are-putting-opus-to-work-for-cybersecurity.html">How our partners are putting Opus to work for cybersecurity</a><small>我们的合作伙伴如何将 Opus 用于网络安全</small></div>
+          <div class="m">2026-05-21 · 8 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-an-anthropic-sales-leader-uses-claude-cowork-to-run-a-4-000-account-book.html">How an Anthropic sales leader uses Claude Cowork to run a 4,000-account book</a><small>Anthropic 的一位销售负责人如何用 Claude Cowork 管理 4,000 个客户账户</small></div>
+          <div class="m">2026-05-20 · 7 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/using-claude-code-the-unreasonable-effectiveness-of-html.html">Using Claude Code: The unreasonable effectiveness of HTML</a><small>使用 Claude Code：HTML 的惊人效力</small></div>
+          <div class="m">2026-05-20 · 2 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/deploying-claude-across-the-legal-industry.html">Deploying Claude across the legal industry</a><small>在法律行业部署 Claude</small></div>
+          <div class="m">2026-05-15 · 3 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-claude-code-works-in-large-codebases-best-practices-and-where-to-start.html">How Claude Code works in large codebases: Best practices and where to start</a><small>Claude Code 在大型代码库中如何运作：最佳实践与入门指南</small></div>
+          <div class="m">2026-05-14 · 18 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/the-founders-playbook.html">The founder's playbook: Building an AI-native startup</a><small>创始人实战手册：打造 AI 原生初创公司</small></div>
+          <div class="m">2026-05-14 · 3 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/best-practices-for-computer-and-browser-use-with-claude.html">Best practices for computer and browser use with Claude</a><small>Claude 计算机与浏览器使用的最佳实践</small></div>
+          <div class="m">2026-05-13 · 42 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-anthropic-uses-claude-cybersecurity.html">How Anthropic's cybersecurity team built a threat detection platform with Claude Code</a><small>Anthropic 的网络安全团队如何用 Claude Code 构建威胁检测平台</small></div>
+          <div class="m">2026-05-12 · 12 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/claude-for-the-legal-industry.html">Claude for the legal industry</a><small>面向法律行业的 Claude</small></div>
+          <div class="m">2026-05-12 · 14 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/deploying-claude-across-financial-services.html">Deploying Claude across financial services</a><small>在金融服务领域部署 Claude</small></div>
+          <div class="m">2026-05-05 · 3 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-a-non-technical-project-manager-built-and-shipped-a-stress-management-app-with-claude-code-in-six-weeks.html">How a non-technical project manager built and shipped a stress management app with Claude Code in six weeks</a><small>一位非技术项目经理如何在六周内用 Claude Code 构建并发布一款压力管理应用</small></div>
+          <div class="m">2026-05-01 · 8 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-kepler-built-verifiable-ai-for-financial-services-with-claude.html">How Kepler built verifiable AI for financial services with Claude</a><small>Kepler 如何借助 Claude 为金融服务构建可验证的 AI</small></div>
+          <div class="m">2026-04-30 · 9 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/lessons-from-building-claude-code-prompt-caching-is-everything.html">Lessons from building Claude Code: Prompt caching is everything</a><small>构建 Claude Code 的经验：提示词缓存就是一切</small></div>
+          <div class="m">2026-04-30 · 9 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/building-ai-agents-for-the-enterprise.html">Building AI agents for the enterprise</a><small>为企业构建 AI 智能体</small></div>
+          <div class="m">2026-04-30 · 3 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/product-development-in-the-agentic-era.html">Product development in the agentic era</a><small>智能体时代的产品开发</small></div>
+          <div class="m">2026-04-29 · 6 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/new-guide-deploying-claude-across-the-enterprise-with-claude-cowork.html">Deploying agentic AI across the enterprise with Claude Cowork</a><small>使用 Claude Cowork 在整个企业范围内部署智能体式 AI</small></div>
+          <div class="m">2026-04-29 · 3 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/onboarding-claude-code-like-a-new-developer-lessons-from-17-years-of-development.html">Onboarding Claude Code like a new developer: Lessons from 17 years of development</a><small>像对待新开发者一样上手 Claude Code：来自 17 年开发经验的启示</small></div>
+          <div class="m">2026-04-28 · 10 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/building-agents-that-reach-production-systems-with-mcp.html">Building agents that reach production systems with MCP</a><small>用 MCP 构建触达生产系统的智能体</small></div>
+          <div class="m">2026-04-22 · 12 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/best-practices-for-using-claude-opus-4-7-with-claude-code.html">Best practices for using Claude Opus 4.7 with Claude Code</a><small>在 Claude Code 中使用 Claude Opus 4.7 的最佳实践</small></div>
+          <div class="m">2026-04-16 · 8 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/using-claude-code-session-management-and-1m-context.html">Using Claude Code: session management and 1M context</a><small>使用 Claude Code：会话管理与 1M 上下文</small></div>
+          <div class="m">2026-04-15 · 8 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/multi-agent-coordination-patterns.html">Multi-agent coordination patterns: Five approaches and when to use them</a><small>多智能体协调模式：五种方法及适用场景</small></div>
+          <div class="m">2026-04-10 · 19 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/seeing-like-an-agent.html">Seeing like an agent: how we design tools in Claude Code</a><small>像智能体一样观察：我们如何在 Claude Code 中设计工具</small></div>
+          <div class="m">2026-04-10 · 10 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/preparing-your-security-program-for-ai-accelerated-offense.html">Preparing your security program for AI-accelerated offense</a><small>为 AI 加速的攻击做好安全项目准备</small></div>
+          <div class="m">2026-04-10 · 25 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/managed-agents.html">Scaling Managed Agents: Decoupling the brain from the hands</a><small>扩展 Managed Agents：将大脑与双手解耦</small></div>
+          <div class="m">2026-04-08</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/carta-healthcare-clinical-abstractor.html">How Carta Healthcare gets AI to reason like a clinical abstractor</a><small>Carta Healthcare 如何让 AI 像临床数据提取员一样推理</small></div>
+          <div class="m">2026-04-08 · 5 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/subagents-in-claude-code.html">How and when to use subagents in Claude Code</a><small>如何在 Claude Code 中使用子智能体，以及何时使用</small></div>
+          <div class="m">2026-04-07 · 17 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/harnessing-claudes-intelligence.html">Agent Harness Design: 3 Patterns for Harnessing Claude's Intelligence</a><small>智能体执行框架设计：驾驭 Claude 智能的 3 种模式</small></div>
+          <div class="m">2026-04-02 · 11 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/claude-code-auto-mode.html">How we built Claude Code auto mode: a safer way to skip permissions</a><small>我们如何构建 Claude Code 自动模式：一种更安全的跳过权限方式</small></div>
+          <div class="m">2026-03-25</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/harness-design-long-running-apps.html">Harness design for long-running application development</a><small>面向长时程应用开发的执行框架设计</small></div>
+          <div class="m">2026-03-24</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/claude-excel-powerpoint-updates.html">Advancing Claude for Excel and PowerPoint</a><small>Claude for Excel 与 PowerPoint 能力进阶</small></div>
+          <div class="m">2026-03-11 · 5 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/skills-explained.html">Skills explained: How Skills compares to prompts, Projects, MCP, and subagents </a><small>Skills 详解：Skills 与提示词、Projects、MCP 和子智能体的对比</small></div>
+          <div class="m">2026-03-05 · 16 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/common-workflow-patterns-for-ai-agents-and-when-to-use-them.html">Common workflow patterns for AI agents—and when to use them</a><small>AI 智能体的常见工作流模式——以及何时使用它们</small></div>
+          <div class="m">2026-03-05 · 13 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/cowork-plugins-finance.html">Cowork and plugins for finance </a><small>面向财务的 Cowork 与插件</small></div>
+          <div class="m">2026-02-24 · 6 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-ai-helps-break-cost-barrier-cobol-modernization.html">COBOL Modernization with AI: Breaking the Cost Barrier</a><small>用 AI 实现 COBOL 现代化：打破成本壁垒</small></div>
+          <div class="m">2026-02-23 · 9 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/cowork-plugins.html">Customize Cowork with plugins</a><small>用插件定制 Cowork</small></div>
+          <div class="m">2026-01-30 · 4 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/complete-guide-to-building-skills-for-claude.html">A complete guide to building skills for Claude</a><small>构建 Claude Skills 的完整指南</small></div>
+          <div class="m">2026-01-29 · 3 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-leading-retailers-are-turning-ai-pilots-into-enterprise-wide-transformation.html">How leading retailers are turning AI pilots into enterprise-wide transformation</a><small>领先零售商如何将 AI 试点转化为企业级转型</small></div>
+          <div class="m">2026-01-28 · 3 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-anthropic-uses-claude-marketing.html">How Anthropic's Growth Marketing team cut ad creation time from 30 minutes to 30 seconds with Claude Code</a><small>Anthropic 的增长营销团队如何借助 Claude Code 将广告制作时间从 30 分钟缩短到 30 秒</small></div>
+          <div class="m">2026-01-26 · 11 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/building-multi-agent-systems-when-and-how-to-use-them.html">Building multi-agent systems: When and how to use them</a><small>构建多智能体系统：何时使用以及如何使用</small></div>
+          <div class="m">2026-01-23 · 17 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/building-agents-with-skills-equipping-agents-for-specialized-work.html">Building agents with Skills: Equipping agents for specialized work</a><small>用 Skills 构建智能体：为智能体装备专业化工作能力</small></div>
+          <div class="m">2026-01-22 · 12 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/demystifying-evals-for-ai-agents.html">Demystifying evals for AI agents</a><small>揭开 AI 智能体评估的面纱</small></div>
+          <div class="m">2026-01-09</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/extending-claude-capabilities-with-skills-mcp-servers.html">Extending Claude’s capabilities with skills and MCP servers</a><small>通过 Skills 和 MCP 服务器扩展 Claude 的能力</small></div>
+          <div class="m">2025-12-19 · 11 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-to-configure-hooks.html">Claude Code power user customization: How to configure hooks</a><small>Claude Code 高级用户定制：如何配置钩子（hooks）</small></div>
+          <div class="m">2025-12-11 · 14 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-anthropic-uses-claude-legal.html">How Anthropic's legal team cut review times from days to hours with Claude</a><small>Anthropic 法务团队如何借助 Claude 将审查时间从数天缩短至数小时</small></div>
+          <div class="m">2025-12-08 · 10 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/key-benefits-transitioning-agentic-coding.html">What are the key benefits of transitioning to agentic coding for software development?</a><small>转向智能体式编码进行软件开发有哪些关键收益？</small></div>
+          <div class="m">2025-12-01 · 11 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/using-claude-md-files.html">Using CLAUDE.md files: Customizing Claude Code for your codebase</a><small>使用 CLAUDE.md 文件：为你的代码库定制 Claude Code</small></div>
+          <div class="m">2025-11-25 · 13 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-to-create-skills-key-steps-limitations-and-examples.html">How to create Skills: Key steps, limitations, and examples</a><small>如何创建 Skills：关键步骤、限制与示例</small></div>
+          <div class="m">2025-11-19 · 13 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/building-companies-with-claude-code.html">How three YC startups built their companies with Claude Code</a><small>三家 YC 初创公司如何用 Claude Code 打造自己的公司</small></div>
+          <div class="m">2025-11-17 · 16 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/improving-frontend-design-through-skills.html">Improving frontend design through Skills</a><small>通过 Skills 改进前端设计</small></div>
+          <div class="m">2025-11-12 · 13 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/best-practices-for-prompt-engineering.html">Best practices for prompt engineering for 2026</a><small>2026 年提示词工程最佳实践</small></div>
+          <div class="m">2025-11-10 · 20 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/building-ai-agents-for-startups.html">Building AI agents for startups</a><small>为初创公司构建 AI 智能体</small></div>
+          <div class="m">2025-11-03 · 12 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/what-is-model-context-protocol.html">What is Model Context Protocol? Connect AI to your world</a><small>什么是 Model Context Protocol？将 AI 连接到你的世界</small></div>
+          <div class="m">2025-10-31 · 10 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-brex-improves-code-quality-and-productivity-with-claude-code.html">How Brex improves code quality and productivity with Claude Code</a><small>Brex 如何借助 Claude Code 提升代码质量与生产力</small></div>
+          <div class="m">2025-10-30 · 9 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/building-ai-agents-in-financial-services.html">Building AI agents for financial services</a><small>为金融服务构建 AI 智能体</small></div>
+          <div class="m">2025-10-30 · 16 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/building-ai-agents-in-healthcare-and-life-sciences.html">Building AI agents for healthcare and life sciences</a><small>为医疗健康与生命科学构建 AI 智能体</small></div>
+          <div class="m">2025-10-30 · 16 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/introduction-to-agentic-coding.html">Introduction to agentic coding</a><small>智能体式编程入门</small></div>
+          <div class="m">2025-10-30 · 11 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/fix-software-bugs-faster-with-claude.html">Fix software bugs faster with Claude</a><small>用 Claude 更快修复软件缺陷</small></div>
+          <div class="m">2025-10-28 · 10 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/integrate-apis-seamlessly.html">How to integrate APIs seamlessly</a><small>如何无缝集成 API</small></div>
+          <div class="m">2025-10-27 · 9 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/scaling-agentic-coding.html">How to scale agentic coding across your engineering organization</a><small>如何在工程组织中推广智能体式编程</small></div>
+          <div class="m">2025-10-15 · 11 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/build-responsive-web-layouts.html">Build responsive web layouts</a><small>构建响应式网页布局</small></div>
+          <div class="m">2025-10-10 · 11 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/optimize-code-performance-quickly.html">Optimize code performance quickly</a><small>快速优化代码性能</small></div>
+          <div class="m">2025-10-06 · 9 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/building-agents-with-the-claude-agent-sdk.html">Building agents with the Claude Agent SDK</a><small>使用 Claude Agent SDK 构建智能体</small></div>
+          <div class="m">2025-09-29 · 14 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/articles/how-anthropic-teams-use-claude-code.html">How Anthropic teams use Claude Code</a><small>Anthropic 各团队如何使用 Claude Code</small></div>
+          <div class="m">2025-07-24 · 9 min</div>
+        </div>
+      </section><section class="cat-block" id="en-guides"><h3>Guides<span>14 篇</span></h3>
+        <div class="idx-row">
+          <div class="t"><a href="/en/guides/the-ai-investment-firm.html">The AI investment firm</a><small>AI 投资公司</small></div>
+          <div class="m">2026-10-07 · 49 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/guides/claude-science-product-guide.html">Claude Science product guide</a><small>Claude Science 产品指南</small></div>
+          <div class="m">2026-07-01 · 38 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/guides/the-enterprise-ai-transformation-guide-for-life-sciences.html">The Enterprise AI Transformation Guide for Life Sciences</a><small>生命科学企业 AI 转型指南</small></div>
+          <div class="m">2026-06-17 · 35 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/guides/claude-cowork-product-guide.html">Claude Cowork product guide</a><small>Claude Cowork 产品指南</small></div>
+          <div class="m">2026-06-01 · 28 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/guides/zero-trust-for-ai-agents.html">Zero Trust for AI Agents</a><small>AI 智能体的零信任</small></div>
+          <div class="m">2026-05-18 · 69 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/guides/the-founders-playbook-building-an-ai-native-startup.html">The Founder's Playbook: Building an AI-Native Startup</a><small>创始人实战手册：打造 AI 原生初创公司</small></div>
+          <div class="m">2026-04-23 · 85 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/guides/deploying-claude-across-your-organization.html">Deploying Claude across your organization: How Anthropic uses Cowork</a><small>在整个组织内部署 Claude：Anthropic 如何使用 Cowork</small></div>
+          <div class="m">2026-04-21 · 35 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/guides/the-code-modernization-playbook.html">The Code Modernization Playbook</a><small>代码现代化实战手册</small></div>
+          <div class="m">2026-02-25 · 34 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/guides/the-enterprise-ai-transformation-guide-for-retail.html">The Enterprise AI Transformation Guide for Retail</a><small>零售企业 AI 转型指南</small></div>
+          <div class="m">2026-01-28 · 34 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/guides/the-complete-guide-to-building-skills-for-claude.html">The Complete Guide to Building Skills for Claude</a><small>构建 Claude Skills 完整指南</small></div>
+          <div class="m">2026-01-26 · 31 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/guides/building-effective-ai-agents.html">Building Effective AI Agents: Architecture Patterns and Implementation Frameworks</a><small>构建高效的 AI 智能体：架构模式与实现框架</small></div>
+          <div class="m">2025-12-02 · 63 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/guides/the-enterprise-ai-transformation-guide.html">The Enterprise AI Transformation Guide</a><small>企业 AI 转型指南</small></div>
+          <div class="m">2025-10-14 · 33 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/guides/financial-services-guide-to-building-autonomous-ai-agents.html">The Financial Services Guide to Building Autonomous AI Agents</a><small>金融服务行业构建自主 AI 智能体指南</small></div>
+          <div class="m">2025-09-23 · 33 min</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/guides/scaling-agentic-coding-across-your-organization.html">Scaling Agentic Coding Across Your Organization</a><small>在整个组织内推广智能体式编程</small></div>
+          <div class="m">2025-09-10 · 37 min</div>
+        </div>
+      </section><section class="cat-block" id="en-webinars"><h3>Webinars<span>16 篇</span></h3>
+        <div class="idx-row">
+          <div class="t"><a href="/en/webinars/build-agents-with-claude-platform-on-google-cloud.html">Build Agents with Claude Models on Google Cloud</a><small>在 Google Cloud 上使用 Claude 模型构建智能体</small></div>
+          <div class="m">2026-11-17</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/webinars/claude-for-nonprofits-a-staff-guide-to-making-claude-useful-on-day-one.html">Claude for Nonprofits: A Staff Guide to Making Claude Useful on Day One</a><small>Claude for Nonprofits：让 Claude 在第一天就发挥作用的员工指南</small></div>
+          <div class="m">2026-11-12</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/webinars/unified-claude-what-it-means-for-admins.html">Unified Claude: What it means for admins</a><small>统一版 Claude：对管理员意味着什么</small></div>
+          <div class="m">2026-11-04</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/webinars/building-claude-commerce-agents.html">Building Claude Commerce Agents</a><small>构建 Claude 商业智能体</small></div>
+          <div class="m">2026-09-10</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/webinars/claude-code-maximizing-value.html">Maximizing Value from Claude Code</a><small>最大化 Claude Code 的价值</small></div>
+          <div class="m">2026-09-10</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/webinars/claude-on-vertex-ai.html">Building with Advanced Agent Capabilities for Claude on Vertex AI</a><small>在 Vertex AI 上使用 Claude 构建高级智能体能力</small></div>
+          <div class="m">2026-01-29</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/webinars/claude-code-service-delivery.html">Claude Code for Service Delivery: Learn from Boris Cherny, Head of Claude Code</a><small>面向服务交付的 Claude Code：向 Claude Code 负责人 Boris Cherny 学习</small></div>
+          <div class="m">2026-01-27</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/webinars/claude-code-for-financial-services-boris-cherny.html">Claude Code for Financial Services: Learn from Boris Cherny, Head of Claude Code</a><small>面向金融服务业的 Claude Code：向 Claude Code 负责人 Boris Cherny 学习</small></div>
+          <div class="m">2025-12-18</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/webinars/building-with-claude-in-europe-agent-fundamentals.html">Building with Claude in Europe: Agent Fundamentals</a><small>在欧洲使用 Claude 构建：智能体基础</small></div>
+          <div class="m">2025-11-25</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/webinars/agent-skills-transform-claude-from-assistant-to-specialized-agent.html">Agent Skills: Transform Claude from Assistant to Specialized Agent</a><small>Agent Skills：将 Claude 从助手转变为专用智能体</small></div>
+          <div class="m">2025-11-12</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/webinars/deloitte-code-modernization.html">Transform Legacy Systems into Strategic Assets: Code Modernization with AI</a><small>将遗留系统转化为战略资产：借助 AI 实现代码现代化</small></div>
+          <div class="m">2025-11-06</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/webinars/claude-code-best-practices-lightspeed.html">Claude Code Best Practices: Power User Insights from Lightspeed Portfolio Companies</a><small>Claude Code 最佳实践：来自 Lightspeed 投资组合公司的高级用户洞见</small></div>
+          <div class="m">2025-10-15</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/webinars/deploying-multi-agent-systems-using-mcp-and-a2a-with-claude-on-vertex-ai.html">Deploying multi-agent systems using MCP and A2A with Claude on Vertex AI</a><small>在 Vertex AI 上使用 Claude，通过 MCP 与 A2A 部署多智能体系统</small></div>
+          <div class="m">2025-08-27</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/webinars/claude-code-financial-services.html">Claude Code in Financial Services: From Analyzing Data to Modernizing Legacy Systems</a><small>Claude Code 在金融服务中的应用：从数据分析到遗留系统现代化</small></div>
+          <div class="m">2025-08-21</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/webinars/future-of-ai-coding-mcp-vs-code.html">Building the future of AI coding with MCP in VS Code and Claude</a><small>在 VS Code 和 Claude 中用 MCP 构建 AI 编程的未来</small></div>
+          <div class="m">2025-07-24</div>
+        </div><div class="idx-row">
+          <div class="t"><a href="/en/webinars/claude-code-live.html">Claude Code Live: Origin story, live demos, & best practices</a><small>Claude Code Live：起源故事、现场演示与最佳实践</small></div>
+          <div class="m">2025-03-27</div>
+        </div>
+      </section>
+      </article>
+  <footer>原文版权归 Anthropic PBC 所有 · 非官方中文整理 · <a href="https://github.com/yibie/claude-best-practices-zh">GitHub</a></footer>
+</main></div>
+<script src="/theme.js" defer></script>
+<script>
+(function(){
+  var root=document.documentElement;
+  // 字号
+  var FONTS=[15,16,17.5,19];
+  var fs=Number(localStorage.getItem('bp-font')||1)||1;
+  var applyFs=function(v){fs=Math.max(0,Math.min(FONTS.length-1,v));root.style.setProperty('--doc-font',FONTS[fs]+'px');localStorage.setItem('bp-font',String(fs));
+    document.querySelectorAll('.fontctl button').forEach(function(b){b.classList.toggle('on',Number(b.dataset.fs)===0?fs===1:false);});};
+  if(document.querySelector('.doc')) applyFs(fs);
+  document.querySelectorAll('.fontctl button').forEach(function(b){
+    b.addEventListener('click',function(){ var d=Number(b.dataset.fs); applyFs(d===0?1:fs+d); });
+  });
+  // 阅读进度
+  var bar=document.querySelector('#readbar i');
+  if(!bar) return;
+  var main=document.querySelector('main');
+  var scroller=null;
+  var nodes=[document.scrollingElement||document.documentElement];
+  var update=function(){
+    var el=document.scrollingElement||document.documentElement;
+    var max=el.scrollHeight-el.clientHeight;
+    var pct=max>0?Math.min(100,(el.scrollTop/max)*100):0;
+    var doc=document.querySelector('.doc');
+    if(doc){var r=doc.getBoundingClientRect();var top=r.top+el.scrollTop;var h=r.height;var seen=(el.scrollTop+el.clientHeight*0.5-top)/h;pct=Math.max(2,Math.min(100,seen*100));}
+    bar.style.width=pct.toFixed(1)+'%';
+  };
+  document.addEventListener('scroll',update,{passive:true});
+  window.addEventListener('resize',update);
+  update();
+})();
+</script>
+<script>
+const q=document.getElementById('q'),hits=document.getElementById('hits');
+let idx=null,loading=null,timer=null;
+const ensure=async()=>{if(idx)return idx;if(!loading)loading=fetch('/search.json').then(r=>r.json()).then(d=>{idx=d;return d;});return loading;};
+q.addEventListener('input',()=>{clearTimeout(timer);const k=q.value.trim().toLowerCase();
+  if(!k){hits.style.display='none';return;}
+  hits.style.display='block';hits.innerHTML='<a>搜索中…</a>';
+  timer=setTimeout(async()=>{const data=await ensure();
+    const out=data.map(d=>({d,s:d.t.toLowerCase().includes(k)?0:1})).filter(x=>x.s===0||x.d.x.toLowerCase().includes(k)).sort((a,b)=>a.s-b.s).slice(0,18).map(x=>x.d);
+    hits.innerHTML=out.length?out.map(d=>'<a href="'+d.u+'">'+d.t+'<span class="k">'+d.k+'</span></a>').join(''):'<a>没有匹配结果</a>';},120);});
+q.addEventListener('keydown',e=>{if(e.key==='Enter'){const a=hits.querySelector('a[href]');if(a)location.href=a.getAttribute('href');}});
+document.addEventListener('click',e=>{if(!e.target.closest('#hits')&&e.target!==q)hits.style.display='none';});
+</script>
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+const dark = document.documentElement.dataset.theme !== 'light';
+mermaid.initialize({ startOnLoad: true, theme: dark ? 'dark' : 'neutral' });
+document.addEventListener('themechange', () => location.reload());
+</script>
+</body></html>

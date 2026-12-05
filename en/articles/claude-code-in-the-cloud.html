@@ -1,0 +1,540 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Claude Code in the cloud: a field guide to cloud sessions · Claude Best Practices</title>
+<meta name="description" content="What changes when Claude Code runs on its own machine, the workflows where that pays off, and how to connect GitHub on the first try.
+
+
+"/>
+<meta name="theme-color" content="#0a0b0d"/>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23e0795c'/></svg>"/>
+<script>(function(){try{var c=localStorage.getItem('bp-theme')||'auto';var m=window.matchMedia('(prefers-color-scheme: dark)').matches;var t=c==='auto'?(m?'dark':'light'):c;document.documentElement.dataset.theme=t;document.documentElement.dataset.choice=c;}catch(e){}})();</script>
+<style>
+:root{
+  --bg:#0a0b0d; --bg2:#0c0e12; --panel:#101318; --panel2:#151a21;
+  --ink:#eceef1; --dim:#9aa1ab; --faint:#5d646e;
+  --line:rgba(255,255,255,.09); --line-strong:rgba(255,255,255,.16);
+  --accent:#e0795c; --accent-soft:rgba(224,121,92,.14);
+  --link:#8fb0ff; --code-bg:#151c27; --mark:rgba(224,121,92,.28);
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+html[data-theme="light"]{
+  --bg:#f6f5f2; --bg2:#efece7; --panel:#fffefa; --panel2:#f2efe9;
+  --ink:#15171b; --dim:#5a6068; --faint:#8b9099;
+  --line:rgba(20,22,26,.12); --line-strong:rgba(20,22,26,.24);
+  --accent:#c05a3a; --accent-soft:rgba(192,90,58,.12);
+  --link:#2f5bd0; --code-bg:#ece9e2; --mark:rgba(192,90,58,.2);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration:none}
+a:hover{text-decoration:underline}
+.layout{display:flex;min-height:100vh}
+
+/* sidebar */
+.side{width:272px;flex:0 0 272px;border-right:1px solid var(--line);background:var(--bg2);position:sticky;top:0;height:100vh;overflow:auto;padding-bottom:36px}
+.brand{display:block;padding:18px 20px 14px;border-bottom:1px solid var(--line)}
+.brand b{display:block;font-family:var(--mono);font-size:13px;color:var(--ink);letter-spacing:.02em}
+.brand span{font-size:11.5px;color:var(--faint);font-family:var(--mono)}
+.quick{display:flex;gap:6px;padding:11px 16px;border-bottom:1px solid var(--line)}
+.quick a{font-size:11.5px;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-family:var(--mono)}
+.quick a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+.nav{padding:10px 10px}
+.group{margin-bottom:12px}
+.glabel{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--faint);text-transform:uppercase;padding:6px 8px}
+details{margin:1px 0}
+summary{cursor:pointer;padding:5px 8px;border-radius:6px;font-size:13px;color:var(--dim);display:flex;justify-content:space-between;gap:8px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:hover{background:var(--panel);color:var(--ink)}
+summary span{color:var(--faint);font-size:11px;font-family:var(--mono)}
+details ul{list-style:none;margin:2px 0 6px;padding:0 0 0 6px;border-left:1px solid var(--line)}
+details li a{display:block;padding:3px 8px;font-size:12.5px;color:var(--dim);border-radius:5px;line-height:1.5}
+details li a:hover{background:var(--panel);color:var(--ink);text-decoration:none}
+details li.on a{color:var(--ink);background:var(--panel2);box-shadow:inset 2px 0 0 var(--accent)}
+
+/* main */
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 26px;
+  background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar input{flex:1;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--ink);
+  padding:7px 11px;font-size:13px;outline:none;font-family:var(--sans)}
+.topbar input::placeholder{color:var(--faint)}
+.topbar input:focus{border-color:var(--accent)}
+.topbar .meta{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--faint);white-space:nowrap}
+#hits{position:absolute;top:52px;left:26px;width:min(520px,70vw);max-height:62vh;overflow:auto;background:var(--panel);
+  border:1px solid var(--line-strong);border-radius:12px;display:none;z-index:30;box-shadow:0 18px 48px rgba(0,0,0,.35)}
+#hits a{display:block;padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink);font-size:13px}
+#hits a:last-child{border-bottom:none}
+#hits a:hover{background:var(--panel2);text-decoration:none}
+#hits .k{color:var(--faint);font-size:11px;display:block;font-family:var(--mono);margin-top:2px}
+
+article{max-width:840px;padding:40px 28px 96px;margin:0 auto;width:100%}
+article h1{font-size:clamp(26px,3.4vw,34px);line-height:1.3;margin:0 0 12px;letter-spacing:-.015em}
+article h2{font-size:20px;margin:40px 0 12px;padding-top:12px;border-top:1px solid var(--line)}
+article h3{font-size:16.5px;margin:26px 0 8px}
+article p{margin:12px 0}
+article ul,article ol{padding-left:22px}
+article li{margin:5px 0}
+article blockquote{margin:16px 0;padding:10px 16px;border-left:2px solid var(--accent);background:var(--panel);color:var(--dim);border-radius:0 8px 8px 0}
+article code{background:var(--code-bg);padding:1px 5px;border-radius:4px;font-size:13.5px;font-family:var(--mono)}
+article pre{margin:16px 0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto}
+article pre code{background:none;padding:0;font-size:13px;line-height:1.65}
+article table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;display:block;overflow:auto}
+article th,article td{border:1px solid var(--line);padding:7px 11px;text-align:left;vertical-align:top}
+article th{background:var(--panel);font-weight:600;font-family:var(--mono);font-size:12.5px;letter-spacing:.02em}
+article img{max-width:100%;border-radius:8px;margin:14px 0;border:1px solid var(--line)}
+article hr{border:none;border-top:1px solid var(--line);margin:30px 0}
+
+.meta-line{color:var(--faint);font-size:12.5px;margin-bottom:24px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-family:var(--mono)}
+.tag{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:1px 9px;background:var(--panel);font-family:var(--mono)}
+.mermaid{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin:18px 0;text-align:center;overflow:auto}
+.note{font-size:13px;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:16px 0}
+footer{padding:16px 28px 40px;border-top:1px solid var(--line);color:var(--faint);font-size:12px;text-align:center;font-family:var(--mono)}
+footer a{color:var(--faint)}
+
+/* 索引表 */
+.idx-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin:34px 0 10px;
+  border-bottom:1px solid var(--line);padding-bottom:8px}
+.idx-head h2{font-family:var(--mono);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:0;border:none;padding:0}
+.idx-head .n{font-family:var(--mono);font-size:11.5px;color:var(--faint)}
+.idx-row{display:grid;grid-template-columns:1fr auto;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.idx-row:hover{background:color-mix(in srgb,var(--panel) 60%,transparent)}
+.idx-row .t{font-size:15px;color:var(--ink);line-height:1.5}
+.idx-row .t small{display:block;color:var(--faint);font-size:12px;font-family:var(--mono);margin-top:2px}
+.idx-row .m{font-family:var(--mono);font-size:11px;color:var(--faint);white-space:nowrap;text-align:right}
+.row-links{display:inline-flex;gap:8px;margin-left:8px}
+.row-links a{font-size:10.5px;color:var(--faint);border-bottom:1px dotted var(--line-strong)}
+.row-links a:hover{color:var(--accent);text-decoration:none}
+.idx-row .m b{color:var(--accent);font-weight:500}
+.cat-block{margin:34px 0 44px;scroll-margin-top:70px}
+.cat-block h3{font-size:15px;margin:0 0 4px;display:flex;justify-content:space-between;align-items:baseline}
+.cat-block h3 span{font-family:var(--mono);font-size:11px;color:var(--faint)}
+.hero-mini{padding:44px 0 18px}
+.hero-mini h1{font-size:clamp(30px,4.4vw,44px);line-height:1.15;letter-spacing:-.02em;margin:0 0 12px}
+.hero-mini h1 em{font-style:normal;color:var(--accent)}
+.hero-mini p{color:var(--dim);font-size:16px;margin:0;max-width:640px}
+
+
+/* 阅读进度与字号 */
+#readbar{position:fixed;top:0;left:0;right:0;height:2px;z-index:40;background:transparent;pointer-events:none}
+#readbar i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s linear}
+.fontctl{display:inline-flex;align-items:center;gap:1px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:1px}
+.fontctl button{background:none;border:0;color:var(--dim);font-family:var(--mono);font-size:11px;padding:3px 7px;border-radius:6px;cursor:pointer}
+.fontctl button:hover{color:var(--ink);background:var(--panel2)}
+.fontctl button.on{color:var(--accent)}
+
+/* 文章页排版 */
+article.doc{max-width:760px}
+.doc-sub{color:var(--faint);font-size:13px;margin:-6px 0 26px;font-family:var(--mono)}
+.doc h1{font-size:clamp(25px,3vw,32px);line-height:1.28}
+.doc h2{font-size:20px;margin:38px 0 12px}
+.doc h3{font-size:16.5px}
+.doc p{font-size:var(--doc-font,16px);line-height:1.85;color:var(--dim)}
+.doc li{font-size:calc(var(--doc-font,16px) - 0.5px);line-height:1.8}
+.doc blockquote{font-size:calc(var(--doc-font,16px) - 0.5px)}
+.doc h2{font-size:calc(var(--doc-font,16px) + 4px)}
+.doc blockquote{font-size:15.5px}
+.doc table{table-layout:auto}
+.doc td:first-child,.doc th:first-child{min-width:4.5em}
+.doc pre{font-size:13px;line-height:1.65}
+.doc-foot{color:var(--faint);font-size:12px;margin-top:36px}
+.rel-block{margin:44px 0 8px;border-top:1px solid var(--line);padding-top:18px}
+.rel-block h3{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin:0 0 10px}
+.rel-chips{display:flex;gap:7px;flex-wrap:wrap}
+.rel-chips a{font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:3px 11px;color:var(--dim);background:var(--panel)}
+.rel-chips a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:34px 0 10px}
+.pager-cell{display:flex;flex-direction:column;gap:3px;border:1px solid var(--line);border-radius:12px;padding:11px 14px;background:var(--panel);color:var(--dim)}
+.pager-cell:hover{border-color:var(--line2);text-decoration:none;color:var(--ink)}
+.pager-cell span{font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+.pager-cell b{font-weight:500;font-size:13.5px;line-height:1.5}
+.pager-cell.empty{border:none;background:none}
+.doc-layout{max-width:1120px;margin:0 auto;padding:36px 28px 80px;display:grid;grid-template-columns:minmax(0,1fr);gap:36px;align-items:start}
+.doc-layout article.doc{max-width:760px;padding:0;margin:0}
+.toc-rail{display:none}
+@media(min-width:1240px){
+  .doc-layout{grid-template-columns:minmax(0,760px) 220px}
+  .toc-rail{display:block;position:sticky;top:24px;padding-top:4px}
+  .toc-list{border-left:1px solid var(--line);padding-left:14px;max-height:calc(100vh - 90px);overflow:auto}
+  .toc-list .toc-h{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin-bottom:8px}
+  .toc-list a{display:block;font-size:12.5px;color:var(--dim);padding:3px 0;line-height:1.5}
+  .toc-list a.lv3{padding-left:10px;font-size:12px;color:var(--faint)}
+  .toc-list a:hover{color:var(--accent);text-decoration:none}
+}
+
+@media(max-width:900px){
+  .side{display:none}
+  .topbar .meta{display:none}
+  article{padding:26px 18px 80px}
+  .idx-row{grid-template-columns:1fr}
+  .idx-row .m{text-align:left}
+}
+</style></head><body>
+<div class="layout">
+<aside class="side">
+  <a class="brand" href="/"><b>Claude 最佳实践</b><span>中文知识库</span></a>
+  <div class="quick">
+    <a href="/graph.html">知识图谱 ↗</a>
+    <a href="/mindmap.html">思维导图 ↗</a>
+  </div>
+  <nav class="nav">
+    <div class="group"><div class="glabel">概念维基</div><details><summary><a href="/wiki/INDEX.html#c-0" style="color:inherit;text-decoration:none;flex:1">智能体架构</a><span>13</span></summary><ul><li><a href="/wiki/子代理.html">子代理</a></li><li><a href="/wiki/智能体.html">智能体</a></li><li><a href="/wiki/智能体工作流.html">智能体工作流</a></li><li><a href="/wiki/动态工作流.html">动态工作流</a></li><li><a href="/wiki/智能体循环.html">智能体循环</a></li><li><a href="/wiki/智能体框架.html">智能体框架</a></li><li><a href="/wiki/记忆.html">记忆</a></li><li><a href="/wiki/长时运行智能体.html">长时运行智能体</a></li><li><a href="/wiki/多智能体系统.html">多智能体系统</a></li><li><a href="/wiki/会话.html">会话</a></li><li><a href="/wiki/智能体蓝图.html">智能体蓝图</a></li><li><a href="/wiki/任务委派.html">任务委派</a></li><li><a href="/wiki/自我改进循环.html">自我改进循环</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-1" style="color:inherit;text-decoration:none;flex:1">Claude Code 与编程</a><span>11</span></summary><ul><li><a href="/wiki/Claude-Code.html">Claude Code</a></li><li><a href="/wiki/智能体编程.html">智能体编程</a></li><li><a href="/wiki/Claude-Agent-SDK.html">Claude Agent SDK</a></li><li><a href="/wiki/代码审查.html">代码审查</a></li><li><a href="/wiki/代码现代化.html">代码现代化</a></li><li><a href="/wiki/技术债务.html">技术债务</a></li><li><a href="/wiki/计划模式.html">计划模式</a></li><li><a href="/wiki/合并队列.html">合并队列</a></li><li><a href="/wiki/测试驱动开发.html">测试驱动开发</a></li><li><a href="/wiki/调试.html">调试</a></li><li><a href="/wiki/根因分析.html">根因分析</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-2" style="color:inherit;text-decoration:none;flex:1">上下文工程</a><span>8</span></summary><ul><li><a href="/wiki/上下文工程.html">上下文工程</a></li><li><a href="/wiki/上下文窗口.html">上下文窗口</a></li><li><a href="/wiki/提示工程.html">提示工程</a></li><li><a href="/wiki/渐进式披露.html">渐进式披露</a></li><li><a href="/wiki/CLAUDE-md.html">CLAUDE.md</a></li><li><a href="/wiki/上下文压缩.html">上下文压缩</a></li><li><a href="/wiki/工具搜索.html">工具搜索</a></li><li><a href="/wiki/上下文.html">上下文</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-3" style="color:inherit;text-decoration:none;flex:1">工具与扩展</a><span>10</span></summary><ul><li><a href="/wiki/技能.html">技能</a></li><li><a href="/wiki/模型上下文协议.html">模型上下文协议</a></li><li><a href="/wiki/插件.html">插件</a></li><li><a href="/wiki/连接器.html">连接器</a></li><li><a href="/wiki/MCP-服务器.html">MCP 服务器</a></li><li><a href="/wiki/钩子.html">钩子</a></li><li><a href="/wiki/插件市场.html">插件市场</a></li><li><a href="/wiki/技能创建器.html">技能创建器</a></li><li><a href="/wiki/定时任务.html">定时任务</a></li><li><a href="/wiki/程序化工具调用.html">程序化工具调用</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-4" style="color:inherit;text-decoration:none;flex:1">模型与能力</a><span>6</span></summary><ul><li><a href="/wiki/努力等级.html">努力等级</a></li><li><a href="/wiki/Claude-Fable-5.html">Claude Fable 5</a></li><li><a href="/wiki/自适应思考.html">自适应思考</a></li><li><a href="/wiki/扩展思考.html">扩展思考</a></li><li><a href="/wiki/Claude-Opus-5-5.html">Claude Opus 5.5</a></li><li><a href="/wiki/前沿模型.html">前沿模型</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-5" style="color:inherit;text-decoration:none;flex:1">评估与验证</a><span>4</span></summary><ul><li><a href="/wiki/验证.html">验证</a></li><li><a href="/wiki/评估.html">评估</a></li><li><a href="/wiki/评估框架.html">评估框架</a></li><li><a href="/wiki/评分器.html">评分器</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-6" style="color:inherit;text-decoration:none;flex:1">成本与性能</a><span>11</span></summary><ul><li><a href="/wiki/提示缓存.html">提示缓存</a></li><li><a href="/wiki/单任务成本.html">单任务成本</a></li><li><a href="/wiki/模型路由.html">模型路由</a></li><li><a href="/wiki/令牌成本.html">令牌成本</a></li><li><a href="/wiki/投资回报率.html">投资回报率</a></li><li><a href="/wiki/顾问策略.html">顾问策略</a></li><li><a href="/wiki/令牌效率.html">令牌效率</a></li><li><a href="/wiki/爬山优化.html">爬山优化</a></li><li><a href="/wiki/快速模式.html">快速模式</a></li><li><a href="/wiki/延迟.html">延迟</a></li><li><a href="/wiki/缓存命中率.html">缓存命中率</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-7" style="color:inherit;text-decoration:none;flex:1">安全与治理</a><span>15</span></summary><ul><li><a href="/wiki/人在回路.html">人在回路</a></li><li><a href="/wiki/提示注入.html">提示注入</a></li><li><a href="/wiki/护栏.html">护栏</a></li><li><a href="/wiki/沙箱.html">沙箱</a></li><li><a href="/wiki/自动模式.html">自动模式</a></li><li><a href="/wiki/幻觉.html">幻觉</a></li><li><a href="/wiki/可观测性.html">可观测性</a></li><li><a href="/wiki/AI治理.html">AI治理</a></li><li><a href="/wiki/分类器.html">分类器</a></li><li><a href="/wiki/审计追踪.html">审计追踪</a></li><li><a href="/wiki/监管合规.html">监管合规</a></li><li><a href="/wiki/事件响应.html">事件响应</a></li><li><a href="/wiki/事故分诊.html">事故分诊</a></li><li><a href="/wiki/误报.html">误报</a></li><li><a href="/wiki/INDEX.html#c-7" style="color:var(--faint)">查看全部 15 个 →</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-8" style="color:inherit;text-decoration:none;flex:1">企业落地与组织</a><span>12</span></summary><ul><li><a href="/wiki/工作流自动化.html">工作流自动化</a></li><li><a href="/wiki/功能开关.html">功能开关</a></li><li><a href="/wiki/内部试用.html">内部试用</a></li><li><a href="/wiki/企业AI转型.html">企业AI转型</a></li><li><a href="/wiki/最佳实践.html">最佳实践</a></li><li><a href="/wiki/成熟度模型.html">成熟度模型</a></li><li><a href="/wiki/人机团队.html">人机团队</a></li><li><a href="/wiki/生产部署.html">生产部署</a></li><li><a href="/wiki/定时部署.html">定时部署</a></li><li><a href="/wiki/研究预览.html">研究预览</a></li><li><a href="/wiki/现场演示.html">现场演示</a></li><li><a href="/wiki/业务拓展代表.html">业务拓展代表</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-9" style="color:inherit;text-decoration:none;flex:1">产品线与功能</a><span>4</span></summary><ul><li><a href="/wiki/Claude-平台.html">Claude 平台</a></li><li><a href="/wiki/Claude-Cowork.html">Claude Cowork</a></li><li><a href="/wiki/Claude-Tag.html">Claude Tag</a></li><li><a href="/wiki/Claude-托管智能体.html">Claude 托管智能体</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-10" style="color:inherit;text-decoration:none;flex:1">行业与场景</a><span>6</span></summary><ul><li><a href="/wiki/商务智能体.html">商务智能体</a></li><li><a href="/wiki/对话式-AI.html">对话式 AI</a></li><li><a href="/wiki/自助式数据分析.html">自助式数据分析</a></li><li><a href="/wiki/金融服务.html">金融服务</a></li><li><a href="/wiki/遗留系统迁移.html">遗留系统迁移</a></li><li><a href="/wiki/商家智能体.html">商家智能体</a></li></ul></details></div>
+    <div class="group"><div class="glabel">中文译文</div><details><summary><a href="/read/index.html#articles" style="color:inherit;text-decoration:none;flex:1">文章</a><span>144</span></summary><ul><li><a href="/read/articles/building-always-on-agents.html">构建常驻智能体</a></li><li><a href="/read/articles/claude-tag-guide-for-startups.html">面向初创企业的 Claude Tag 指南</a></li><li><a href="/read/articles/how-curative-is-building-a-national-provider-network-with-agents-on-claude.html">Curative 如何借助 Claude 上的智能体构建全国医疗服务提供方网络</a></li><li><a href="/read/articles/safely-scaling-multi-agent-teams-with-fable-5-2.html">使用 Claude Fable 5.2 安全扩展多智能体团队</a></li><li><a href="/read/articles/which-claude-model-should-you-build-with.html">该用哪个 Claude 模型来构建？</a></li><li><a href="/read/articles/how-to-manage-costs-and-demonstrate-roi-for-claude-code-on-google-cloud.html">在 Google Cloud 上管理 Claude Code 的成本并展示投资回报</a></li><li><a href="/read/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop.html">构建智能体：何时将子智能体折叠进主智能体循环</a></li><li><a href="/read/articles/redesigning-source-control.html">在 Anthropic 重新设计源代码管理</a></li><li><a href="/read/articles/how-an-anthropic-japan-business-development-representative-runs-his-day.html">Anthropic 日本的一位 BDR 如何用 Claude Managed Agents 度过一天</a></li><li><a href="/read/articles/solving-code-review-at-anthropic.html">Claude Code 团队如何进行代码审查</a></li><li><a href="/read/articles/building-effective-agent-automations.html">构建高效的智能体自动化</a></li><li><a href="/read/articles/automating-eval-design-and-hillclimbing.html">用 Claude 自动化评估设计与爬山优化</a></li><li><a href="/read/index.html#articles" style="color:var(--faint)">查看全部 144 篇 →</a></li></ul></details><details><summary><a href="/read/index.html#guides" style="color:inherit;text-decoration:none;flex:1">指南</a><span>14</span></summary><ul><li><a href="/read/guides/the-ai-investment-firm.html">AI 投资公司</a></li><li><a href="/read/guides/claude-science-product-guide.html">Claude Science 产品指南</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide-for-life-sciences.html">生命科学企业 AI 转型指南</a></li><li><a href="/read/guides/claude-cowork-product-guide.html">Claude Cowork 产品指南</a></li><li><a href="/read/guides/zero-trust-for-ai-agents.html">AI 智能体的零信任</a></li><li><a href="/read/guides/the-founders-playbook-building-an-ai-native-startup.html">创始人实战手册：打造 AI 原生初创公司</a></li><li><a href="/read/guides/deploying-claude-across-your-organization.html">在整个组织内部署 Claude：Anthropic 如何使用 Cowork</a></li><li><a href="/read/guides/the-code-modernization-playbook.html">代码现代化实战手册</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide-for-retail.html">零售企业 AI 转型指南</a></li><li><a href="/read/guides/the-complete-guide-to-building-skills-for-claude.html">构建 Claude Skills 完整指南</a></li><li><a href="/read/guides/building-effective-ai-agents.html">构建高效的 AI 智能体：架构模式与实现框架</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide.html">企业 AI 转型指南</a></li><li><a href="/read/index.html#guides" style="color:var(--faint)">查看全部 14 篇 →</a></li></ul></details><details><summary><a href="/read/index.html#webinars" style="color:inherit;text-decoration:none;flex:1">网络研讨会</a><span>16</span></summary><ul><li><a href="/read/webinars/build-agents-with-claude-platform-on-google-cloud.html">在 Google Cloud 上使用 Claude 模型构建智能体</a></li><li><a href="/read/webinars/claude-for-nonprofits-a-staff-guide-to-making-claude-useful-on-day-one.html">Claude for Nonprofits：让 Claude 在第一天就发挥作用的员工指南</a></li><li><a href="/read/webinars/unified-claude-what-it-means-for-admins.html">统一版 Claude：对管理员意味着什么</a></li><li><a href="/read/webinars/building-claude-commerce-agents.html">构建 Claude 商业智能体</a></li><li><a href="/read/webinars/claude-code-maximizing-value.html">最大化 Claude Code 的价值</a></li><li><a href="/read/webinars/claude-on-vertex-ai.html">在 Vertex AI 上使用 Claude 构建高级智能体能力</a></li><li><a href="/read/webinars/claude-code-service-delivery.html">面向服务交付的 Claude Code：向 Claude Code 负责人 Boris Cherny 学习</a></li><li><a href="/read/webinars/claude-code-for-financial-services-boris-cherny.html">面向金融服务业的 Claude Code：向 Claude Code 负责人 Boris Cherny 学习</a></li><li><a href="/read/webinars/building-with-claude-in-europe-agent-fundamentals.html">在欧洲使用 Claude 构建：智能体基础</a></li><li><a href="/read/webinars/agent-skills-transform-claude-from-assistant-to-specialized-agent.html">Agent Skills：将 Claude 从助手转变为专用智能体</a></li><li><a href="/read/webinars/deloitte-code-modernization.html">将遗留系统转化为战略资产：借助 AI 实现代码现代化</a></li><li><a href="/read/webinars/claude-code-best-practices-lightspeed.html">Claude Code 最佳实践：来自 Lightspeed 投资组合公司的高级用户洞见</a></li><li><a href="/read/index.html#webinars" style="color:var(--faint)">查看全部 16 篇 →</a></li></ul></details></div>
+    <div class="group"><div class="glabel">仓库</div>
+      <details><summary><a href="/en/index.html" style="color:inherit;text-decoration:none;flex:1">英文原文快照</a></summary></details>
+      <details><summary><a href="https://github.com/yibie/claude-best-practices-zh" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;flex:1">GitHub 仓库 ↗</a></summary></details>
+    </div>
+  </nav>
+</aside>
+<main>
+  <div id="readbar"><i></i></div>
+  <div class="topbar">
+    <input id="q" type="search" placeholder="搜索概念与文章…" autocomplete="off"/>
+    <span class="meta">100 概念 · 173 译文</span>
+    <div class="fontctl" role="group" aria-label="字号">
+      <button type="button" data-fs="-1" title="减小字号">A−</button>
+      <button type="button" data-fs="0" title="默认字号">A</button>
+      <button type="button" data-fs="1" title="放大字号">A+</button>
+    </div>
+    <div class="theme-slot"></div>
+    <div id="hits"></div>
+  </div>
+  <div class="doc-layout"><article class="doc doc-en">
+          <div class="meta-line">
+            <span class="tag">文章</span>
+            <span>2026-10-06</span>
+            
+            <span class="tag">Claude Code</span>
+            <a href="/read/articles/claude-code-in-the-cloud.html">中文译文</a>
+            <a href="https://claude.dev/blog/claude-code-in-the-cloud/" target="_blank" rel="noopener">原文 ↗</a>
+          </div>
+          <h1>Claude Code in the cloud: a field guide to cloud sessions</h1>
+          <p class="doc-sub">英文原文快照 · 抓取自 2026-11-18</p>
+          <p>You probably run <a href="https://claude.com/product/claude-code">Claude Code</a> in a terminal on your own laptop. That session depends on the laptop in three ways:</p>
+<ul>
+<li>It shares your working tree, so two sessions on one repository can edit the same files and fight over the same port.</li>
+<li>It runs with your credentials.</li>
+<li>It stops when your computer sleeps or the Wi-Fi drops.</li>
+</ul>
+<p><a href="https://code.claude.com/docs/en/claude-code-on-the-web">A cloud session</a> runs Claude Code on a machine of its own. Each task gets a fresh virtual machine with your repository cloned onto a new branch and your environment's setup already done.</p>
+<p>You can start one from <a href="https://code.claude.com/docs/en/web-quickstart">claude.ai/code</a>, the <a href="https://code.claude.com/docs/en/mobile">Claude mobile app</a>, the <a href="https://code.claude.com/docs/en/desktop#run-long-running-tasks-in-the-cloud">Desktop app</a>, your <a href="https://code.claude.com/docs/en/claude-code-on-the-web#from-terminal-to-cloud">terminal</a>, and <a href="https://code.claude.com/docs/en/slack">Slack</a>. You can then follow it from the browser, the mobile app, and Desktop. When the work is done, it sits on a branch you can turn into a pull request.</p>
+<p>Cloud sessions come with your Pro, Max, Team, or Enterprise plan at no additional cost: there's no separate charge for the cloud machine, and sessions draw on the same usage limits as the rest of Claude Code. Depending on your plan, an organization owner may need to <a href="https://claude.ai/admin-settings/claude-code">turn on cloud sessions</a> first.</p>
+<p>For this guide I ran four real cloud sessions against a small sample repository. Their transcripts, diffs, and timings appear throughout. The repository and the user in the screenshots are made up. The work, the output, and the numbers come from those sessions.</p>
+<p>One of the main advantages of cloud sessions is that you can run several tasks at once without them getting in each other's way. Here are three I started within 16 seconds of each other, each on its own machine. On my laptop, I'd have run these one after another, or spent my time keeping them out of each other's way.</p>
+<p><img src="https://claude.dev/media/58bd02532f8c5914f4dc430c84caddcb4158c4dc7b2905bcf602c9cb439ab5e2.png" alt="Timeline of three cloud sessions in three VMs, started within 16 seconds of each other. After a hatched setup bar, the flaky-test fix finishes at 65 seconds with the suite run 40 times and 0 failures, the docs rewrite at 62 seconds with 5 doc errors fixed, and the structured-logging change at 87 seconds with JSON logs and 5 new tests."></p>
+<p><strong>FIG A</strong>The real timeline of three cloud sessions on one repository, in seconds from the first start. Hatched bars are the setup step that recreated the sample repository (a GitHub clone replaces it in normal use), and each dot is one tool call.</p>
+<h2 id="h-1">THREE TASKS, ONE REPOSITORY, THREE MACHINES</h2>
+<p>The sample repository is <strong>tidepool</strong>, a small Node API that predicts tides for three fictional harbors. It had three ordinary problems: one test failed about one run in four, the API docs described parameters the code no longer read, and the logger built its lines by concatenating strings.</p>
+<p>I started three cloud sessions within 16 seconds of each other, one per problem. I started them programmatically, and because tidepool isn't on GitHub, each session first recreated the repository from files in its prompt. With a real repository you'd skip that step, and from a terminal each session is one <code>claude --cloud</code> command. Shortened, the three prompts were:</p>
+<pre class="code"><code>claude --cloud &quot;npm test fails maybe one run in four. Find the flaky test, fix the root cause in the code (not the test), and prove it by running the suite at least 30 times in a row.&quot;
+claude --cloud &quot;docs/API.md is out of date with src/server.js. Rewrite it so every endpoint, parameter, default and response shape matches the code. Start the server and run each curl example to check it.&quot;
+claude --cloud &quot;Make src/logger.js emit one JSON object per line, keep LOG_LEVEL, and log method, path, status and duration_ms as fields. Add a test for the logger.&quot;
+</code></pre><p>The sessions ran for 61, 65 and 72 seconds, and all three were done 87 seconds after the first one started. Recreating the repository took roughly a third to just over half of each run. Here are the results.</p>
+<ul>
+<li><strong>The flaky test.</strong> Claude found a race in <code>TtlCache.get</code>. The cache stored a value only after the loader finished, so a second <code>get</code> for the same key during a load called the loader again. Claude changed the cache to store the in-flight promise, dropped the entry when a load fails, and ran <code>npm test</code> 40 times in a row with zero failures.</li>
+<li><strong>The docs.</strong> Claude started the server, ran a curl against every endpoint, and found five ways the old doc was wrong. It listed fields the API never returns, documented a <code>days</code> parameter the code ignores, gave heights in feet when they are metres, skipped the <code>/next-high</code> endpoint, and left out the error responses. It also found that a malformed <code>from=</code> value returns an empty list with a 200, and documented that as a caveat instead of changing server code it wasn't asked to touch.</li>
+<li><strong>The logger.</strong> Claude wrote the JSON logger, moved the request log to structured fields, and added five tests. Its commit went in with one failing test, so Claude reran the cache test eight times, saw it fail in five of them, and traced the failure to the same race the first session was fixing. It proposed the same fix, left the cache alone because that was outside its task, and said in its summary that the suite wasn't clean.</li>
+</ul>
+<p><strong>FIG E</strong>A 20-second recording of the same local build: clicking between the three sessions, then scrolling the logger session's transcript</p>
+<p>The logger result shows why cloud sessions suit parallel work. Each session had its own copy of the repository, its own processes and its own branch. The docs session and the logger session each started the API server to test against it, and neither affected the other. On a single laptop, two agents working in one checkout would edit the same files, and would collide on a port unless each picked its own.</p>
+<p>Because of that isolation, the logger session had no access to the cache fix the first session was making. Split parallel tasks along file boundaries, merge the branches in a sensible order, and expect a session to report problems that another session is already fixing.</p>
+<h2 id="h-2">UNDER THE HOOD OF A CLAUDE CODE CLOUD SESSION</h2>
+<p>A cloud session is a Claude Code session running on Anthropic-managed infrastructure, or on your organization's own machines with a <a href="https://code.claude.com/docs/en/self-hosted-environments">self-hosted environment</a>. The figure shows the parts. The four takeaways after it are the ones that change how you work.</p>
+<p><img src="https://claude.dev/media/7c0f2a65796202281cbc6ededff3f0dbfe216aca98e3831640eec064e2b85165.png" alt="You start a session from a browser, phone, Desktop, terminal, Slack or a routine. It runs in a fresh VM with a clone of your repository on a claude branch, Claude Code in auto mode, and your environment's setup. GitHub traffic passes through a proxy that holds your token outside the VM; other traffic passes through a security proxy that applies the network allowlist. The result is a branch and a pull request."></p>
+<p><strong>FIG F</strong>Anatomy of a cloud session. Everything the agent can touch sits inside the VM. Your GitHub token and the network policy sit outside it.</p>
+<ul>
+<li><strong>Every task gets its own machine.</strong> A fresh VM with your repository cloned onto a new branch, so sessions can't touch each other's files or ports. See <a href="https://code.claude.com/docs/en/cloud-environments#installed-tools">what's installed</a>.</li>
+<li><strong>Your GitHub token never enters the VM.</strong> A proxy holds it, and the session gets a short-lived credential that can push only to its own working branch. See the <a href="https://code.claude.com/docs/en/cloud-environments#github-proxy">GitHub proxy</a>.</li>
+<li><strong>The repository's Claude config comes along. Your personal one doesn't.</strong> <code>CLAUDE.md</code>, rules, skills, agents, and commands travel with the repo, and your <code>~/.claude</code> stays on your laptop. See <a href="https://code.claude.com/docs/en/settings#settings-in-cloud-sessions">settings in cloud sessions</a>.</li>
+<li><strong>Idle VMs get reclaimed.</strong> Reopen the session and you get a fresh VM with the conversation restored, so commit work you care about. See <a href="https://code.claude.com/docs/en/claude-code-on-the-web#environment-expired">environment expiry</a>.</li>
+</ul>
+<p>For specs, <a href="https://code.claude.com/docs/en/permission-modes">permission modes</a>, and network levels, see the <a href="https://code.claude.com/docs/en/cloud-environments">cloud environments docs</a>.</p>
+<h2 id="h-3">LOCAL OR CLOUD?</h2>
+<p>Cloud sessions don't replace local ones, and most people use both. The table shows where they differ, and the paragraphs after it say when each one fits.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Local session</th>
+<th>Cloud session</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Runs on</td>
+<td>Your machine</td>
+<td>A fresh VM for each task</td>
+</tr>
+<tr>
+<td>Laptop asleep or offline</td>
+<td>The session stops</td>
+<td>The session keeps going</td>
+</tr>
+<tr>
+<td>Several tasks on one repo</td>
+<td>Separate worktrees, ports and care</td>
+<td>One VM and one branch per task</td>
+</tr>
+<tr>
+<td>What the agent can reach</td>
+<td>Anything your user account can, including SSH keys, cloud CLIs and <code>~/.claude</code></td>
+<td>The repository, the network level you set, the connectors you enable, and a session-scoped GitHub credential</td>
+</tr>
+<tr>
+<td>Start or follow from</td>
+<td>That machine, or your phone through remote control</td>
+<td>Browser, phone, Desktop, terminal, Slack, an API call or a schedule</td>
+</tr>
+<tr>
+<td>Approvals</td>
+<td>Any mode, including per-command</td>
+<td>Auto, Accept edits or Plan</td>
+</tr>
+<tr>
+<td>Ends with</td>
+<td>Changes in your working tree</td>
+<td>A branch, and a pull request when you want one</td>
+</tr>
+<tr>
+<td>Compute</td>
+<td>Your machine</td>
+<td>No separate compute charge; uses your plan's limits</td>
+</tr>
+</tbody>
+</table>
+<p>Stay local when the task needs something only your machine has. That covers a database with real local data, a service you reach over VPN, a GPU, a phone simulator, or hardware on your desk. Stay local too for tight visual loops where you want to see each change in your own browser within seconds, and when your organization runs with <a href="https://code.claude.com/docs/en/zero-data-retention">Zero Data Retention</a>, which turns cloud sessions off.</p>
+<p>Two features sit between the options. <strong>Remote control</strong> keeps the session on your machine and lets you steer it from your phone or browser. <strong><a href="https://code.claude.com/docs/en/self-hosted-environments">Self-hosted environments</a></strong>, in beta for Team and Enterprise, run cloud sessions on your organization's own infrastructure, so they can reach private networks.</p>
+<p>If none of that applies, the task is a good candidate for the cloud. The next section covers the workflows where that pays off most.</p>
+<h2 id="h-4">SEVEN WORKFLOWS THAT SUIT CLOUD SESSIONS</h2>
+<p>These workflows put the differences in the table to work: a separate machine for each task, sessions that keep running while you're away, and a branch at the end for you to review.</p>
+<h3 id="h-5">1. Clear a backlog in parallel</h3>
+<p>Let's say you have five small, unrelated fixes. Locally, you'd do them one after another, or set up five worktrees and keep their ports and installs apart. In the cloud, you'd start five sessions and review five branches.</p>
+<pre class="code"><code>claude --cloud &quot;Fix the flaky test in auth.spec.ts&quot;
+claude --cloud &quot;Update the API documentation&quot;
+claude --cloud &quot;Refactor the logger to use structured output&quot;
+</code></pre><p><code>claude --cloud</code> clones your GitHub remote at your current branch, so push your local commits first. While the VM starts, the CLI shows a live checklist of setup steps and queues anything you type.</p>
+<p>Write each task as a self-contained ticket that states what's wrong, what done looks like, and how to prove it. The flaky-test prompt named its proof: running the suite at least 30 times in a row. The session ran it 40 times.</p>
+<p>When the tasks belong to one larger effort, a <strong><a href="https://claude.com/blog/projects-redesigned">project</a></strong> (public beta for Pro and Max) runs a coordinator conversation that starts and tracks the cloud sessions for you. It then groups them by state: working, waiting on you, and ready for review.</p>
+<h3 id="h-6">2. Let it prove the fix</h3>
+<p>A flaky test is the clearest case of work that needs repeated proof: you have to run the suite again and again, and you don't want that loop tying up the machine you're working on. In the cloud, Claude patched the cache and ran the whole suite 40 times in one command.</p>
+<p><img src="https://claude.dev/media/6ce551ccd1a1cd64a0f9c0fb8b8116e1ca1e260a9f5de861de798e0fe578afe6.png" alt="The flaky-test session's Bash step: a patch to src/cache.js that caches the in-flight promise, then a loop running the test suite 40 times, with output runs=40 fails=0."></p>
+<p><strong>FIG G</strong>Forty runs, zero failures: the flaky-test session's real command and output, replayed in the claude.ai/code interface running locally. Claude patched src/cache.js and looped the full suite 40 times in one step. Paths show under /home/user.</p>
+<p>The VM has no compute charge and its CPU isn't yours, so ask for thorough proof. Run the suite 200 times, bisect a regression across 50 commits, run the slow integration tier, or start the app and hit it with curl the way the docs session did.</p>
+<p>Each of Claude's turns still counts toward your plan, but a long test run inside one command costs little. <a href="https://code.claude.com/docs/en/cloud-environments">Foreground commands</a> time out after 2 minutes by default (10 at most) and then keep running in the background for up to 30 more. You can raise the defaults with <code>BASH_DEFAULT_TIMEOUT_MS</code> and <code>BASH_MAX_TIMEOUT_MS</code> in the environment's variables.</p>
+<h3 id="h-7">3. Plan at your desk, build in the cloud, finish in your terminal</h3>
+<p>For a larger change, agree on the approach first where back-and-forth is cheap. Start Claude in plan mode, work out the plan together, commit the plan, and push it.</p>
+<pre class="code"><code>claude --permission-mode plan
+</code></pre><pre class="code"><code># ...agree on the plan, save it to docs/migration-plan.md, commit and push...
+claude --cloud &quot;Execute the migration plan in docs/migration-plan.md&quot;
+</code></pre><p>While the cloud session builds, your terminal is free for other work. When it's done, pull the session down to finish it by hand.</p>
+<pre class="code"><code>claude --teleport            # pick a cloud session
+claude --teleport &lt;session-id&gt;
+</code></pre><p>Teleport checks that you're in the same repository, fetches the session's branch, checks it out, and loads the whole conversation into your terminal. You need a clean working tree (it offers to stash), and the branch has to be pushed. From inside Claude Code, <code>/teleport</code> (or <code>/tp</code>) opens the same picker, and <code>/tasks</code> then <code>t</code> works too. The Desktop app goes the other way, and its <strong>Open in</strong> menu sends a local session to the cloud.</p>
+<h3 id="h-8">4. Check in from your phone</h3>
+<p>The Code tab in the Claude app connects to the same sessions. From your phone you can start a task, follow it, steer it, answer a question Claude asked, or tell Claude to watch a pull request.</p>
+<p>A phone suits questions you'd otherwise forget by the time you reach a keyboard. I gave a fourth session the kind of question you'd type on one: how does tidepool predict tides, and how could it go wrong at the edges of a time window? It ran code to check its answer and found a real bug. The loop never examines the first or last sample, so the API misses a high tide that falls exactly at the start of the window.</p>
+<h3 id="h-9">5. Hand CI failures and review comments to Claude</h3>
+<p>With the Claude GitHub App installed on a repository, a cloud session can watch a pull request and act on what happens to it. From the CI bar in a session at claude.ai/code, turn on <strong>Auto-fix</strong>. You can also run <code>/autofix-pr</code> on the PR branch in your terminal, ask the mobile app to watch the PR, or paste the PR URL into a session.</p>
+<p>Claude pushes clear fixes for failing checks and review comments, and explains what it changed. It asks you about anything ambiguous or architectural. Replies on review threads post under your GitHub username, labeled as Claude Code. Claude doesn't get notified about merge conflicts with the base branch, so ask it to rebase. Its comments can also trigger comment-driven automation such as Atlantis.</p>
+<h3 id="h-10">6. Start work without starting it yourself</h3>
+<p>A <strong>routine</strong> (research preview) is several saved resources designed to accomplish a task, such as a prompt, repositories, connectors, and an environment. Each run is a cloud session, started by a trigger. Triggers can be a schedule (hourly at most often), an HTTP call to the routine's own endpoint, or a GitHub event such as a pull request opening or a release. Create one at claude.ai/code/routines, in the Desktop app, or with <code>/schedule</code> in the CLI. Routines run without approval prompts, and by default they push to <code>claude/</code>-prefixed branches.</p>
+<p>Two smaller tools help here. You can queue a follow-up into a running session from any machine where you're logged in, including a CI job.</p>
+<pre class="code"><code>claude -p &quot;The integration tier is green now; rebase on main and push&quot; --cloud &lt;session-id&gt;
+</code></pre><p>You can also bookmark a prefilled session. A URL such as <code>claude.ai/code?prompt=Triage+the+newest+issues&amp;repositories=acme-labs/tidepool</code> opens claude.ai/code with the prompt and repository already filled in.</p>
+<h3 id="h-11">7. Run code you don't fully trust</h3>
+<p>A contributor's pull request, a new dependency's install script, or a repository you cloned five minutes ago can all run code you haven't read. On your laptop, that code runs next to your SSH keys, your cloud CLI sessions and your browser profile. In a cloud session it runs in a disposable VM with none of those, a session-scoped GitHub credential, and a network you can narrow.</p>
+<p>Set the environment's network access to <strong>None</strong> for the strictest run, or keep <strong>Trusted</strong>, which allows package registries, GitHub and the major cloud SDK hosts. Even at None, Claude Code still sends requests to the Anthropic API, so data can leave the VM that way, and the session can still push to its own branch. All outbound traffic passes through a proxy that logs hostnames.</p>
+<h2 id="h-12">CONNECTING GITHUB WITHOUT GETTING STUCK</h2>
+<p>If your first cloud session goes wrong, GitHub is the most likely reason. Most problems come from cloud sessions needing two separate GitHub permissions.</p>
+<ul>
+<li><strong>Signing in with GitHub</strong> tells Claude who you are.</li>
+<li><strong>Installing the Claude GitHub App</strong> on an account or organization sets which private repositories Claude can see there.</li>
+</ul>
+<p>Public repositories work with the first alone. Private repositories need the second, on whichever account or organization owns them. If you connected GitHub and a private repository is missing, the App usually isn't installed on the account or organization that owns it.</p>
+<table>
+<thead>
+<tr>
+<th>What you've connected</th>
+<th>Public repos</th>
+<th>Your private repos</th>
+<th>An org's private repos</th>
+<th>Auto-fix, GitHub triggers, projects</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Signed in with GitHub only</td>
+<td>Yes</td>
+<td>No</td>
+<td>No</td>
+<td>No</td>
+</tr>
+<tr>
+<td>+ App on your personal account</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>No</td>
+<td>Your repos</td>
+</tr>
+<tr>
+<td>+ App on the organization (owner approves)</td>
+<td>Yes</td>
+<td>Only if also on your account</td>
+<td>Yes</td>
+<td>Org repos</td>
+</tr>
+<tr>
+<td><code>/web-setup</code> (your <code>gh</code> token)</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Whatever your token can reach</td>
+<td>No, needs the App</td>
+</tr>
+</tbody>
+</table>
+<h3 id="h-13">Path A: connect in the browser (recommended)</h3>
+<p>Connect your GitHub account at <a href="https://claude.ai/connect-github">claude.ai/connect-github</a>, then install the Claude GitHub App on the account or organization that owns your repository. For an organization, an owner usually has to approve the install. The <a href="https://code.claude.com/docs/en/web-quickstart">quickstart</a> walks through each step.</p>
+<p>If GitHub doesn't send you back to claude.ai/code, the connect page at <a href="https://claude.ai/connect-github">claude.ai/connect-github</a> can show a short checklist for the usual causes. One of them is the single sign-on step, which hides an organization's repositories if you skip it.</p>
+<p><img src="https://claude.dev/media/0855b55ac62191f9b92cd9f5f1d5ab2d8181b03eb155678dd859cc7c8f8722ed.png" alt="The Didn't finish connecting screen with five tips: sign in to the right GitHub account, authorize each organization on the single sign-on step, start again if you saw GitHub connection not completed, connect your own account first and let an owner approve organization access later, or run /web-setup from the terminal."></p>
+<p><strong>FIG L</strong>If GitHub doesn't send you back: the product's own checklist for an interrupted GitHub connection, from the quick-setup onboarding flow in the claude.ai/code interface running locally</p>
+<p>Auto-fix, GitHub-triggered routines and projects also depend on the App, so install it even if you connect another way.</p>
+<h3 id="h-14">Path B: connect from your terminal with /web-setup</h3>
+<p>If you already use the <code>gh</code> CLI, run <code>/web-setup</code> inside Claude Code to send your <code>gh</code> token to your Claude account. Sessions can then reach any repository that token can, with or without the App. See <a href="https://code.claude.com/docs/en/web-quickstart#connect-from-your-terminal">Connect from your terminal</a> for the walkthrough. On Team and Enterprise plans, an owner has to turn on <a href="https://code.claude.com/docs/en/claude-code-on-the-web#quick-setup-for-team-and-enterprise">Quick setup</a> first.</p>
+<h3 id="h-15">Path C: skip GitHub for a one-off</h3>
+<p>Run <code>claude --cloud</code> in a repository that has no GitHub remote, or one where the App isn't installed, and Claude Code uploads a bundle of your repository instead of cloning it. The session can push back only if your GitHub connection has push access to that repository. The docs list <a href="https://code.claude.com/docs/en/claude-code-on-the-web#send-local-repositories-without-github">what the bundle includes and leaves out</a>.</p>
+<h3 id="h-16">If you run Team or Enterprise</h3>
+<p>An owner has a short checklist: turn on the GitHub connector at <a href="https://claude.ai/admin-settings/connectors">claude.ai/admin-settings/connectors</a>, allow cloud sessions in the <a href="https://claude.ai/admin-settings/claude-code">Claude Code admin settings</a>, install the Claude GitHub App on the organization's repositories (or approve members' requests), and decide whether to turn on <a href="https://code.claude.com/docs/en/claude-code-on-the-web#quick-setup-for-team-and-enterprise">Quick setup</a>. Organizations with IP allowlists or GitHub Enterprise Server have an extra step. See the docs on <a href="https://code.claude.com/docs/en/claude-code-on-the-web#limitations">IP allowlists</a> and <a href="https://code.claude.com/docs/en/github-enterprise-server">GitHub Enterprise Server</a>.</p>
+<h3 id="h-17">When it still doesn't work</h3>
+<table>
+<thead>
+<tr>
+<th>What you see</th>
+<th>Why</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A private repository is missing from the picker</td>
+<td>The App isn't installed on the account or organization that owns it, or its repository access excludes it</td>
+<td>Install the App there, or add the repository to the App's Repository access in your GitHub settings</td>
+</tr>
+<tr>
+<td>An error saying you must be an owner of the organization to link it</td>
+<td>The organization blocked a membership check, usually because of a pending App permission request, an IP allow list, or SAML single sign-on</td>
+<td>An owner accepts the pending permission request in the organization's GitHub App settings, turns on IP allow list inheritance for installed GitHub Apps, or (under SAML) grants Claude access to the organization</td>
+</tr>
+<tr>
+<td>An organization's repositories are missing right after you connect</td>
+<td>The organization uses SAML single sign-on, and its authorization step was skipped</td>
+<td>On GitHub's &quot;Single sign-on to your organizations&quot; step, click <strong>Authorize</strong> next to each organization before you continue. If you already skipped it, authorize Claude for that organization in your GitHub settings, then reconnect</td>
+</tr>
+<tr>
+<td>Every cloud session fails with an authentication error</td>
+<td>Your Claude organization uses IP allowlisting</td>
+<td>Ask support to exempt Anthropic-hosted services</td>
+</tr>
+</tbody>
+</table>
+<p>For anything else, see <a href="https://code.claude.com/docs/en/claude-code-on-the-web#troubleshooting">troubleshooting</a> in the docs, including <a href="https://code.claude.com/docs/en/web-quickstart#no-repositories-appear-after-connecting-github">no repositories appearing after you connect GitHub</a>. To disconnect GitHub entirely, use claude.ai/customize/connectors.</p>
+<h2 id="h-18">GIVE SESSIONS WHAT THEY NEED TO CHECK THEIR OWN WORK</h2>
+<p>A session that can run your tests checks its own work before it hands the work back. Without that, you review changes nobody has run. Most of the value in this guide's demos came from Claude running things: the suite 40 times, the server and its curls, the tide calculation at the window's edge. Ten minutes of environment setup gives Claude a way to run those checks.</p>
+<p><img src="https://claude.dev/media/aba93ba97b08d40ee9705338d22e861ed592cc8a7e32b8ddd715b6545b3c4fcd.png" alt="The Add cloud environment dialog with the name tidepool, Trusted network access, LOG_LEVEL=debug, and a setup script that installs shellcheck with apt-get."></p>
+<p><strong>FIG M</strong>Adding a cloud environment in the claude.ai/code interface, running locally with sample values: a name, a network access level, variables in .env format, and a setup script</p>
+<ul>
+<li><strong>Start with the Default environment.</strong> It uses Trusted network access, no variables and no setup script, which is enough for most JavaScript, Python, Go and Rust repositories.</li>
+<li><strong>Use a setup script for the machine.</strong> It runs as root before Claude Code starts, so <code>apt install</code> works. It must exit 0 or the session won't start, and it should finish within about five minutes so the environment gets cached. After that, new sessions start from a snapshot with your tools on disk. The cache rebuilds when you change the script or the allowed hosts, and about every seven days.</li>
+<li><strong>Use a <a href="https://claude.com/resources/articles/how-to-configure-hooks">SessionStart hook</a> for the project.</strong> Put <code>npm install</code> and similar steps in a hook in the repository's <code>.claude/settings.json</code>, so they run the same way locally and in the cloud. Check <code>CLAUDE_CODE_REMOTE</code> if a step should run only in the cloud. Repository hooks load in single-repository sessions.</li>
+<li><strong>Start services per session.</strong> The cache stores files. Processes that were running don't survive it. Ask Claude to run <code>service postgresql start</code>, or do it in a SessionStart hook.</li>
+<li><strong>Pick the narrowest network level that works.</strong> Trusted covers the common registries. Use Custom to add a private registry, and Full only when the task needs the open internet. Changes reach running sessions within about a minute.</li>
+<li><strong>Keep secrets out of shared variables.</strong> Environment variables are visible to anyone who uses the environment. On Pro and Max, an environment's API credentials attach a key to requests for the hosts you name, outside the VM, so the key never sits in a variable.</li>
+<li><strong>Put the commands in CLAUDE.md.</strong> Your personal <code>~/.claude</code> doesn't reach the cloud VM. If Claude needs to know how to run the integration tests, the repository has to say so.</li>
+</ul>
+<h2 id="h-19">HABITS THAT PAY OFF</h2>
+<ul>
+<li><strong>One task, one session.</strong> Small, separate sessions are easier to review and cheaper to throw away.</li>
+<li><strong>Ask for evidence.</strong> Name the command that proves the task is done, and read Claude's summary before the diff.</li>
+<li><strong>Push before <code>claude --cloud</code>.</strong> The VM clones from GitHub, so unpushed commits don't reach it.</li>
+<li><strong>Commit as you go on long tasks.</strong> Idle VMs can be reclaimed.</li>
+<li><strong>Review in the diff view.</strong> Inline comments are batched into your next message, and <strong>Create PR</strong> can open a full PR, a draft, or GitHub's compose page.</li>
+<li><strong>Steer while Claude works.</strong> Messages you send while Claude works queue up, and you can take a queued one back.</li>
+<li>**
+the session.** On Team and Enterprise, set a session's visibility to Team so a reviewer can read how the change was made. Commits from cloud sessions carry a <code>Claude-Session</code> trailer that links back to the transcript.</li>
+<li><strong>Watch your limits.</strong> Parallel sessions draw on your plan limits in parallel, so five sessions use them about five times as fast as one. Routines have their own hourly caps, and <a href="https://code.claude.com/docs/en/claude-projects">projects</a> can start up to 200 new threads a day.</li>
+</ul>
+<h2 id="h-20">COMMON QUESTIONS</h2>
+<p><strong>Who can use cloud sessions?</strong> Pro, Max, and Team plans, and Enterprise users with a premium seat or a Chat + Claude Code seat, signed in with a claude.ai account. They aren't available with a Console API key or a third-party provider. See the <a href="https://code.claude.com/docs/en/claude-code-on-the-web">cloud sessions docs</a>.</p>
+<p><strong>Where does my data go?</strong> Anthropic stores the session transcript, and how long it's kept depends on your plan and model-improvement setting. VMs are reclaimed after inactivity, and deleting a session removes its data. See <a href="https://code.claude.com/docs/en/data-usage">data usage</a> and <a href="https://code.claude.com/docs/en/security">security</a>.</p>
+<p><strong>Will Claude train on my cloud sessions data?</strong> Cloud sessions follow the same policy as the rest of Claude Code. On Team, Enterprise, and the API, Anthropic doesn't train models on your code or prompts unless your organization opts in. On Free, Pro, and Max, it depends on your <a href="https://claude.ai/settings/data-privacy-controls">model-improvement setting</a>. See <a href="https://code.claude.com/docs/en/data-usage">data usage</a>.</p>
+<p><strong>Will it handle my large repository?</strong> The VM has about 4 vCPUs, 16 GB of RAM, and 30 GB of disk. Put heavy installs in a <a href="https://code.claude.com/docs/en/cloud-environments#setup-scripts">setup script</a> so they run once and land in the cached snapshot.</p>
+<p><strong>What about GitLab or Bitbucket?</strong> <code>claude --cloud</code> can upload a bundle from any git repository, but the session can't push back to those hosts. <a href="https://code.claude.com/docs/en/github-enterprise-server">GitHub Enterprise Server</a> is supported on Team and Enterprise. See the <a href="https://code.claude.com/docs/en/claude-code-on-the-web#limitations">platform restrictions</a>.</p>
+<p><strong>What happens when parallel branches conflict?</strong> The sessions don't know about each other. Merge one branch, then <a href="https://code.claude.com/docs/en/claude-code-on-the-web#send-follow-ups-from-the-cli">send the next session a follow-up</a> such as <code>claude -p &quot;rebase on main and fix any conflicts&quot; --cloud &lt;session-id&gt;</code>.</p>
+<p><strong>Will I lose my local tools?</strong> User-level config doesn't travel, so move what the team needs into the repository: commit skills and commands under <code>.claude/</code>, add project-scoped MCP servers to <code>.mcp.json</code>, and document test commands in <code>CLAUDE.md</code>. <a href="https://code.claude.com/docs/en/settings#settings-in-cloud-sessions">Settings in cloud sessions</a> lists what each session reads.</p>
+<h2 id="h-21">START IN FIVE MINUTES</h2>
+<p>Setup takes about five minutes. After that, you can hand off a task, close your laptop, and come back to a branch that's ready for review.</p>
+<ol>
+<li>Open claude.ai/code, or run <code>/login</code> in Claude Code with your claude.ai account.</li>
+<li>Connect GitHub and install the Claude GitHub App where your repository lives.</li>
+<li>Pick the repository and the Default environment.</li>
+<li>Give Claude one task from your backlog, with a command that proves it's done.</li>
+<li>Close the tab. Check in from your phone later, then review the diff and create the pull request at claude.ai/code.</li>
+</ol>
+
+          <div class="note">这是抓取当天的英文原文快照，供对照；正式版本以<a href="https://claude.dev/blog/claude-code-in-the-cloud/" target="_blank" rel="noopener">claude.com 原文</a>为准。</div>
+        </article><aside class="toc-rail"><nav class="toc-list"><div class="toc-h">本文目录</div><a href="#h-1" class="">THREE TASKS, ONE REPOSITORY, THREE MACHINES</a><a href="#h-2" class="">UNDER THE HOOD OF A CLAUDE CODE CLOUD SESSION</a><a href="#h-3" class="">LOCAL OR CLOUD?</a><a href="#h-4" class="">SEVEN WORKFLOWS THAT SUIT CLOUD SESSIONS</a><a href="#h-5" class="lv3">1. Clear a backlog in parallel</a><a href="#h-6" class="lv3">2. Let it prove the fix</a><a href="#h-7" class="lv3">3. Plan at your desk, build in the cloud, finish in your terminal</a><a href="#h-8" class="lv3">4. Check in from your phone</a><a href="#h-9" class="lv3">5. Hand CI failures and review comments to Claude</a><a href="#h-10" class="lv3">6. Start work without starting it yourself</a><a href="#h-11" class="lv3">7. Run code you don't fully trust</a><a href="#h-12" class="">CONNECTING GITHUB WITHOUT GETTING STUCK</a><a href="#h-13" class="lv3">Path A: connect in the browser (recommended)</a><a href="#h-14" class="lv3">Path B: connect from your terminal with /web-setup</a><a href="#h-15" class="lv3">Path C: skip GitHub for a one-off</a><a href="#h-16" class="lv3">If you run Team or Enterprise</a><a href="#h-17" class="lv3">When it still doesn't work</a><a href="#h-18" class="">GIVE SESSIONS WHAT THEY NEED TO CHECK THEIR OWN WORK</a><a href="#h-19" class="">HABITS THAT PAY OFF</a><a href="#h-20" class="">COMMON QUESTIONS</a><a href="#h-21" class="">START IN FIVE MINUTES</a></nav></aside></div>
+  <footer>原文版权归 Anthropic PBC 所有 · 非官方中文整理 · <a href="https://github.com/yibie/claude-best-practices-zh">GitHub</a></footer>
+</main></div>
+<script src="/theme.js" defer></script>
+<script>
+(function(){
+  var root=document.documentElement;
+  // 字号
+  var FONTS=[15,16,17.5,19];
+  var fs=Number(localStorage.getItem('bp-font')||1)||1;
+  var applyFs=function(v){fs=Math.max(0,Math.min(FONTS.length-1,v));root.style.setProperty('--doc-font',FONTS[fs]+'px');localStorage.setItem('bp-font',String(fs));
+    document.querySelectorAll('.fontctl button').forEach(function(b){b.classList.toggle('on',Number(b.dataset.fs)===0?fs===1:false);});};
+  if(document.querySelector('.doc')) applyFs(fs);
+  document.querySelectorAll('.fontctl button').forEach(function(b){
+    b.addEventListener('click',function(){ var d=Number(b.dataset.fs); applyFs(d===0?1:fs+d); });
+  });
+  // 阅读进度
+  var bar=document.querySelector('#readbar i');
+  if(!bar) return;
+  var main=document.querySelector('main');
+  var scroller=null;
+  var nodes=[document.scrollingElement||document.documentElement];
+  var update=function(){
+    var el=document.scrollingElement||document.documentElement;
+    var max=el.scrollHeight-el.clientHeight;
+    var pct=max>0?Math.min(100,(el.scrollTop/max)*100):0;
+    var doc=document.querySelector('.doc');
+    if(doc){var r=doc.getBoundingClientRect();var top=r.top+el.scrollTop;var h=r.height;var seen=(el.scrollTop+el.clientHeight*0.5-top)/h;pct=Math.max(2,Math.min(100,seen*100));}
+    bar.style.width=pct.toFixed(1)+'%';
+  };
+  document.addEventListener('scroll',update,{passive:true});
+  window.addEventListener('resize',update);
+  update();
+})();
+</script>
+<script>
+const q=document.getElementById('q'),hits=document.getElementById('hits');
+let idx=null,loading=null,timer=null;
+const ensure=async()=>{if(idx)return idx;if(!loading)loading=fetch('/search.json').then(r=>r.json()).then(d=>{idx=d;return d;});return loading;};
+q.addEventListener('input',()=>{clearTimeout(timer);const k=q.value.trim().toLowerCase();
+  if(!k){hits.style.display='none';return;}
+  hits.style.display='block';hits.innerHTML='<a>搜索中…</a>';
+  timer=setTimeout(async()=>{const data=await ensure();
+    const out=data.map(d=>({d,s:d.t.toLowerCase().includes(k)?0:1})).filter(x=>x.s===0||x.d.x.toLowerCase().includes(k)).sort((a,b)=>a.s-b.s).slice(0,18).map(x=>x.d);
+    hits.innerHTML=out.length?out.map(d=>'<a href="'+d.u+'">'+d.t+'<span class="k">'+d.k+'</span></a>').join(''):'<a>没有匹配结果</a>';},120);});
+q.addEventListener('keydown',e=>{if(e.key==='Enter'){const a=hits.querySelector('a[href]');if(a)location.href=a.getAttribute('href');}});
+document.addEventListener('click',e=>{if(!e.target.closest('#hits')&&e.target!==q)hits.style.display='none';});
+</script>
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+const dark = document.documentElement.dataset.theme !== 'light';
+mermaid.initialize({ startOnLoad: true, theme: dark ? 'dark' : 'neutral' });
+document.addEventListener('themechange', () => location.reload());
+</script>
+</body></html>

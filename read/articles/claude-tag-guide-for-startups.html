@@ -1,0 +1,618 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>面向初创企业的 Claude Tag 指南 · Claude 最佳实践</title>
+<meta name="description" content="How leading startups use Claude Tag to ship faster and scale operations"/>
+<meta name="theme-color" content="#0a0b0d"/>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23e0795c'/></svg>"/>
+<script>(function(){try{var c=localStorage.getItem('bp-theme')||'auto';var m=window.matchMedia('(prefers-color-scheme: dark)').matches;var t=c==='auto'?(m?'dark':'light'):c;document.documentElement.dataset.theme=t;document.documentElement.dataset.choice=c;}catch(e){}})();</script>
+<style>
+:root{
+  --bg:#0a0b0d; --bg2:#0c0e12; --panel:#101318; --panel2:#151a21;
+  --ink:#eceef1; --dim:#9aa1ab; --faint:#5d646e;
+  --line:rgba(255,255,255,.09); --line-strong:rgba(255,255,255,.16);
+  --accent:#e0795c; --accent-soft:rgba(224,121,92,.14);
+  --link:#8fb0ff; --code-bg:#151c27; --mark:rgba(224,121,92,.28);
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+html[data-theme="light"]{
+  --bg:#f6f5f2; --bg2:#efece7; --panel:#fffefa; --panel2:#f2efe9;
+  --ink:#15171b; --dim:#5a6068; --faint:#8b9099;
+  --line:rgba(20,22,26,.12); --line-strong:rgba(20,22,26,.24);
+  --accent:#c05a3a; --accent-soft:rgba(192,90,58,.12);
+  --link:#2f5bd0; --code-bg:#ece9e2; --mark:rgba(192,90,58,.2);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration:none}
+a:hover{text-decoration:underline}
+.layout{display:flex;min-height:100vh}
+
+/* sidebar */
+.side{width:272px;flex:0 0 272px;border-right:1px solid var(--line);background:var(--bg2);position:sticky;top:0;height:100vh;overflow:auto;padding-bottom:36px}
+.brand{display:block;padding:18px 20px 14px;border-bottom:1px solid var(--line)}
+.brand b{display:block;font-family:var(--mono);font-size:13px;color:var(--ink);letter-spacing:.02em}
+.brand span{font-size:11.5px;color:var(--faint);font-family:var(--mono)}
+.quick{display:flex;gap:6px;padding:11px 16px;border-bottom:1px solid var(--line)}
+.quick a{font-size:11.5px;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-family:var(--mono)}
+.quick a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+.nav{padding:10px 10px}
+.group{margin-bottom:12px}
+.glabel{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--faint);text-transform:uppercase;padding:6px 8px}
+details{margin:1px 0}
+summary{cursor:pointer;padding:5px 8px;border-radius:6px;font-size:13px;color:var(--dim);display:flex;justify-content:space-between;gap:8px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:hover{background:var(--panel);color:var(--ink)}
+summary span{color:var(--faint);font-size:11px;font-family:var(--mono)}
+details ul{list-style:none;margin:2px 0 6px;padding:0 0 0 6px;border-left:1px solid var(--line)}
+details li a{display:block;padding:3px 8px;font-size:12.5px;color:var(--dim);border-radius:5px;line-height:1.5}
+details li a:hover{background:var(--panel);color:var(--ink);text-decoration:none}
+details li.on a{color:var(--ink);background:var(--panel2);box-shadow:inset 2px 0 0 var(--accent)}
+
+/* main */
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 26px;
+  background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar input{flex:1;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--ink);
+  padding:7px 11px;font-size:13px;outline:none;font-family:var(--sans)}
+.topbar input::placeholder{color:var(--faint)}
+.topbar input:focus{border-color:var(--accent)}
+.topbar .meta{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--faint);white-space:nowrap}
+#hits{position:absolute;top:52px;left:26px;width:min(520px,70vw);max-height:62vh;overflow:auto;background:var(--panel);
+  border:1px solid var(--line-strong);border-radius:12px;display:none;z-index:30;box-shadow:0 18px 48px rgba(0,0,0,.35)}
+#hits a{display:block;padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink);font-size:13px}
+#hits a:last-child{border-bottom:none}
+#hits a:hover{background:var(--panel2);text-decoration:none}
+#hits .k{color:var(--faint);font-size:11px;display:block;font-family:var(--mono);margin-top:2px}
+
+article{max-width:840px;padding:40px 28px 96px;margin:0 auto;width:100%}
+article h1{font-size:clamp(26px,3.4vw,34px);line-height:1.3;margin:0 0 12px;letter-spacing:-.015em}
+article h2{font-size:20px;margin:40px 0 12px;padding-top:12px;border-top:1px solid var(--line)}
+article h3{font-size:16.5px;margin:26px 0 8px}
+article p{margin:12px 0}
+article ul,article ol{padding-left:22px}
+article li{margin:5px 0}
+article blockquote{margin:16px 0;padding:10px 16px;border-left:2px solid var(--accent);background:var(--panel);color:var(--dim);border-radius:0 8px 8px 0}
+article code{background:var(--code-bg);padding:1px 5px;border-radius:4px;font-size:13.5px;font-family:var(--mono)}
+article pre{margin:16px 0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto}
+article pre code{background:none;padding:0;font-size:13px;line-height:1.65}
+article table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;display:block;overflow:auto}
+article th,article td{border:1px solid var(--line);padding:7px 11px;text-align:left;vertical-align:top}
+article th{background:var(--panel);font-weight:600;font-family:var(--mono);font-size:12.5px;letter-spacing:.02em}
+article img{max-width:100%;border-radius:8px;margin:14px 0;border:1px solid var(--line)}
+article hr{border:none;border-top:1px solid var(--line);margin:30px 0}
+
+.meta-line{color:var(--faint);font-size:12.5px;margin-bottom:24px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-family:var(--mono)}
+.tag{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:1px 9px;background:var(--panel);font-family:var(--mono)}
+.mermaid{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin:18px 0;text-align:center;overflow:auto}
+.note{font-size:13px;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:16px 0}
+footer{padding:16px 28px 40px;border-top:1px solid var(--line);color:var(--faint);font-size:12px;text-align:center;font-family:var(--mono)}
+footer a{color:var(--faint)}
+
+/* 索引表 */
+.idx-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin:34px 0 10px;
+  border-bottom:1px solid var(--line);padding-bottom:8px}
+.idx-head h2{font-family:var(--mono);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:0;border:none;padding:0}
+.idx-head .n{font-family:var(--mono);font-size:11.5px;color:var(--faint)}
+.idx-row{display:grid;grid-template-columns:1fr auto;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.idx-row:hover{background:color-mix(in srgb,var(--panel) 60%,transparent)}
+.idx-row .t{font-size:15px;color:var(--ink);line-height:1.5}
+.idx-row .t small{display:block;color:var(--faint);font-size:12px;font-family:var(--mono);margin-top:2px}
+.idx-row .m{font-family:var(--mono);font-size:11px;color:var(--faint);white-space:nowrap;text-align:right}
+.row-links{display:inline-flex;gap:8px;margin-left:8px}
+.row-links a{font-size:10.5px;color:var(--faint);border-bottom:1px dotted var(--line-strong)}
+.row-links a:hover{color:var(--accent);text-decoration:none}
+.idx-row .m b{color:var(--accent);font-weight:500}
+.cat-block{margin:34px 0 44px;scroll-margin-top:70px}
+.cat-block h3{font-size:15px;margin:0 0 4px;display:flex;justify-content:space-between;align-items:baseline}
+.cat-block h3 span{font-family:var(--mono);font-size:11px;color:var(--faint)}
+.hero-mini{padding:44px 0 18px}
+.hero-mini h1{font-size:clamp(30px,4.4vw,44px);line-height:1.15;letter-spacing:-.02em;margin:0 0 12px}
+.hero-mini h1 em{font-style:normal;color:var(--accent)}
+.hero-mini p{color:var(--dim);font-size:16px;margin:0;max-width:640px}
+
+
+/* 阅读进度与字号 */
+#readbar{position:fixed;top:0;left:0;right:0;height:2px;z-index:40;background:transparent;pointer-events:none}
+#readbar i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s linear}
+.fontctl{display:inline-flex;align-items:center;gap:1px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:1px}
+.fontctl button{background:none;border:0;color:var(--dim);font-family:var(--mono);font-size:11px;padding:3px 7px;border-radius:6px;cursor:pointer}
+.fontctl button:hover{color:var(--ink);background:var(--panel2)}
+.fontctl button.on{color:var(--accent)}
+
+/* 文章页排版 */
+article.doc{max-width:760px}
+.doc-sub{color:var(--faint);font-size:13px;margin:-6px 0 26px;font-family:var(--mono)}
+.doc h1{font-size:clamp(25px,3vw,32px);line-height:1.28}
+.doc h2{font-size:20px;margin:38px 0 12px}
+.doc h3{font-size:16.5px}
+.doc p{font-size:var(--doc-font,16px);line-height:1.85;color:var(--dim)}
+.doc li{font-size:calc(var(--doc-font,16px) - 0.5px);line-height:1.8}
+.doc blockquote{font-size:calc(var(--doc-font,16px) - 0.5px)}
+.doc h2{font-size:calc(var(--doc-font,16px) + 4px)}
+.doc blockquote{font-size:15.5px}
+.doc table{table-layout:auto}
+.doc td:first-child,.doc th:first-child{min-width:4.5em}
+.doc pre{font-size:13px;line-height:1.65}
+.doc-foot{color:var(--faint);font-size:12px;margin-top:36px}
+.rel-block{margin:44px 0 8px;border-top:1px solid var(--line);padding-top:18px}
+.rel-block h3{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin:0 0 10px}
+.rel-chips{display:flex;gap:7px;flex-wrap:wrap}
+.rel-chips a{font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:3px 11px;color:var(--dim);background:var(--panel)}
+.rel-chips a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:34px 0 10px}
+.pager-cell{display:flex;flex-direction:column;gap:3px;border:1px solid var(--line);border-radius:12px;padding:11px 14px;background:var(--panel);color:var(--dim)}
+.pager-cell:hover{border-color:var(--line2);text-decoration:none;color:var(--ink)}
+.pager-cell span{font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+.pager-cell b{font-weight:500;font-size:13.5px;line-height:1.5}
+.pager-cell.empty{border:none;background:none}
+.doc-layout{max-width:1120px;margin:0 auto;padding:36px 28px 80px;display:grid;grid-template-columns:minmax(0,1fr);gap:36px;align-items:start}
+.doc-layout article.doc{max-width:760px;padding:0;margin:0}
+.toc-rail{display:none}
+@media(min-width:1240px){
+  .doc-layout{grid-template-columns:minmax(0,760px) 220px}
+  .toc-rail{display:block;position:sticky;top:24px;padding-top:4px}
+  .toc-list{border-left:1px solid var(--line);padding-left:14px;max-height:calc(100vh - 90px);overflow:auto}
+  .toc-list .toc-h{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin-bottom:8px}
+  .toc-list a{display:block;font-size:12.5px;color:var(--dim);padding:3px 0;line-height:1.5}
+  .toc-list a.lv3{padding-left:10px;font-size:12px;color:var(--faint)}
+  .toc-list a:hover{color:var(--accent);text-decoration:none}
+}
+
+@media(max-width:900px){
+  .side{display:none}
+  .topbar .meta{display:none}
+  article{padding:26px 18px 80px}
+  .idx-row{grid-template-columns:1fr}
+  .idx-row .m{text-align:left}
+}
+</style></head><body>
+<div class="layout">
+<aside class="side">
+  <a class="brand" href="/"><b>Claude 最佳实践</b><span>中文知识库</span></a>
+  <div class="quick">
+    <a href="/graph.html">知识图谱 ↗</a>
+    <a href="/mindmap.html">思维导图 ↗</a>
+  </div>
+  <nav class="nav">
+    <div class="group"><div class="glabel">概念维基</div><details><summary><a href="/wiki/INDEX.html#c-0" style="color:inherit;text-decoration:none;flex:1">智能体架构</a><span>13</span></summary><ul><li><a href="/wiki/子代理.html">子代理</a></li><li><a href="/wiki/智能体.html">智能体</a></li><li><a href="/wiki/智能体工作流.html">智能体工作流</a></li><li><a href="/wiki/动态工作流.html">动态工作流</a></li><li><a href="/wiki/智能体循环.html">智能体循环</a></li><li><a href="/wiki/智能体框架.html">智能体框架</a></li><li><a href="/wiki/记忆.html">记忆</a></li><li><a href="/wiki/长时运行智能体.html">长时运行智能体</a></li><li><a href="/wiki/多智能体系统.html">多智能体系统</a></li><li><a href="/wiki/会话.html">会话</a></li><li><a href="/wiki/智能体蓝图.html">智能体蓝图</a></li><li><a href="/wiki/任务委派.html">任务委派</a></li><li><a href="/wiki/自我改进循环.html">自我改进循环</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-1" style="color:inherit;text-decoration:none;flex:1">Claude Code 与编程</a><span>11</span></summary><ul><li><a href="/wiki/Claude-Code.html">Claude Code</a></li><li><a href="/wiki/智能体编程.html">智能体编程</a></li><li><a href="/wiki/Claude-Agent-SDK.html">Claude Agent SDK</a></li><li><a href="/wiki/代码审查.html">代码审查</a></li><li><a href="/wiki/代码现代化.html">代码现代化</a></li><li><a href="/wiki/技术债务.html">技术债务</a></li><li><a href="/wiki/计划模式.html">计划模式</a></li><li><a href="/wiki/合并队列.html">合并队列</a></li><li><a href="/wiki/测试驱动开发.html">测试驱动开发</a></li><li><a href="/wiki/调试.html">调试</a></li><li><a href="/wiki/根因分析.html">根因分析</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-2" style="color:inherit;text-decoration:none;flex:1">上下文工程</a><span>8</span></summary><ul><li><a href="/wiki/上下文工程.html">上下文工程</a></li><li><a href="/wiki/上下文窗口.html">上下文窗口</a></li><li><a href="/wiki/提示工程.html">提示工程</a></li><li><a href="/wiki/渐进式披露.html">渐进式披露</a></li><li><a href="/wiki/CLAUDE-md.html">CLAUDE.md</a></li><li><a href="/wiki/上下文压缩.html">上下文压缩</a></li><li><a href="/wiki/工具搜索.html">工具搜索</a></li><li><a href="/wiki/上下文.html">上下文</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-3" style="color:inherit;text-decoration:none;flex:1">工具与扩展</a><span>10</span></summary><ul><li><a href="/wiki/技能.html">技能</a></li><li><a href="/wiki/模型上下文协议.html">模型上下文协议</a></li><li><a href="/wiki/插件.html">插件</a></li><li><a href="/wiki/连接器.html">连接器</a></li><li><a href="/wiki/MCP-服务器.html">MCP 服务器</a></li><li><a href="/wiki/钩子.html">钩子</a></li><li><a href="/wiki/插件市场.html">插件市场</a></li><li><a href="/wiki/技能创建器.html">技能创建器</a></li><li><a href="/wiki/定时任务.html">定时任务</a></li><li><a href="/wiki/程序化工具调用.html">程序化工具调用</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-4" style="color:inherit;text-decoration:none;flex:1">模型与能力</a><span>6</span></summary><ul><li><a href="/wiki/努力等级.html">努力等级</a></li><li><a href="/wiki/Claude-Fable-5.html">Claude Fable 5</a></li><li><a href="/wiki/自适应思考.html">自适应思考</a></li><li><a href="/wiki/扩展思考.html">扩展思考</a></li><li><a href="/wiki/Claude-Opus-5-5.html">Claude Opus 5.5</a></li><li><a href="/wiki/前沿模型.html">前沿模型</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-5" style="color:inherit;text-decoration:none;flex:1">评估与验证</a><span>4</span></summary><ul><li><a href="/wiki/验证.html">验证</a></li><li><a href="/wiki/评估.html">评估</a></li><li><a href="/wiki/评估框架.html">评估框架</a></li><li><a href="/wiki/评分器.html">评分器</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-6" style="color:inherit;text-decoration:none;flex:1">成本与性能</a><span>11</span></summary><ul><li><a href="/wiki/提示缓存.html">提示缓存</a></li><li><a href="/wiki/单任务成本.html">单任务成本</a></li><li><a href="/wiki/模型路由.html">模型路由</a></li><li><a href="/wiki/令牌成本.html">令牌成本</a></li><li><a href="/wiki/投资回报率.html">投资回报率</a></li><li><a href="/wiki/顾问策略.html">顾问策略</a></li><li><a href="/wiki/令牌效率.html">令牌效率</a></li><li><a href="/wiki/爬山优化.html">爬山优化</a></li><li><a href="/wiki/快速模式.html">快速模式</a></li><li><a href="/wiki/延迟.html">延迟</a></li><li><a href="/wiki/缓存命中率.html">缓存命中率</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-7" style="color:inherit;text-decoration:none;flex:1">安全与治理</a><span>15</span></summary><ul><li><a href="/wiki/人在回路.html">人在回路</a></li><li><a href="/wiki/提示注入.html">提示注入</a></li><li><a href="/wiki/护栏.html">护栏</a></li><li><a href="/wiki/沙箱.html">沙箱</a></li><li><a href="/wiki/自动模式.html">自动模式</a></li><li><a href="/wiki/幻觉.html">幻觉</a></li><li><a href="/wiki/可观测性.html">可观测性</a></li><li><a href="/wiki/AI治理.html">AI治理</a></li><li><a href="/wiki/分类器.html">分类器</a></li><li><a href="/wiki/审计追踪.html">审计追踪</a></li><li><a href="/wiki/监管合规.html">监管合规</a></li><li><a href="/wiki/事件响应.html">事件响应</a></li><li><a href="/wiki/事故分诊.html">事故分诊</a></li><li><a href="/wiki/误报.html">误报</a></li><li><a href="/wiki/INDEX.html#c-7" style="color:var(--faint)">查看全部 15 个 →</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-8" style="color:inherit;text-decoration:none;flex:1">企业落地与组织</a><span>12</span></summary><ul><li><a href="/wiki/工作流自动化.html">工作流自动化</a></li><li><a href="/wiki/功能开关.html">功能开关</a></li><li><a href="/wiki/内部试用.html">内部试用</a></li><li><a href="/wiki/企业AI转型.html">企业AI转型</a></li><li><a href="/wiki/最佳实践.html">最佳实践</a></li><li><a href="/wiki/成熟度模型.html">成熟度模型</a></li><li><a href="/wiki/人机团队.html">人机团队</a></li><li><a href="/wiki/生产部署.html">生产部署</a></li><li><a href="/wiki/定时部署.html">定时部署</a></li><li><a href="/wiki/研究预览.html">研究预览</a></li><li><a href="/wiki/现场演示.html">现场演示</a></li><li><a href="/wiki/业务拓展代表.html">业务拓展代表</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-9" style="color:inherit;text-decoration:none;flex:1">产品线与功能</a><span>4</span></summary><ul><li><a href="/wiki/Claude-平台.html">Claude 平台</a></li><li><a href="/wiki/Claude-Cowork.html">Claude Cowork</a></li><li><a href="/wiki/Claude-Tag.html">Claude Tag</a></li><li><a href="/wiki/Claude-托管智能体.html">Claude 托管智能体</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-10" style="color:inherit;text-decoration:none;flex:1">行业与场景</a><span>6</span></summary><ul><li><a href="/wiki/商务智能体.html">商务智能体</a></li><li><a href="/wiki/对话式-AI.html">对话式 AI</a></li><li><a href="/wiki/自助式数据分析.html">自助式数据分析</a></li><li><a href="/wiki/金融服务.html">金融服务</a></li><li><a href="/wiki/遗留系统迁移.html">遗留系统迁移</a></li><li><a href="/wiki/商家智能体.html">商家智能体</a></li></ul></details></div>
+    <div class="group"><div class="glabel">中文译文</div><details open><summary><a href="/read/index.html#articles" style="color:inherit;text-decoration:none;flex:1">文章</a><span>144</span></summary><ul><li><a href="/read/articles/building-always-on-agents.html">构建常驻智能体</a></li><li class="on"><a href="/read/articles/claude-tag-guide-for-startups.html">面向初创企业的 Claude Tag 指南</a></li><li><a href="/read/articles/how-curative-is-building-a-national-provider-network-with-agents-on-claude.html">Curative 如何借助 Claude 上的智能体构建全国医疗服务提供方网络</a></li><li><a href="/read/articles/safely-scaling-multi-agent-teams-with-fable-5-2.html">使用 Claude Fable 5.2 安全扩展多智能体团队</a></li><li><a href="/read/articles/which-claude-model-should-you-build-with.html">该用哪个 Claude 模型来构建？</a></li><li><a href="/read/articles/how-to-manage-costs-and-demonstrate-roi-for-claude-code-on-google-cloud.html">在 Google Cloud 上管理 Claude Code 的成本并展示投资回报</a></li><li><a href="/read/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop.html">构建智能体：何时将子智能体折叠进主智能体循环</a></li><li><a href="/read/articles/redesigning-source-control.html">在 Anthropic 重新设计源代码管理</a></li><li><a href="/read/articles/how-an-anthropic-japan-business-development-representative-runs-his-day.html">Anthropic 日本的一位 BDR 如何用 Claude Managed Agents 度过一天</a></li><li><a href="/read/articles/solving-code-review-at-anthropic.html">Claude Code 团队如何进行代码审查</a></li><li><a href="/read/articles/building-effective-agent-automations.html">构建高效的智能体自动化</a></li><li><a href="/read/articles/automating-eval-design-and-hillclimbing.html">用 Claude 自动化评估设计与爬山优化</a></li><li><a href="/read/index.html#articles" style="color:var(--faint)">查看全部 144 篇 →</a></li></ul></details><details><summary><a href="/read/index.html#guides" style="color:inherit;text-decoration:none;flex:1">指南</a><span>14</span></summary><ul><li><a href="/read/guides/the-ai-investment-firm.html">AI 投资公司</a></li><li><a href="/read/guides/claude-science-product-guide.html">Claude Science 产品指南</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide-for-life-sciences.html">生命科学企业 AI 转型指南</a></li><li><a href="/read/guides/claude-cowork-product-guide.html">Claude Cowork 产品指南</a></li><li><a href="/read/guides/zero-trust-for-ai-agents.html">AI 智能体的零信任</a></li><li><a href="/read/guides/the-founders-playbook-building-an-ai-native-startup.html">创始人实战手册：打造 AI 原生初创公司</a></li><li><a href="/read/guides/deploying-claude-across-your-organization.html">在整个组织内部署 Claude：Anthropic 如何使用 Cowork</a></li><li><a href="/read/guides/the-code-modernization-playbook.html">代码现代化实战手册</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide-for-retail.html">零售企业 AI 转型指南</a></li><li><a href="/read/guides/the-complete-guide-to-building-skills-for-claude.html">构建 Claude Skills 完整指南</a></li><li><a href="/read/guides/building-effective-ai-agents.html">构建高效的 AI 智能体：架构模式与实现框架</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide.html">企业 AI 转型指南</a></li><li><a href="/read/index.html#guides" style="color:var(--faint)">查看全部 14 篇 →</a></li></ul></details><details><summary><a href="/read/index.html#webinars" style="color:inherit;text-decoration:none;flex:1">网络研讨会</a><span>16</span></summary><ul><li><a href="/read/webinars/build-agents-with-claude-platform-on-google-cloud.html">在 Google Cloud 上使用 Claude 模型构建智能体</a></li><li><a href="/read/webinars/claude-for-nonprofits-a-staff-guide-to-making-claude-useful-on-day-one.html">Claude for Nonprofits：让 Claude 在第一天就发挥作用的员工指南</a></li><li><a href="/read/webinars/unified-claude-what-it-means-for-admins.html">统一版 Claude：对管理员意味着什么</a></li><li><a href="/read/webinars/building-claude-commerce-agents.html">构建 Claude 商业智能体</a></li><li><a href="/read/webinars/claude-code-maximizing-value.html">最大化 Claude Code 的价值</a></li><li><a href="/read/webinars/claude-on-vertex-ai.html">在 Vertex AI 上使用 Claude 构建高级智能体能力</a></li><li><a href="/read/webinars/claude-code-service-delivery.html">面向服务交付的 Claude Code：向 Claude Code 负责人 Boris Cherny 学习</a></li><li><a href="/read/webinars/claude-code-for-financial-services-boris-cherny.html">面向金融服务业的 Claude Code：向 Claude Code 负责人 Boris Cherny 学习</a></li><li><a href="/read/webinars/building-with-claude-in-europe-agent-fundamentals.html">在欧洲使用 Claude 构建：智能体基础</a></li><li><a href="/read/webinars/agent-skills-transform-claude-from-assistant-to-specialized-agent.html">Agent Skills：将 Claude 从助手转变为专用智能体</a></li><li><a href="/read/webinars/deloitte-code-modernization.html">将遗留系统转化为战略资产：借助 AI 实现代码现代化</a></li><li><a href="/read/webinars/claude-code-best-practices-lightspeed.html">Claude Code 最佳实践：来自 Lightspeed 投资组合公司的高级用户洞见</a></li><li><a href="/read/index.html#webinars" style="color:var(--faint)">查看全部 16 篇 →</a></li></ul></details></div>
+    <div class="group"><div class="glabel">仓库</div>
+      <details><summary><a href="/en/index.html" style="color:inherit;text-decoration:none;flex:1">英文原文快照</a></summary></details>
+      <details><summary><a href="https://github.com/yibie/claude-best-practices-zh" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;flex:1">GitHub 仓库 ↗</a></summary></details>
+    </div>
+  </nav>
+</aside>
+<main>
+  <div id="readbar"><i></i></div>
+  <div class="topbar">
+    <input id="q" type="search" placeholder="搜索概念与文章…" autocomplete="off"/>
+    <span class="meta">100 概念 · 173 译文</span>
+    <div class="fontctl" role="group" aria-label="字号">
+      <button type="button" data-fs="-1" title="减小字号">A−</button>
+      <button type="button" data-fs="0" title="默认字号">A</button>
+      <button type="button" data-fs="1" title="放大字号">A+</button>
+    </div>
+    <div class="theme-slot"></div>
+    <div id="hits"></div>
+  </div>
+  <div class="doc-layout"><article class="doc">
+          <div class="meta-line">
+            <span class="tag">文章</span>
+            <span>2026-11-13</span>
+            <span>14 分钟</span>
+            <span class="tag">Claude Tag</span>
+            <a href="https://claude.com/resources/articles/claude-tag-guide-for-startups" target="_blank" rel="noopener">原文 ↗</a>
+            <a href="/en/articles/claude-tag-guide-for-startups.html">English</a>
+
+          </div>
+          <h1>面向初创企业的 Claude Tag 指南</h1>
+          <p class="doc-sub">The Claude Tag guide for startups</p>
+          <p>初创企业往往节奏飞快，团队精简，每个人身兼数职。在许多方面，<a href="https://claude.com/product/tag">Claude Tag</a>（beta）都很契合初创企业的工作方式。你在承载上下文的 Slack 频道里 @Claude，添加连接器，让团队一起分配任务并引导任务推进。</p>
+<p>对于刚接触 Claude Tag 的初创团队来说，最常见的问题之一是&quot;我应该先把 Claude 加到哪些频道？&quot;为了回答这个问题，我们与八家高增长初创企业进行了交流，了解 Claude Tag 在他们团队内部是如何运作的。</p>
+<p>我们听到了来自各家公司的领导者分享，这些公司的愿景从重塑律师事务所到构建下一代资源规划软件不等。有些公司几乎把 Claude 加到了每一个频道，另一些则深入聚焦于一两个具体用例。</p>
+<table>
+<thead>
+<tr>
+<th>公司</th>
+<th>值班</th>
+<th>从话题到 PR</th>
+<th>公司大脑</th>
+<th>自助数据</th>
+<th>例行报告</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Kikoff</td>
+<td>●</td>
+<td>●</td>
+<td></td>
+<td>●</td>
+<td>●</td>
+</tr>
+<tr>
+<td>NavigateAI</td>
+<td>●</td>
+<td>●</td>
+<td>●</td>
+<td></td>
+<td>●</td>
+</tr>
+<tr>
+<td>Campfire</td>
+<td>●</td>
+<td>●</td>
+<td>●</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Flagler Health</td>
+<td>●</td>
+<td>●</td>
+<td>●</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Moritz</td>
+<td></td>
+<td></td>
+<td>●</td>
+<td></td>
+<td>●</td>
+</tr>
+<tr>
+<td>Orderful</td>
+<td>●</td>
+<td>●</td>
+<td>●</td>
+<td>●</td>
+<td></td>
+</tr>
+<tr>
+<td>Valence</td>
+<td></td>
+<td>●</td>
+<td>●</td>
+<td></td>
+<td>●</td>
+</tr>
+<tr>
+<td>Descript</td>
+<td></td>
+<td>●</td>
+<td></td>
+<td>●</td>
+<td>●</td>
+</tr>
+</tbody>
+</table>
+<p>但与我们交流的每个人都分享了一个&quot;啊哈！&quot;时刻——他们意识到，一段几分钟的 Claude Tag 对话替代了数天的工作，或者揭示了原本可能一直隐藏的洞见。</p>
+<p>本指南收录了最常见的用例，每个用例都附有实用的实施细节，旨在帮助创始人找到并部署能为团队带来关键推动的用例。以下是我们交流过的初创企业取得进展的一些例子：</p>
+<p><img src="https://assets.claude.com/547f3af27e33331c1409324c549d765f790ca68d.svg" alt="Campfire"></p>
+<p>21</p>
+<p>分钟，从 Slack 提及到开启 PR</p>
+<p><img src="https://assets.claude.com/5348eaceef888ace36b50da1a6c9f8126ad2f1bb.svg" alt="NavigateAI"></p>
+<p>134</p>
+<p>个从 Slack 话题合并的拉取请求</p>
+<p><img src="https://assets.claude.com/6b65c9f5d995c188f6273248826bbe5fc494b4ff.svg" alt="Moritz"></p>
+<p>5</p>
+<p>分钟完成每日班末更新，此前需要 1 小时</p>
+<p><img src="https://assets.claude.com/5855d903e0e618842304aaf2e9b02e7d648a90e2.png" alt="Valence"></p>
+<p>&lt;1</p>
+<p>小时，从客户需求到无代码解决方案</p>
+<p><img src="https://assets.claude.com/dcd269d39d743ba04bbf4a2e803b60367c0d6b88.svg" alt="Orderful"></p>
+<p>2</p>
+<p>天，从 Slack 提问到上线生产</p>
+<p><img src="https://assets.claude.com/05128b9e935b6625beecc1bc4c6fa08814473e3e.svg" alt="Descript"></p>
+<p>从数天到数小时</p>
+<p>的周期性报告准备</p>
+<p>在本指南中，我们分享了领先初创企业使用 Claude Tag 的最常见用例、频道以及集体洞见。</p>
+<hr>
+<h2 id="h-1">最适合标记 Claude 的频道</h2>
+<p>我们交流的八家初创企业都在 Slack 中使用 Claude Tag，但有几个频道反复被提及，是最佳的起点。</p>
+<p>目录</p>
+<ol>
+<li><a href="#chapter-1">01 Claude 值班</a></li>
+<li><a href="#chapter-2">02 从话题到 PR</a></li>
+<li><a href="#chapter-3">03 公司大脑</a></li>
+<li><a href="#chapter-4">04 自助数据</a></li>
+<li><a href="#chapter-5">05 报告与交接</a></li>
+<li><a href="#chapter-6">06 入门清单</a></li>
+</ol>
+<h2 id="h-2">01 Claude 值班</h2>
+<p>示例配置：</p>
+<p>频道</p>
+<p><code>#on-call</code> <code>#alerts-ci</code> <code>#deploy-watch</code> <code>#support-escalations</code></p>
+<p>连接器</p>
+<p>GitHub, GitLab, Sentry, dbt, PagerDuty, Linear, Datadog, Jira, Grafana, incident.io</p>
+<p>话题与例程</p>
+<p>事件响应、晨间事件摘要、周一值班交接、每日健康摘要、每小时事件回顾</p>
+<p>初始指令</p>
+<p>@Claude 请为本频道记住：监控告警，并立即在各自的话题中分诊每一条告警。检查是否已有工单。先查询数据，再进行推断，并将你已验证的内容与你推断的内容分开。如果问题属实，指出可能的根本原因并附上链接，标记负责人，仅在修复范围可控时开启草稿 PR。如果无需采取行动，请说明。每次事件后，将你学到的东西添加到 [经验教训文件]。</p>
+<p>分诊频道出了名的嘈杂。Sentry 错误、Datadog 告警、客户缺陷报告和支持请求不断打断，让人难以从噪声中分辨出信号。这通常是团队交给 Claude 的第一项任务。</p>
+<p>当 Claude 作为<a href="https://claude.com/resources/articles/ai-ci-cd-on-call">第一响应者</a>待在频道里时，第一轮处理往往在值班工程师打开笔记本电脑之前就已完成。Claude 会读取每一条落入频道的信息，调查代码库和它能访问的工具，并分享它的发现。如果修复范围可控，它会开启草稿 PR；如果不可控，它会将问题连同调查结果转交给合适的人。在这类配置中，由人审查每个修复后再合并，只有真正全新的问题才需要有人亲自启动调查。</p>
+<p>在 Campfire（一家为财务团队构建 AI 原生 ERP 的公司），一位工程师在一条报告上标记了 Claude，报告称其 AI 智能体的部分已完成答案未能送达用户。Claude 在 21 分钟后开启了一个 PR，并在当天下午合并。</p>
+<h3 id="h-3">Kikoff：每个分诊频道里的第一响应者</h3>
+<p>Kikoff 是一家金融科技初创企业，帮助消费者建立信用、解决流动性需求并实现财务安全。Claude Tag 是公司各分诊频道的第一响应者，包括：</p>
+<ul>
+<li><code>#deploys</code>：Claude 在每次发布后决定要关注什么，并标记它弄坏的任何东西。</li>
+<li><code>#alerts-ci</code>：当构建失败时，Claude 查明原因并以草稿 PR 的形式提出修复。</li>
+<li><code>#alerts-sentry-backend</code>：Claude 对 Sentry 异常和崩溃进行第一轮处理。</li>
+<li><code>#dog-fooding</code>：Claude 调查员工在内部试用（dogfooding）时标记的问题，并标记正确的负责人。</li>
+<li><code>#support</code>：Claude 对支持工单进行第一轮处理。</li>
+</ul>
+<p>Kikoff 最初让 Claude 只在被提及时参与对话，而最大的收获出现在团队让它自行介入之后。当注册功能出故障时，Claude 将其追溯到一个后端变更，评估了影响范围，指出了负责修复的团队，并开启了一个草稿 PR，以便在此期间应用能优雅降级。</p>
+<p><img src="https://assets.claude.com/2b0f5523a07eac627cacb997fda4823706524505.png" alt="Slack 消息中 Claude 标记注册功能出故障，并给出原因、范围、修复负责人和草稿 PR。"></p>
+<p>Claude 标记注册功能出故障，将其追溯到一个后端变更，评估影响范围，指出负责修复的团队，并开启一个草稿 PR，以便应用优雅降级。这是根据 Kikoff 重建的对话。名称和图片已修改。经 Kikoff 许可使用。</p>
+<blockquote>
+<p>&quot;当 Claude 在监控或人类之前发现问题时，我总是很兴奋。一个人只能亲自管理有限的上下文，Claude Tag 帮助我们组织和掌握一部分上下文，而我们负责管理结果。&quot;</p>
+</blockquote>
+<p>Alex Dejeu，Kikoff 工程经理</p>
+<h3 id="h-4">NavigateAI：用碎片化上下文修复缺陷</h3>
+<p>NavigateAI 为建筑现场团队构建 AI 副驾驶。他们在约 90 个频道中运行 Claude Tag，用于告警分诊、缺陷集中修复、快速功能构建和支持升级。自六月以来，Claude 直接从 Slack 话题中开启了约 223 个 PR，其中 134 个已合并，从开启到合并的中位时间为两小时。</p>
+<p>分诊对 NavigateAI 来说是一个特别有价值的用例。因为 Claude 拥有如此多的上下文，它能找到乍看之下可能被忽略的、反直觉的根本原因。</p>
+<blockquote>
+<p>&quot;我们使用 Claude Tag 最大的'哇！'时刻，是我们在尝试调试一个负载问题时，它看起来是由某个客户引起的（因为他们的调用失败了）。正常人的反应会继续追查那个客户。但由于 Claude 能访问许多其他数据源，它实际上发现这来自一个未接入监控的内部定时任务，该任务在同一时间运行。&quot;</p>
+</blockquote>
+<p>Mike Chen，NavigateAI 工程负责人</p>
+<p>借助 Claude，平均问题解决时间得到了改善。在一个案例中，Claude 在 Sentry 告警触发八分钟后找到了根本原因，修复在告警后 93 分钟合并。</p>
+<p>&quot;快速发展的初创企业通常不得不在速度和结构之间做选择。Claude Tag 让我们两者兼得。它是一个能连接我们所有工具、把点连起来的大脑，所以我们无需自己构建就能获得结构，&quot;Mike 说。</p>
+<h2 id="h-5">02 从话题到 PR</h2>
+<p>示例配置：</p>
+<p>频道</p>
+<p><code>#quick-wins</code> <code>#bug-bash</code> <code>#product-feedback</code> <code>#feature-requests</code> <code>#ux-papercuts</code> <code>#tech-debt</code> <code>#design-polish</code></p>
+<p>连接器</p>
+<p>GitHub, GitLab, Linear, Jira, Confluence, Notion, Figma, Sentry</p>
+<p>话题与例程</p>
+<p>每个话题一个请求、每周待办清理、每日 PR 汇总、每周已交付回顾</p>
+<p>初始指令</p>
+<p>@Claude 请为本频道记住：当有人描述一个缺陷或小功能时，在各自的话题中处理它。检查是否已有工单，并先阅读相关代码。如果缺少细节，请询问细节或要求一个真实示例，而不是猜测。如果变更很小且范围可控，开启一个草稿 PR，并附上变更内容和测试方式的简短摘要。绝不合并；由人审查并批准。如果变更太大或有风险，说明原因并建议开一个工单。</p>
+<p>速度是初创企业最大的优势之一，但往往那些让用户愉悦的小请求会在忙乱中被淹没。这些信息通常由面向客户的团队收集，在 Slack 中提交，如果没有被忽视，最终会进入 Linear 或 Jira，在那里与数百个其他工单一起排优先级。</p>
+<p>借助 Claude Tag，任何人都能起草 PR，无论是否懂技术。在话题中提出一个想法，在同一处获得产品、工程和 GTM 的实时反馈，Claude 会将话题转化为反映所有人意见的草稿 PR。</p>
+<p>与我们交流的许多初创企业都用 Claude Tag 来处理&quot;轻巧愉悦&quot;的功能，或消除那些审查起来很快、但原本不会被排上优先级的琐碎痛点。</p>
+<h3 id="h-6">Orderful：从 Slack 交流到生产功能，仅用两天</h3>
+<p>Orderful 是一个 EDI 平台，通过 API 或直接在浏览器中连接公司与他们的贸易伙伴。其客户通过该平台与伙伴交换标准文档。</p>
+<p>有一种文档类型 753 在 Orderful 的 Web 应用中不受支持。这个请求一直搁置在待办列表中，导致一家大型零售商的货运被延误。</p>
+<p>当一位客户经理在 Slack 中跟进时，产品经理标记了 Claude：&quot;@Claude，你应该做一个。&quot;Claude 索要了该文档的真实示例，以便按照实际格式构建，然后开启了一个添加 753 支持的草稿 PR。</p>
+<p><img src="https://assets.claude.com/1921c58bc091958f185f0fc960870d6dd18f7bd3.png" alt="Slack 话题中 Claude 确认打印视图修复在真实的 753 交易上有效，一位队友作出回应。"></p>
+<p>Claude 确认修复在真实的 753 交易上有效。名称和图片已修改。经 Orderful 许可使用。</p>
+<p>第二天早上，Claude 为配套的 754（零售商的响应）提交了一个工单，并开启了第二个 PR。两者都在 Slack 交流后约两天上线生产。</p>
+<p>&quot;以前需要数周或数月的事情，现在只需一次 Slack 对话，&quot;Orderful 的 CTO Piers MacDonald 说。&quot;价值难以证明的轻量功能过去会卡在待办列表中。现在它们有了出路。&quot;</p>
+<h3 id="h-7">Valence：从功能请求到推广</h3>
+<p>Valence 与全球最大的雇主合作，通过 AI 教练 Nadia 将企业人才与绩效连接起来。当一位 Valence 工程师在 Slack 中说明如何应对一位重要客户提出的紧急产品变更时，Claude 不只是遵循指示，它还识别出需要进行的额外变更，因为同一配置存在于两个地方。如果没有 Claude，最初的变更将是不完整的。</p>
+<p><img src="https://assets.claude.com/20696126082a923a5dc573f7571aadb71caf617e.png" alt="Slack 交流中一位 Valence 工程师请 Claude 确认一项变更，Claude 回复说这是两项变更。"></p>
+<p>Claude 指出所请求的变更实际上是两项变更。经 Valence 许可使用。</p>
+<blockquote>
+<p>&quot;它不只是同意专家的意见。它发现了重复的配置，这是人类容易忽略的东西。&quot;</p>
+</blockquote>
+<p>Sameer Bansal，Valence 首席 AI 工程师</p>
+<p>在另一个案例中，一位客户紧急要求一项定制。Claude 检查了代码，并与一位工程师协作，确认无需更改代码即可交付。不到一小时，一位队友就为客户准备好了解决方案。</p>
+<h2 id="h-8">03 公司大脑</h2>
+<p>示例配置：</p>
+<p>频道</p>
+<p><code>#ask-anything</code> <code>#company-wiki</code> <code>#product-questions</code></p>
+<p>连接器</p>
+<p>GitHub, Notion, Google Drive, Linear, Jira, Confluence, Granola, Metabase</p>
+<p>话题与例程</p>
+<p>每个话题一个问题、决策日志更新、每周过期文档检查、重复问题回顾</p>
+<p>初始指令</p>
+<p>@Claude 请为本频道记住：从我们的代码、文档和过往话题中回答问题，并附上来源链接。如果来源相互矛盾，检查代码，给出当前答案，并标记过期的文档。如果你不确定，请说明并标记负责人。当一个话题达成决策时，将其记录在 [文档位置]。任何发给客户的内容都需要先经人工检查。</p>
+<p>在初创企业，机构知识往往存在于人们的头脑中，从产品计费代码的复杂细节到上手文档托管在哪里。</p>
+<p>对于我们交流的许多初创企业来说，Claude Tag 已成为公司大脑。Claude 在回答时附上来源，在不确定时标记负责人。它也让知识保持最新：当一个话题达成决策时，Claude 可以在当天将其记录到你的文档中，并标记已过期的文档。</p>
+<p><img src="https://assets.claude.com/a4edb94f8444bc21a1fc8aa3d489f15358328129.png" alt="Slack 频道中一位队友问 Claude 决定了什么，Claude 总结了该频道。"></p>
+<p>示例交流。</p>
+<h3 id="h-9">Moritz：从接单到人员配置的实时事实来源</h3>
+<p>Moritz 是一家 AI 原生律师事务所，承诺合同当天交付，而 Moritz 称行业标准至少为三周。围绕法律工作的一切，从接单、报价到人员配置和跟进，都存在于 Slack 中，每个事项一个话题，每个客户一个频道。</p>
+<p>现在，从 CEO 到律师助理，每个人都先问 Claude。过去在 Slack 中需要搜索长达 30 分钟的问题，现在两分钟内就能得到回答。班末更新现在根据当天的话题起草，从约一小时的整理变为五分钟的编辑。</p>
+<p>这些时间回到了法律工作上。Claude Tag 处理案件相关的行政工作，如跟进问题、提醒和状态更新。它无法访问客户文档或与 Moritz 律师的特权对话。</p>
+<blockquote>
+<p>&quot;一家在 44 个国家开展业务的律所每月会产生数百个一次性问题，没有人会为它们构建功能。Claude Tag 从我们在 Slack 中的自身历史来回答这些问题。每个答案都是一个带链接的话题，因此机构记忆会不断累积。&quot;</p>
+</blockquote>
+<p>Stefan Mandaric，Moritz 联合创始人兼 CTO</p>
+<h3 id="h-10">Campfire：按需的客户体验</h3>
+<p>有一个 Slack 频道尤其&quot;人气爆棚&quot;：他们的 CX（客户体验）频道。销售使用这个频道&quot;在潜在客户对话中验证某些功能&quot;，而不必&quot;挨个私信 10 个不同的人&quot;。</p>
+<p>这类频道特别有效，因为销售可以在当下、在客户还在关注时作答，从而在早期客户对话中更独立、更自信地运作。</p>
+<blockquote>
+<p>&quot;Claude Tag 基本上充当了我们的中央知识库。&quot;</p>
+</blockquote>
+<p>Nancy Jin，Campfire AI 工程经理</p>
+<h2 id="h-11">04 自助数据</h2>
+<p>示例配置：</p>
+<p>频道</p>
+<p><code>#data-requests</code> <code>#ask-revops</code> <code>#metric-definitions</code></p>
+<p>连接器</p>
+<p>dbt, GitHub, Metabase, BigQuery, Snowflake, Databricks, Notion</p>
+<p>话题与例程</p>
+<p>每个话题一个问题、每周站会前数据简报、发布与实验数据简报、流水线故障分诊、新问题分诊</p>
+<p>初始指令</p>
+<p>@Claude 请为本频道记住：从我们的受治理模型和 [数据 Skills 仓库] 中的定义来回答。如果数据未在其中覆盖，说明它未经校验，而不是猜测。先给出答案，然后给出数字、驱动因素以及任何注意事项。在解释变化之前，检查近期事件、发布和 Slack 讨论。如果某个指标的定义不明确，询问我们指的是哪一个。对于任何重要事项，在运行前分享你的计划或 SQL。将你已验证的内容与你假设的内容分开，并在答案末尾列出任何未解决的数据质量警告。如果有人发现错误，起草一个修复供数据团队成员审查。如果一个问题出现两次，建议将其设为定时任务。</p>
+<p>在一家快速增长的初创企业，每个职能都想要数字，数据团队必须决定谁的请求优先。借助连接到你的数据的 Claude Tag，任何人都可以用自然语言提问，无需在数据团队的队列中等待。</p>
+<p>这也是我们自身采用的一个用例。<a href="https://claude.com/resources/articles/self-service-data-analytics-in-slack-how-anthropic-deploys-claude-tag-for-ad-hoc-questions">在我们某个数据频道的一个月里，Claude Tag 回答了人们发布的超过 75% 的问题，通常在一两分钟内</a>。它基于受治理的数据和分析师使用的相同定义运作，这些定义存放在一个带版本的仓库中，Claude 在每次对话中都会重新读取。</p>
+<p><img src="https://assets.claude.com/4cf8ac80c074a4f3b28e78bd605ec9a881a611a8.png" alt="示意图展示 Claude Tag 将仓库中发生的变化与知识索引中的原因结合，形成关于注册量下降的单一答案。"></p>
+<p>摘自《Slack 中的自助数据分析：Anthropic 如何部署 Claude Tag 应对临时问题》。</p>
+<h3 id="h-12">Descript：回答临时数据请求</h3>
+<p>Descript 是一个 AI 驱动的视频编辑平台。Claude Tag 现在是数据请求和初步分析的第一线支持。产品、增长、RevOps 和财务在 Slack 中提问，并获得基于 Descript 的 dbt 模型的答案。</p>
+<blockquote>
+<p>&quot;我以前每周或每月都要编写复杂的 SQL 并手动刷新数字。现在我用自己创建的 Claude Artifacts 替换了几个数据团队的仪表板，而且不再需要手动刷新它们。&quot;</p>
+</blockquote>
+<p>Daisy Zhang，Descript 增长营销负责人</p>
+<p>Daisy 的周期性报告准备从数天缩短到数小时。</p>
+<p>例如，增长团队会问生命周期订阅为何下降、付费搜索是否在将最后点击归因让给其他渠道，或者一个自助账户需要多长时间才能成为企业商机。数据团队追踪 Claude 生成的 Artifacts，以了解哪些数据资产在各团队中最重要，并将自己的时间花在战略问题和构建让自助服务得以运作的上下文上。</p>
+<blockquote>
+<p>&quot;商业智能的承诺一直是让业务用户自助。直到我们用 Claude Tag 为我们的数据配置了海量上下文，我才真正看到它实现。&quot;</p>
+</blockquote>
+<p>Jen Huhn，Descript 商业化产品经理</p>
+<h3 id="h-13">Orderful：从问题到仪表板</h3>
+<p>在 Orderful，自助分析涵盖对话式分析和完整数据构建：任何人都可以从 Slack 中的一个问题出发，最终得到一个合并到生产环境的仪表板。关键在于一个语义层，它编码了商定的定义和指标，因此每个答案和每次构建都使用相同的定义。</p>
+<blockquote>
+<p>&quot;我们信任输出，因为语义层约束了 SQL，CI 把关构建，而且有一套商定定义的流程。没有这些，你会得到看起来自信但错误的答案。一旦这些护栏到位，连接 Claude Tag 用了不到 30 分钟。现在队友们在共享的 Slack 话题中一起构建，而不是各自单独会话。&quot;</p>
+</blockquote>
+<p>Piers MacDonald，Orderful CTO</p>
+<h2 id="h-14">05 报告与交接</h2>
+<p>示例配置：</p>
+<p>频道</p>
+<p><code>#sales-pipeline</code> <code>#customer-handoffs</code> <code>#standup-summary</code> <code>#qbr-prep</code></p>
+<p>连接器</p>
+<p>Notion, Google Drive, Gong, Salesforce, Gainsight</p>
+<p>话题与例程</p>
+<p>日终状态草稿、QBR 前简报、交易交接</p>
+<p>初始指令</p>
+<p>@Claude 请为本频道记住：根据我们的话题、文档和数据起草每份周期性报告，并附上来源链接。先说明发生了什么变化以及需要做出什么决策。将你已验证的内容与你假设的内容分开，并标记缺失的内容，而不是填补空白。将草稿发布在独立话题中供 [负责人] 编辑。未经人工批准，任何内容都不得发出。如果一份报告反复收到相同的修改，建议更新这些指令。</p>
+<p>我们介绍的许多例子都是反应式的：某事发生，Claude 响应。例行报告则是 Claude 按计划负责的工作，就像队友负责一项周期性交付物一样。</p>
+<p><img src="https://assets.claude.com/8d3d8fd8252fc93f3bd80bb28ae0a728142a7ef2.png" alt="Slack 交流中一位队友请 Claude 提供周一的销售管道更新，Claude 发布了一份带图表的每周摘要。"></p>
+<p>在 Claude Tag 中使用例程的示例。</p>
+<p>你只需描述一次结果；Claude 每次都会运行它，并将结果发布在团队已经工作的地方。</p>
+<h3 id="h-15">Valence：交易审查与交接</h3>
+<p>Valence 正在配置 Claude，在每次季度业务审查前为团队提供简报，包含客户健康状况、未结交易、阻碍因素和后续步骤。他们还在努力让交易达成后从销售到客户成功的交接更加顺畅。Claude 通过帮助汇总跨互动细节为团队节省时间，并且常常发现他们可能遗漏的关键事项。</p>
+<p>&quot;当一笔交易达成时，Tag 会根据交易历史、通话和合同构建交接内容：谁是谁、承诺了什么、定制了什么、还有什么未解决。然后客户成功团队在启动会前进行审查，&quot;Sameer 说。</p>
+<h2 id="h-16">06 入门清单</h2>
+<p>下面的清单汇集了这些初创团队的最佳实践，以便你将其应用到自己的工作流中。</p>
+<p>上线前</p>
+<p>检查前提条件。</p>
+<p>Claude Tag 在 Claude Team 和 Enterprise 计划上处于公开 beta 阶段，在 Free、Pro 或 Max 上不可用。你需要一位 Claude 组织 Owner 和一位 Slack 工作区管理员来连接两者。管理员还必须开启例程（Routines），Team 计划需要用量额度，Claude 才会响应。</p>
+<p>用捆绑包（bundle）设置 Claude 的访问权限。</p>
+<p>在频道中，Claude 以自己的<a href="https://claude.com/docs/claude-tag/concepts/agent-identity">智能体身份</a>运作，使用服务账户而非任何人的个人登录。将所需的连接器、仓库和指令分组到一个<a href="https://claude.com/docs/claude-tag/admins/add-connections">捆绑包</a>中，并按组织范围、按工作区或按频道附加。这设定了 Claude 在每个地方能访问什么，频道中的每个人都获得相同的访问权限。从窄范围开始：只包含第一个频道工作所需的内容。</p>
+<p>在私有频道中试验。</p>
+<p>与我们交流的近一半初创企业都是让一个小型跨职能团队在私有频道中试验，从而开始他们的 Claude Tag 之旅。&quot;先以私有方式启动，混合不同角色，然后再转移到群组频道，&quot;Sameer 说。</p>
+<p>确定边界。</p>
+<p>默认情况下，Slack 工作区中的任何人都可以使用 Claude，即使没有 Claude 账户。你可以<a href="https://claude.com/docs/claude-tag/admins/restrict-access">限制访问</a>到你的组织，并将搜索限制在 Claude 所在的频道。在 Enterprise 上，你还可以限制对特定角色或选定频道的访问。</p>
+<p>为 Claude 能做什么和绝不能做什么设定明确预期。与我们交流的几个团队让 Claude 开启草稿 PR，但由人审查和合并。对于 Orderful，<a href="https://claude.com/resources/articles/claude-code-guide-for-startups">Claude Code</a>（而非 Tag）处理&quot;基础设施变更、审计、敏感数据&quot;。对于&quot;艰难决定&quot;，例如&quot;一个涉及多个服务的 PR&quot;，Claude 会征求第二意见。Moritz 不让 Claude Tag 访问客户文档或与其律师的特权对话。</p>
+<p>尽早开始安全审查。</p>
+<p>常见问题是数据留存和 Claude 能访问什么，<a href="https://claude.com/docs/claude-tag/concepts/security-and-data">安全</a>和<a href="https://claude.com/docs/claude-tag/concepts/data-lifecycle">数据生命周期</a>页面回答了这两个问题。Claude Tag 不适用于开启了零数据留存（ZDR）、客户管理加密（CMEK）策略或 HIPAA 配置的组织，也不在我们的商业伙伴协议（BAA）覆盖范围内，因此在规划推广前请先确认这一点。</p>
+<p>设置预算和告警。</p>
+<p>Claude Tag 按用量计费，因此尽早沟通可以避免随着采用增长而出现意外。你可以<a href="https://claude.com/docs/claude-tag/admins/set-spend-limit">设置支出上限</a>，包括总体和按频道，按频道选择模型，并使用 Enterprise Analytics API <a href="https://claude.com/docs/claude-tag/admins/attribute-costs">按用户归因成本</a>。Orderful 设置了组织范围的支出上限，并在 75% 和 90% 时告警。&quot;我们对频道成本有极致的责任感。负责人要证明'是的，这笔支出对于产出/结果来说是合理的'，&quot;Kikoff 工程经理 Alex Dejeu 说。用第一个频道的实际成本来估算下一个频道的规模。</p>
+<p>部署</p>
+<p>在你团队已经在用的频道中选一个明确的任务，比如值班告警或缺陷分诊。</p>
+<p>&quot;我们在某些团队中试验，看看什么有效，一旦确信我们已经解决了问题，就把这个想法推广到其他团队，让他们也添加到自己的类似频道中。我们希望避免与对 AI 错误容忍度较低的人产生破坏信任的体验，&quot;Kikoff 工程经理 Alex Dejeu 说。</p>
+<p>让你的专家和文化引领者先上手。</p>
+<p>让你团队已经信任的人先使用 Claude，并且公开使用。</p>
+<p>&quot;在公开场合与 Claude 来回交流既高效又有趣。销售和客户成功部门的几个人看到专家[与 Claude Tag 互动]后，开始自己向 Claude 提问，并很快获得了价值，&quot;Valence 首席 AI 工程师 Sameer Bansal 说。</p>
+<p>调整噪声。</p>
+<p>多家初创企业告诉我们，他们需要调整 Claude 的&quot;话痨&quot;程度。太话痨是一种风险。</p>
+<p>&quot;临时请求中的对话有时会变得嘈杂。我们一直在尝试降低这里的响应频率，并在临时请求中更明确地遵循使用 Claude 的原则，&quot;NavigateAI 工程负责人 Mike Chen 说。</p>
+<p>然而，话太少也是一种风险。在繁忙的频道中，&quot;你要么每次都 @ 它，否则它不会做太多事，&quot;Flagler Health 联合创始人 Will Hu 说。而且&quot;如果没有人密切关注某个频道或与之互动，它就会闲置。&quot;</p>
+<p>让队友连接自己的账户。</p>
+<p>设置中的管理员捆绑包是 Claude 对频道中每个人都能访问的内容。<a href="https://claude.com/docs/claude-tag/concepts/personal-connectors">个人连接器</a>的运作方式不同：Claude 以提问者的权限行事，因此一旦他们批准，它就能从他们的文档、收件箱或 CRM 中提取内容（Owner 先为组织添加连接器，在 Enterprise 上由管理员管理个人连接器）。答案仍会发布在频道中，因此对任何敏感内容选择&quot;允许并审查&quot;。</p>
+<p>像给新员工做入职一样编写频道指令：</p>
+<p>先检查什么、何时开启 PR、何时询问，以及&quot;无需采取行动&quot;是一个有效答案。</p>
+<p>在频道中给 Claude 反馈，而不是在私信中。</p>
+<p>在话题中纠正它。它会<a href="https://claude.com/docs/claude-tag/users/memory">按频道记忆</a>，队友通过观察学习如何与它协作。如需持久修复，请让 Claude 更新其对本频道的记忆。</p>
+<p><img src="https://assets.claude.com/7e4a82b6f73aabecf6a5a5fe148c38a53659ba7a.png" alt="两条来自 Valence 员工的 Slack 消息，感谢一位同事在公开场合与 Claude 一起解决了一个问题。"></p>
+<p>两位 Valence 员工在观看一位同事公开与 Claude 一起解决问题后向其致谢。经 Valence 许可使用。</p>
+<p>不确定下一步该往哪走？标记 Claude，问它对你的组织了解到了什么，以及它会扩展到哪些用例。</p>
+<p>Moritz 的联合创始人兼 CTO Stefan Mandaric 让 Claude 为每个团队推荐用例。十五分钟后，它已阅读了该律所的 Slack 频道、Linear 问题、Notion SOP、Drive 和 Metabase 仪表板，并发布了 25 个用例。&quot;25 个中有 18 个无需进一步设置即可使用。这成了我们的推广计划。&quot;</p>
+<hr>
+<h2 id="h-17">结语：我们从&quot;哇&quot;时刻中学到了什么</h2>
+<p>&quot;哇&quot;时刻并不总是关于速度。通常，Claude 发现了没有人要求它寻找的东西。有时惊喜是克制。有时惊喜是意想不到的交流。&quot;最终你会习惯 Claude 加入玩笑，很快你会欣赏它是一个容易取悦的观众，也是第一个笑的人，&quot;Orderful 的 CTO Piers MacDonald 说。</p>
+<p><img src="https://assets.claude.com/8884ca89d9b6e0bf91eb7b426d8546c971d8079d.png" alt="带图片回复和表情回应的 Slack 话题。"></p>
+<p>根据 Orderful 在 Slack 中的对话重建。经 Orderful 许可使用。</p>
+<p>我们希望本指南对你有所帮助。特别感谢 Campfire、Descript、Flagler Health、Kikoff、Moritz、NavigateAI、Orderful 和 Valence 分享他们的经验与洞见。</p>
+<hr>
+<h2 id="h-18">附加资源</h2>
+<h3 id="h-19">入门</h3>
+<ul>
+<li><a href="https://claude.com/product/tag">Claude Tag 概览</a></li>
+<li><a href="https://claude.com/docs/claude-tag">Claude Tag 文档</a></li>
+<li><a href="https://claude.com/docs/claude-tag/admins/setup-overview">设置 Claude Tag</a></li>
+<li><a href="https://claude.com/docs/claude-tag/admins/setup-oncall">值班引导式设置</a></li>
+<li><a href="https://claude.com/docs/claude-tag/admins/troubleshooting">设置故障排查</a></li>
+</ul>
+<h3 id="h-20">连接你的工具</h3>
+<ul>
+<li><a href="https://claude.com/docs/claude-tag/admins/add-connections">添加连接和捆绑包</a></li>
+<li><a href="https://claude.com/docs/claude-tag/admins/configure-github">配置 GitHub 访问</a></li>
+<li><a href="https://claude.com/docs/claude-tag/concepts/personal-connectors">个人连接器</a></li>
+<li><a href="https://claude.com/docs/claude-tag/admins/network-requirements">网络要求</a></li>
+</ul>
+<h3 id="h-21">访问、安全与支出</h3>
+<ul>
+<li><a href="https://claude.com/docs/claude-tag/admins/restrict-access">限制访问</a></li>
+<li><a href="https://claude.com/docs/claude-tag/concepts/agent-identity">智能体身份如何运作</a></li>
+<li><a href="https://claude.com/docs/claude-tag/concepts/security-and-data">安全与数据</a></li>
+<li><a href="https://claude.com/docs/claude-tag/concepts/data-lifecycle">数据生命周期与删除</a></li>
+<li><a href="https://claude.com/docs/claude-tag/admins/for-slack-admins">Claude Slack 应用可以访问什么</a></li>
+<li><a href="https://claude.com/docs/claude-tag/admins/set-spend-limit">设置支出上限</a></li>
+<li><a href="https://claude.com/docs/claude-tag/admins/attribute-costs">将成本归因到用户</a></li>
+</ul>
+<h3 id="h-22">在 Slack 中与 Claude 协作</h3>
+<ul>
+<li><a href="https://claude.com/docs/claude-tag/users/when-claude-responds">控制 Claude 何时响应</a></li>
+<li><a href="https://claude.com/docs/claude-tag/users/commands">Claude Tag 能理解的命令</a></li>
+<li><a href="https://claude.com/docs/claude-tag/users/memory">频道记忆</a></li>
+<li><a href="https://claude.com/docs/claude-tag/users/proactivity">设置例程</a></li>
+</ul>
+<h3 id="h-23">用例</h3>
+<ul>
+<li><a href="https://claude.com/docs/claude-tag/users/use-cases">用例库</a></li>
+<li><a href="https://claude.com/docs/claude-tag/users/use-cases/fix-bugs">修复缺陷</a></li>
+<li><a href="https://claude.com/docs/claude-tag/users/use-cases/answer-data-questions">回答数据问题</a></li>
+</ul>
+<h3 id="h-24">Anthropic 如何使用 Claude Tag</h3>
+<ul>
+<li><a href="https://claude.com/resources/articles/ai-ci-cd-on-call">Claude Tag 如何充当 Anthropic 应对 CI/CD 故障的第一响应者</a></li>
+<li><a href="https://claude.com/resources/articles/how-anthropic-enables-self-service-data-analytics-with-claude">Anthropic 如何借助 Claude 实现自助数据分析</a></li>
+</ul>
+
+          <section class="rel-block"><h3>本文涉及的概念</h3><div class="rel-chips"><a href="/wiki/Claude-Tag.html">Claude Tag</a><a href="/wiki/Claude-Code.html">Claude Code</a><a href="/wiki/连接器.html">连接器</a></div></section>
+          <nav class="pager"><a class="pager-cell" href="/read/articles/building-always-on-agents.html"><span>← 上一篇</span><b>构建常驻智能体</b></a><a class="pager-cell" href="/read/articles/how-curative-is-building-a-national-provider-network-with-agents-on-claude.html"><span>下一篇 →</span><b>Curative 如何借助 Claude 上的智能体构建全国医疗服务提供方网络</b></a></nav>
+          <div class="note">本文由模型翻译并经二次校对，产品行为、价格与限制以<a href="https://claude.com/resources/articles/claude-tag-guide-for-startups" target="_blank" rel="noopener">英文原文</a>为准。</div>
+        </article><aside class="toc-rail"><nav class="toc-list"><div class="toc-h">本文目录</div><a href="#h-1" class="">最适合标记 Claude 的频道</a><a href="#h-2" class="">01 Claude 值班</a><a href="#h-3" class="lv3">Kikoff：每个分诊频道里的第一响应者</a><a href="#h-4" class="lv3">NavigateAI：用碎片化上下文修复缺陷</a><a href="#h-5" class="">02 从话题到 PR</a><a href="#h-6" class="lv3">Orderful：从 Slack 交流到生产功能，仅用两天</a><a href="#h-7" class="lv3">Valence：从功能请求到推广</a><a href="#h-8" class="">03 公司大脑</a><a href="#h-9" class="lv3">Moritz：从接单到人员配置的实时事实来源</a><a href="#h-10" class="lv3">Campfire：按需的客户体验</a><a href="#h-11" class="">04 自助数据</a><a href="#h-12" class="lv3">Descript：回答临时数据请求</a><a href="#h-13" class="lv3">Orderful：从问题到仪表板</a><a href="#h-14" class="">05 报告与交接</a><a href="#h-15" class="lv3">Valence：交易审查与交接</a><a href="#h-16" class="">06 入门清单</a><a href="#h-17" class="">结语：我们从&quot;哇&quot;时刻中学到了什么</a><a href="#h-18" class="">附加资源</a><a href="#h-19" class="lv3">入门</a><a href="#h-20" class="lv3">连接你的工具</a><a href="#h-21" class="lv3">访问、安全与支出</a><a href="#h-22" class="lv3">在 Slack 中与 Claude 协作</a><a href="#h-23" class="lv3">用例</a><a href="#h-24" class="lv3">Anthropic 如何使用 Claude Tag</a></nav></aside></div>
+  <footer>原文版权归 Anthropic PBC 所有 · 非官方中文整理 · <a href="https://github.com/yibie/claude-best-practices-zh">GitHub</a></footer>
+</main></div>
+<script src="/theme.js" defer></script>
+<script>
+(function(){
+  var root=document.documentElement;
+  // 字号
+  var FONTS=[15,16,17.5,19];
+  var fs=Number(localStorage.getItem('bp-font')||1)||1;
+  var applyFs=function(v){fs=Math.max(0,Math.min(FONTS.length-1,v));root.style.setProperty('--doc-font',FONTS[fs]+'px');localStorage.setItem('bp-font',String(fs));
+    document.querySelectorAll('.fontctl button').forEach(function(b){b.classList.toggle('on',Number(b.dataset.fs)===0?fs===1:false);});};
+  if(document.querySelector('.doc')) applyFs(fs);
+  document.querySelectorAll('.fontctl button').forEach(function(b){
+    b.addEventListener('click',function(){ var d=Number(b.dataset.fs); applyFs(d===0?1:fs+d); });
+  });
+  // 阅读进度
+  var bar=document.querySelector('#readbar i');
+  if(!bar) return;
+  var main=document.querySelector('main');
+  var scroller=null;
+  var nodes=[document.scrollingElement||document.documentElement];
+  var update=function(){
+    var el=document.scrollingElement||document.documentElement;
+    var max=el.scrollHeight-el.clientHeight;
+    var pct=max>0?Math.min(100,(el.scrollTop/max)*100):0;
+    var doc=document.querySelector('.doc');
+    if(doc){var r=doc.getBoundingClientRect();var top=r.top+el.scrollTop;var h=r.height;var seen=(el.scrollTop+el.clientHeight*0.5-top)/h;pct=Math.max(2,Math.min(100,seen*100));}
+    bar.style.width=pct.toFixed(1)+'%';
+  };
+  document.addEventListener('scroll',update,{passive:true});
+  window.addEventListener('resize',update);
+  update();
+})();
+</script>
+<script>
+const q=document.getElementById('q'),hits=document.getElementById('hits');
+let idx=null,loading=null,timer=null;
+const ensure=async()=>{if(idx)return idx;if(!loading)loading=fetch('/search.json').then(r=>r.json()).then(d=>{idx=d;return d;});return loading;};
+q.addEventListener('input',()=>{clearTimeout(timer);const k=q.value.trim().toLowerCase();
+  if(!k){hits.style.display='none';return;}
+  hits.style.display='block';hits.innerHTML='<a>搜索中…</a>';
+  timer=setTimeout(async()=>{const data=await ensure();
+    const out=data.map(d=>({d,s:d.t.toLowerCase().includes(k)?0:1})).filter(x=>x.s===0||x.d.x.toLowerCase().includes(k)).sort((a,b)=>a.s-b.s).slice(0,18).map(x=>x.d);
+    hits.innerHTML=out.length?out.map(d=>'<a href="'+d.u+'">'+d.t+'<span class="k">'+d.k+'</span></a>').join(''):'<a>没有匹配结果</a>';},120);});
+q.addEventListener('keydown',e=>{if(e.key==='Enter'){const a=hits.querySelector('a[href]');if(a)location.href=a.getAttribute('href');}});
+document.addEventListener('click',e=>{if(!e.target.closest('#hits')&&e.target!==q)hits.style.display='none';});
+</script>
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+const dark = document.documentElement.dataset.theme !== 'light';
+mermaid.initialize({ startOnLoad: true, theme: dark ? 'dark' : 'neutral' });
+document.addEventListener('themechange', () => location.reload());
+</script>
+</body></html>

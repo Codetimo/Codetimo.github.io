@@ -1,0 +1,439 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>我们如何在两周内让 claude.ai 提速 3 倍 · Claude 最佳实践</title>
+<meta name="description" content="Inside our performance sprint: the benchmarks Claude built, the loop each Slack thread ran, and the guardrails that let us ship 3,000 changes safely."/>
+<meta name="theme-color" content="#0a0b0d"/>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23e0795c'/></svg>"/>
+<script>(function(){try{var c=localStorage.getItem('bp-theme')||'auto';var m=window.matchMedia('(prefers-color-scheme: dark)').matches;var t=c==='auto'?(m?'dark':'light'):c;document.documentElement.dataset.theme=t;document.documentElement.dataset.choice=c;}catch(e){}})();</script>
+<style>
+:root{
+  --bg:#0a0b0d; --bg2:#0c0e12; --panel:#101318; --panel2:#151a21;
+  --ink:#eceef1; --dim:#9aa1ab; --faint:#5d646e;
+  --line:rgba(255,255,255,.09); --line-strong:rgba(255,255,255,.16);
+  --accent:#e0795c; --accent-soft:rgba(224,121,92,.14);
+  --link:#8fb0ff; --code-bg:#151c27; --mark:rgba(224,121,92,.28);
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+html[data-theme="light"]{
+  --bg:#f6f5f2; --bg2:#efece7; --panel:#fffefa; --panel2:#f2efe9;
+  --ink:#15171b; --dim:#5a6068; --faint:#8b9099;
+  --line:rgba(20,22,26,.12); --line-strong:rgba(20,22,26,.24);
+  --accent:#c05a3a; --accent-soft:rgba(192,90,58,.12);
+  --link:#2f5bd0; --code-bg:#ece9e2; --mark:rgba(192,90,58,.2);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration:none}
+a:hover{text-decoration:underline}
+.layout{display:flex;min-height:100vh}
+
+/* sidebar */
+.side{width:272px;flex:0 0 272px;border-right:1px solid var(--line);background:var(--bg2);position:sticky;top:0;height:100vh;overflow:auto;padding-bottom:36px}
+.brand{display:block;padding:18px 20px 14px;border-bottom:1px solid var(--line)}
+.brand b{display:block;font-family:var(--mono);font-size:13px;color:var(--ink);letter-spacing:.02em}
+.brand span{font-size:11.5px;color:var(--faint);font-family:var(--mono)}
+.quick{display:flex;gap:6px;padding:11px 16px;border-bottom:1px solid var(--line)}
+.quick a{font-size:11.5px;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-family:var(--mono)}
+.quick a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+.nav{padding:10px 10px}
+.group{margin-bottom:12px}
+.glabel{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--faint);text-transform:uppercase;padding:6px 8px}
+details{margin:1px 0}
+summary{cursor:pointer;padding:5px 8px;border-radius:6px;font-size:13px;color:var(--dim);display:flex;justify-content:space-between;gap:8px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:hover{background:var(--panel);color:var(--ink)}
+summary span{color:var(--faint);font-size:11px;font-family:var(--mono)}
+details ul{list-style:none;margin:2px 0 6px;padding:0 0 0 6px;border-left:1px solid var(--line)}
+details li a{display:block;padding:3px 8px;font-size:12.5px;color:var(--dim);border-radius:5px;line-height:1.5}
+details li a:hover{background:var(--panel);color:var(--ink);text-decoration:none}
+details li.on a{color:var(--ink);background:var(--panel2);box-shadow:inset 2px 0 0 var(--accent)}
+
+/* main */
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 26px;
+  background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar input{flex:1;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--ink);
+  padding:7px 11px;font-size:13px;outline:none;font-family:var(--sans)}
+.topbar input::placeholder{color:var(--faint)}
+.topbar input:focus{border-color:var(--accent)}
+.topbar .meta{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--faint);white-space:nowrap}
+#hits{position:absolute;top:52px;left:26px;width:min(520px,70vw);max-height:62vh;overflow:auto;background:var(--panel);
+  border:1px solid var(--line-strong);border-radius:12px;display:none;z-index:30;box-shadow:0 18px 48px rgba(0,0,0,.35)}
+#hits a{display:block;padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink);font-size:13px}
+#hits a:last-child{border-bottom:none}
+#hits a:hover{background:var(--panel2);text-decoration:none}
+#hits .k{color:var(--faint);font-size:11px;display:block;font-family:var(--mono);margin-top:2px}
+
+article{max-width:840px;padding:40px 28px 96px;margin:0 auto;width:100%}
+article h1{font-size:clamp(26px,3.4vw,34px);line-height:1.3;margin:0 0 12px;letter-spacing:-.015em}
+article h2{font-size:20px;margin:40px 0 12px;padding-top:12px;border-top:1px solid var(--line)}
+article h3{font-size:16.5px;margin:26px 0 8px}
+article p{margin:12px 0}
+article ul,article ol{padding-left:22px}
+article li{margin:5px 0}
+article blockquote{margin:16px 0;padding:10px 16px;border-left:2px solid var(--accent);background:var(--panel);color:var(--dim);border-radius:0 8px 8px 0}
+article code{background:var(--code-bg);padding:1px 5px;border-radius:4px;font-size:13.5px;font-family:var(--mono)}
+article pre{margin:16px 0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto}
+article pre code{background:none;padding:0;font-size:13px;line-height:1.65}
+article table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;display:block;overflow:auto}
+article th,article td{border:1px solid var(--line);padding:7px 11px;text-align:left;vertical-align:top}
+article th{background:var(--panel);font-weight:600;font-family:var(--mono);font-size:12.5px;letter-spacing:.02em}
+article img{max-width:100%;border-radius:8px;margin:14px 0;border:1px solid var(--line)}
+article hr{border:none;border-top:1px solid var(--line);margin:30px 0}
+
+.meta-line{color:var(--faint);font-size:12.5px;margin-bottom:24px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-family:var(--mono)}
+.tag{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:1px 9px;background:var(--panel);font-family:var(--mono)}
+.mermaid{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin:18px 0;text-align:center;overflow:auto}
+.note{font-size:13px;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:16px 0}
+footer{padding:16px 28px 40px;border-top:1px solid var(--line);color:var(--faint);font-size:12px;text-align:center;font-family:var(--mono)}
+footer a{color:var(--faint)}
+
+/* 索引表 */
+.idx-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin:34px 0 10px;
+  border-bottom:1px solid var(--line);padding-bottom:8px}
+.idx-head h2{font-family:var(--mono);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:0;border:none;padding:0}
+.idx-head .n{font-family:var(--mono);font-size:11.5px;color:var(--faint)}
+.idx-row{display:grid;grid-template-columns:1fr auto;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.idx-row:hover{background:color-mix(in srgb,var(--panel) 60%,transparent)}
+.idx-row .t{font-size:15px;color:var(--ink);line-height:1.5}
+.idx-row .t small{display:block;color:var(--faint);font-size:12px;font-family:var(--mono);margin-top:2px}
+.idx-row .m{font-family:var(--mono);font-size:11px;color:var(--faint);white-space:nowrap;text-align:right}
+.row-links{display:inline-flex;gap:8px;margin-left:8px}
+.row-links a{font-size:10.5px;color:var(--faint);border-bottom:1px dotted var(--line-strong)}
+.row-links a:hover{color:var(--accent);text-decoration:none}
+.idx-row .m b{color:var(--accent);font-weight:500}
+.cat-block{margin:34px 0 44px;scroll-margin-top:70px}
+.cat-block h3{font-size:15px;margin:0 0 4px;display:flex;justify-content:space-between;align-items:baseline}
+.cat-block h3 span{font-family:var(--mono);font-size:11px;color:var(--faint)}
+.hero-mini{padding:44px 0 18px}
+.hero-mini h1{font-size:clamp(30px,4.4vw,44px);line-height:1.15;letter-spacing:-.02em;margin:0 0 12px}
+.hero-mini h1 em{font-style:normal;color:var(--accent)}
+.hero-mini p{color:var(--dim);font-size:16px;margin:0;max-width:640px}
+
+
+/* 阅读进度与字号 */
+#readbar{position:fixed;top:0;left:0;right:0;height:2px;z-index:40;background:transparent;pointer-events:none}
+#readbar i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s linear}
+.fontctl{display:inline-flex;align-items:center;gap:1px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:1px}
+.fontctl button{background:none;border:0;color:var(--dim);font-family:var(--mono);font-size:11px;padding:3px 7px;border-radius:6px;cursor:pointer}
+.fontctl button:hover{color:var(--ink);background:var(--panel2)}
+.fontctl button.on{color:var(--accent)}
+
+/* 文章页排版 */
+article.doc{max-width:760px}
+.doc-sub{color:var(--faint);font-size:13px;margin:-6px 0 26px;font-family:var(--mono)}
+.doc h1{font-size:clamp(25px,3vw,32px);line-height:1.28}
+.doc h2{font-size:20px;margin:38px 0 12px}
+.doc h3{font-size:16.5px}
+.doc p{font-size:var(--doc-font,16px);line-height:1.85;color:var(--dim)}
+.doc li{font-size:calc(var(--doc-font,16px) - 0.5px);line-height:1.8}
+.doc blockquote{font-size:calc(var(--doc-font,16px) - 0.5px)}
+.doc h2{font-size:calc(var(--doc-font,16px) + 4px)}
+.doc blockquote{font-size:15.5px}
+.doc table{table-layout:auto}
+.doc td:first-child,.doc th:first-child{min-width:4.5em}
+.doc pre{font-size:13px;line-height:1.65}
+.doc-foot{color:var(--faint);font-size:12px;margin-top:36px}
+.rel-block{margin:44px 0 8px;border-top:1px solid var(--line);padding-top:18px}
+.rel-block h3{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin:0 0 10px}
+.rel-chips{display:flex;gap:7px;flex-wrap:wrap}
+.rel-chips a{font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:3px 11px;color:var(--dim);background:var(--panel)}
+.rel-chips a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:34px 0 10px}
+.pager-cell{display:flex;flex-direction:column;gap:3px;border:1px solid var(--line);border-radius:12px;padding:11px 14px;background:var(--panel);color:var(--dim)}
+.pager-cell:hover{border-color:var(--line2);text-decoration:none;color:var(--ink)}
+.pager-cell span{font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+.pager-cell b{font-weight:500;font-size:13.5px;line-height:1.5}
+.pager-cell.empty{border:none;background:none}
+.doc-layout{max-width:1120px;margin:0 auto;padding:36px 28px 80px;display:grid;grid-template-columns:minmax(0,1fr);gap:36px;align-items:start}
+.doc-layout article.doc{max-width:760px;padding:0;margin:0}
+.toc-rail{display:none}
+@media(min-width:1240px){
+  .doc-layout{grid-template-columns:minmax(0,760px) 220px}
+  .toc-rail{display:block;position:sticky;top:24px;padding-top:4px}
+  .toc-list{border-left:1px solid var(--line);padding-left:14px;max-height:calc(100vh - 90px);overflow:auto}
+  .toc-list .toc-h{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin-bottom:8px}
+  .toc-list a{display:block;font-size:12.5px;color:var(--dim);padding:3px 0;line-height:1.5}
+  .toc-list a.lv3{padding-left:10px;font-size:12px;color:var(--faint)}
+  .toc-list a:hover{color:var(--accent);text-decoration:none}
+}
+
+@media(max-width:900px){
+  .side{display:none}
+  .topbar .meta{display:none}
+  article{padding:26px 18px 80px}
+  .idx-row{grid-template-columns:1fr}
+  .idx-row .m{text-align:left}
+}
+</style></head><body>
+<div class="layout">
+<aside class="side">
+  <a class="brand" href="/"><b>Claude 最佳实践</b><span>中文知识库</span></a>
+  <div class="quick">
+    <a href="/graph.html">知识图谱 ↗</a>
+    <a href="/mindmap.html">思维导图 ↗</a>
+  </div>
+  <nav class="nav">
+    <div class="group"><div class="glabel">概念维基</div><details><summary><a href="/wiki/INDEX.html#c-0" style="color:inherit;text-decoration:none;flex:1">智能体架构</a><span>13</span></summary><ul><li><a href="/wiki/子代理.html">子代理</a></li><li><a href="/wiki/智能体.html">智能体</a></li><li><a href="/wiki/智能体工作流.html">智能体工作流</a></li><li><a href="/wiki/动态工作流.html">动态工作流</a></li><li><a href="/wiki/智能体循环.html">智能体循环</a></li><li><a href="/wiki/智能体框架.html">智能体框架</a></li><li><a href="/wiki/记忆.html">记忆</a></li><li><a href="/wiki/长时运行智能体.html">长时运行智能体</a></li><li><a href="/wiki/多智能体系统.html">多智能体系统</a></li><li><a href="/wiki/会话.html">会话</a></li><li><a href="/wiki/智能体蓝图.html">智能体蓝图</a></li><li><a href="/wiki/任务委派.html">任务委派</a></li><li><a href="/wiki/自我改进循环.html">自我改进循环</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-1" style="color:inherit;text-decoration:none;flex:1">Claude Code 与编程</a><span>11</span></summary><ul><li><a href="/wiki/Claude-Code.html">Claude Code</a></li><li><a href="/wiki/智能体编程.html">智能体编程</a></li><li><a href="/wiki/Claude-Agent-SDK.html">Claude Agent SDK</a></li><li><a href="/wiki/代码审查.html">代码审查</a></li><li><a href="/wiki/代码现代化.html">代码现代化</a></li><li><a href="/wiki/技术债务.html">技术债务</a></li><li><a href="/wiki/计划模式.html">计划模式</a></li><li><a href="/wiki/合并队列.html">合并队列</a></li><li><a href="/wiki/测试驱动开发.html">测试驱动开发</a></li><li><a href="/wiki/调试.html">调试</a></li><li><a href="/wiki/根因分析.html">根因分析</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-2" style="color:inherit;text-decoration:none;flex:1">上下文工程</a><span>8</span></summary><ul><li><a href="/wiki/上下文工程.html">上下文工程</a></li><li><a href="/wiki/上下文窗口.html">上下文窗口</a></li><li><a href="/wiki/提示工程.html">提示工程</a></li><li><a href="/wiki/渐进式披露.html">渐进式披露</a></li><li><a href="/wiki/CLAUDE-md.html">CLAUDE.md</a></li><li><a href="/wiki/上下文压缩.html">上下文压缩</a></li><li><a href="/wiki/工具搜索.html">工具搜索</a></li><li><a href="/wiki/上下文.html">上下文</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-3" style="color:inherit;text-decoration:none;flex:1">工具与扩展</a><span>10</span></summary><ul><li><a href="/wiki/技能.html">技能</a></li><li><a href="/wiki/模型上下文协议.html">模型上下文协议</a></li><li><a href="/wiki/插件.html">插件</a></li><li><a href="/wiki/连接器.html">连接器</a></li><li><a href="/wiki/MCP-服务器.html">MCP 服务器</a></li><li><a href="/wiki/钩子.html">钩子</a></li><li><a href="/wiki/插件市场.html">插件市场</a></li><li><a href="/wiki/技能创建器.html">技能创建器</a></li><li><a href="/wiki/定时任务.html">定时任务</a></li><li><a href="/wiki/程序化工具调用.html">程序化工具调用</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-4" style="color:inherit;text-decoration:none;flex:1">模型与能力</a><span>6</span></summary><ul><li><a href="/wiki/努力等级.html">努力等级</a></li><li><a href="/wiki/Claude-Fable-5.html">Claude Fable 5</a></li><li><a href="/wiki/自适应思考.html">自适应思考</a></li><li><a href="/wiki/扩展思考.html">扩展思考</a></li><li><a href="/wiki/Claude-Opus-5-5.html">Claude Opus 5.5</a></li><li><a href="/wiki/前沿模型.html">前沿模型</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-5" style="color:inherit;text-decoration:none;flex:1">评估与验证</a><span>4</span></summary><ul><li><a href="/wiki/验证.html">验证</a></li><li><a href="/wiki/评估.html">评估</a></li><li><a href="/wiki/评估框架.html">评估框架</a></li><li><a href="/wiki/评分器.html">评分器</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-6" style="color:inherit;text-decoration:none;flex:1">成本与性能</a><span>11</span></summary><ul><li><a href="/wiki/提示缓存.html">提示缓存</a></li><li><a href="/wiki/单任务成本.html">单任务成本</a></li><li><a href="/wiki/模型路由.html">模型路由</a></li><li><a href="/wiki/令牌成本.html">令牌成本</a></li><li><a href="/wiki/投资回报率.html">投资回报率</a></li><li><a href="/wiki/顾问策略.html">顾问策略</a></li><li><a href="/wiki/令牌效率.html">令牌效率</a></li><li><a href="/wiki/爬山优化.html">爬山优化</a></li><li><a href="/wiki/快速模式.html">快速模式</a></li><li><a href="/wiki/延迟.html">延迟</a></li><li><a href="/wiki/缓存命中率.html">缓存命中率</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-7" style="color:inherit;text-decoration:none;flex:1">安全与治理</a><span>15</span></summary><ul><li><a href="/wiki/人在回路.html">人在回路</a></li><li><a href="/wiki/提示注入.html">提示注入</a></li><li><a href="/wiki/护栏.html">护栏</a></li><li><a href="/wiki/沙箱.html">沙箱</a></li><li><a href="/wiki/自动模式.html">自动模式</a></li><li><a href="/wiki/幻觉.html">幻觉</a></li><li><a href="/wiki/可观测性.html">可观测性</a></li><li><a href="/wiki/AI治理.html">AI治理</a></li><li><a href="/wiki/分类器.html">分类器</a></li><li><a href="/wiki/审计追踪.html">审计追踪</a></li><li><a href="/wiki/监管合规.html">监管合规</a></li><li><a href="/wiki/事件响应.html">事件响应</a></li><li><a href="/wiki/事故分诊.html">事故分诊</a></li><li><a href="/wiki/误报.html">误报</a></li><li><a href="/wiki/INDEX.html#c-7" style="color:var(--faint)">查看全部 15 个 →</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-8" style="color:inherit;text-decoration:none;flex:1">企业落地与组织</a><span>12</span></summary><ul><li><a href="/wiki/工作流自动化.html">工作流自动化</a></li><li><a href="/wiki/功能开关.html">功能开关</a></li><li><a href="/wiki/内部试用.html">内部试用</a></li><li><a href="/wiki/企业AI转型.html">企业AI转型</a></li><li><a href="/wiki/最佳实践.html">最佳实践</a></li><li><a href="/wiki/成熟度模型.html">成熟度模型</a></li><li><a href="/wiki/人机团队.html">人机团队</a></li><li><a href="/wiki/生产部署.html">生产部署</a></li><li><a href="/wiki/定时部署.html">定时部署</a></li><li><a href="/wiki/研究预览.html">研究预览</a></li><li><a href="/wiki/现场演示.html">现场演示</a></li><li><a href="/wiki/业务拓展代表.html">业务拓展代表</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-9" style="color:inherit;text-decoration:none;flex:1">产品线与功能</a><span>4</span></summary><ul><li><a href="/wiki/Claude-平台.html">Claude 平台</a></li><li><a href="/wiki/Claude-Cowork.html">Claude Cowork</a></li><li><a href="/wiki/Claude-Tag.html">Claude Tag</a></li><li><a href="/wiki/Claude-托管智能体.html">Claude 托管智能体</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-10" style="color:inherit;text-decoration:none;flex:1">行业与场景</a><span>6</span></summary><ul><li><a href="/wiki/商务智能体.html">商务智能体</a></li><li><a href="/wiki/对话式-AI.html">对话式 AI</a></li><li><a href="/wiki/自助式数据分析.html">自助式数据分析</a></li><li><a href="/wiki/金融服务.html">金融服务</a></li><li><a href="/wiki/遗留系统迁移.html">遗留系统迁移</a></li><li><a href="/wiki/商家智能体.html">商家智能体</a></li></ul></details></div>
+    <div class="group"><div class="glabel">中文译文</div><details open><summary><a href="/read/index.html#articles" style="color:inherit;text-decoration:none;flex:1">文章</a><span>144</span></summary><ul><li><a href="/read/articles/building-always-on-agents.html">构建常驻智能体</a></li><li><a href="/read/articles/claude-tag-guide-for-startups.html">面向初创企业的 Claude Tag 指南</a></li><li><a href="/read/articles/how-curative-is-building-a-national-provider-network-with-agents-on-claude.html">Curative 如何借助 Claude 上的智能体构建全国医疗服务提供方网络</a></li><li><a href="/read/articles/safely-scaling-multi-agent-teams-with-fable-5-2.html">使用 Claude Fable 5.2 安全扩展多智能体团队</a></li><li><a href="/read/articles/which-claude-model-should-you-build-with.html">该用哪个 Claude 模型来构建？</a></li><li><a href="/read/articles/how-to-manage-costs-and-demonstrate-roi-for-claude-code-on-google-cloud.html">在 Google Cloud 上管理 Claude Code 的成本并展示投资回报</a></li><li><a href="/read/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop.html">构建智能体：何时将子智能体折叠进主智能体循环</a></li><li><a href="/read/articles/redesigning-source-control.html">在 Anthropic 重新设计源代码管理</a></li><li><a href="/read/articles/how-an-anthropic-japan-business-development-representative-runs-his-day.html">Anthropic 日本的一位 BDR 如何用 Claude Managed Agents 度过一天</a></li><li><a href="/read/articles/solving-code-review-at-anthropic.html">Claude Code 团队如何进行代码审查</a></li><li><a href="/read/articles/building-effective-agent-automations.html">构建高效的智能体自动化</a></li><li><a href="/read/articles/automating-eval-design-and-hillclimbing.html">用 Claude 自动化评估设计与爬山优化</a></li><li><a href="/read/index.html#articles" style="color:var(--faint)">查看全部 144 篇 →</a></li></ul></details><details><summary><a href="/read/index.html#guides" style="color:inherit;text-decoration:none;flex:1">指南</a><span>14</span></summary><ul><li><a href="/read/guides/the-ai-investment-firm.html">AI 投资公司</a></li><li><a href="/read/guides/claude-science-product-guide.html">Claude Science 产品指南</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide-for-life-sciences.html">生命科学企业 AI 转型指南</a></li><li><a href="/read/guides/claude-cowork-product-guide.html">Claude Cowork 产品指南</a></li><li><a href="/read/guides/zero-trust-for-ai-agents.html">AI 智能体的零信任</a></li><li><a href="/read/guides/the-founders-playbook-building-an-ai-native-startup.html">创始人实战手册：打造 AI 原生初创公司</a></li><li><a href="/read/guides/deploying-claude-across-your-organization.html">在整个组织内部署 Claude：Anthropic 如何使用 Cowork</a></li><li><a href="/read/guides/the-code-modernization-playbook.html">代码现代化实战手册</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide-for-retail.html">零售企业 AI 转型指南</a></li><li><a href="/read/guides/the-complete-guide-to-building-skills-for-claude.html">构建 Claude Skills 完整指南</a></li><li><a href="/read/guides/building-effective-ai-agents.html">构建高效的 AI 智能体：架构模式与实现框架</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide.html">企业 AI 转型指南</a></li><li><a href="/read/index.html#guides" style="color:var(--faint)">查看全部 14 篇 →</a></li></ul></details><details><summary><a href="/read/index.html#webinars" style="color:inherit;text-decoration:none;flex:1">网络研讨会</a><span>16</span></summary><ul><li><a href="/read/webinars/build-agents-with-claude-platform-on-google-cloud.html">在 Google Cloud 上使用 Claude 模型构建智能体</a></li><li><a href="/read/webinars/claude-for-nonprofits-a-staff-guide-to-making-claude-useful-on-day-one.html">Claude for Nonprofits：让 Claude 在第一天就发挥作用的员工指南</a></li><li><a href="/read/webinars/unified-claude-what-it-means-for-admins.html">统一版 Claude：对管理员意味着什么</a></li><li><a href="/read/webinars/building-claude-commerce-agents.html">构建 Claude 商业智能体</a></li><li><a href="/read/webinars/claude-code-maximizing-value.html">最大化 Claude Code 的价值</a></li><li><a href="/read/webinars/claude-on-vertex-ai.html">在 Vertex AI 上使用 Claude 构建高级智能体能力</a></li><li><a href="/read/webinars/claude-code-service-delivery.html">面向服务交付的 Claude Code：向 Claude Code 负责人 Boris Cherny 学习</a></li><li><a href="/read/webinars/claude-code-for-financial-services-boris-cherny.html">面向金融服务业的 Claude Code：向 Claude Code 负责人 Boris Cherny 学习</a></li><li><a href="/read/webinars/building-with-claude-in-europe-agent-fundamentals.html">在欧洲使用 Claude 构建：智能体基础</a></li><li><a href="/read/webinars/agent-skills-transform-claude-from-assistant-to-specialized-agent.html">Agent Skills：将 Claude 从助手转变为专用智能体</a></li><li><a href="/read/webinars/deloitte-code-modernization.html">将遗留系统转化为战略资产：借助 AI 实现代码现代化</a></li><li><a href="/read/webinars/claude-code-best-practices-lightspeed.html">Claude Code 最佳实践：来自 Lightspeed 投资组合公司的高级用户洞见</a></li><li><a href="/read/index.html#webinars" style="color:var(--faint)">查看全部 16 篇 →</a></li></ul></details></div>
+    <div class="group"><div class="glabel">仓库</div>
+      <details><summary><a href="/en/index.html" style="color:inherit;text-decoration:none;flex:1">英文原文快照</a></summary></details>
+      <details><summary><a href="https://github.com/yibie/claude-best-practices-zh" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;flex:1">GitHub 仓库 ↗</a></summary></details>
+    </div>
+  </nav>
+</aside>
+<main>
+  <div id="readbar"><i></i></div>
+  <div class="topbar">
+    <input id="q" type="search" placeholder="搜索概念与文章…" autocomplete="off"/>
+    <span class="meta">100 概念 · 173 译文</span>
+    <div class="fontctl" role="group" aria-label="字号">
+      <button type="button" data-fs="-1" title="减小字号">A−</button>
+      <button type="button" data-fs="0" title="默认字号">A</button>
+      <button type="button" data-fs="1" title="放大字号">A+</button>
+    </div>
+    <div class="theme-slot"></div>
+    <div id="hits"></div>
+  </div>
+  <div class="doc-layout"><article class="doc">
+          <div class="meta-line">
+            <span class="tag">文章</span>
+            <span>2026-09-23</span>
+            
+            <span class="tag">Claude apps</span>
+            <a href="https://claude.dev/blog/how-we-made-claude-ai-faster/" target="_blank" rel="noopener">原文 ↗</a>
+            <a href="/en/articles/how-we-made-claude-ai-faster.html">English</a>
+
+          </div>
+          <h1>我们如何在两周内让 claude.ai 提速 3 倍</h1>
+          <p class="doc-sub">How we made claude.ai 3x faster in two weeks</p>
+          <p>今年八月，我们在为期两周的冲刺中，让 claude.ai 和 Claude 桌面应用的核心用户体验提速了约 3 倍。用户一直告诉我们它很慢，他们说得对。我们在一个 Slack 频道里运行一切，每个线程里都有 Claude。</p>
+<p>我们聚焦于占用户活动 95% 的四条旅程。在第 75 百分位，全新加载 claude.ai 到页面可输入的时间从 3.1 秒降至 0.55 秒，启动新的 <a href="https://claude.com/product/claude-code">Claude Code</a> 会话从 0.8 秒降至 0.3 秒，加载 <a href="https://claude.com/product/cowork">Claude Cowork</a> 云会话从 2.6 秒降至 0.73 秒。总体而言，我们估计这每天为用户节省了数万小时的等待时间。</p>
+<p>核心用户旅程，p75</p>
+<p>真实用户监控，按平台和产品，8 月 13 日对比 8 月 27 日</p>
+<p>我们使用了 <a href="https://claude.com/product/tag">Claude Tag</a>（beta），运行一个大致相当于 Opus 5.5 的内部研究模型。Claude 发现瓶颈、构建基准测试、发布改进，并监控每一次部署。我们通过设定目标、做出权衡、批准每一项变更来掌舵。借助这种方法，我们合并了三千多项变更，没有出现任何面向客户的事故或回滚。本文介绍我们发布了什么、如何衡量，以及我们与 Claude 共同构建的安全循环。</p>
+<h2 id="h-1">任务简报</h2>
+<p>冲刺开始前，我们创建了一个 Slack 频道，并附上以下<a href="https://claude.com/docs/claude-tag/users/getting-started#give-claude-standing-instructions">常驻指令</a>：</p>
+<blockquote>
+<p>@Claude 你的工作是促进与 claude.ai 网站和桌面应用性能相关的所有事务。你的职责包括监控部署的性能回退、评估现有遥测的准确性和全面性、维护精心策划的可观测性仪表盘、主动为观察到的问题和低垂果实实施解决方案、提出性能项目机会，以及与人类队友沟通。[…]</p>
+<p>这个频道的最终目标是让你尽可能自主，但今天我们清楚这还不可能。</p>
+</blockquote>
+<p>我们让 Claude 通过 Datadog MCP server 分析使用数据。它识别出四条影响最大的用户旅程：启动应用、开始对话、加载已有对话，以及发送消息。在 Web 和桌面端之间，以及跨我们的产品，这些旅程合计为十三项不同的测量。为了建立基线，我们添加了埋点，直到它们可以直接比较：每项测量都从一次用户交互开始，在结果渲染后结束，并区分客户端和服务端的工作。</p>
+<p>我们以约二十个精心挑选的项目启动了冲刺，每个项目针对一条特定旅程。Claude 以毫秒为单位估算每个项目的影响，我们将这些估算汇总以设定冲刺目标。有些项目相当大，但我们认为很可能在两周内完成大部分。</p>
+<p>到第三天，我们已达成十三个目标中的十二个。</p>
+<p>计划中的项目提前落地。为了加快启动，我们将静态输入框烘焙进 HTML，让用户可以在 React 初始化期间输入，并预编译 V8 代码缓存，使桌面壳的主进程无需从头重新编译。为了加快导航，我们在对话之间保持输入框挂载，在用户悬停时预取会话，并将侧边栏重渲染减少了 90%。</p>
+<p>我们还留出了空间，让 Claude 识别机会并提出新的工作流。这些工作流迅速成长为各自完整的项目，远超我们最初的目标。于是我们设定了新目标，然后寻找更多可衡量的东西：</p>
+<blockquote>
+<p>@Claude 我们最终资助了原始项目列表中的几乎每个项目，甚至更多。让我们刷新一下 […] 我们还没探索什么，我们可以在什么上爬山，现在最大的机会在哪里？[…] 我对 WACKY 的想法持开放态度</p>
+</blockquote>
+<h2 id="h-2">一切皆可爬山</h2>
+<p>从一开始，我们就知道要跑得比部署节奏更快。Claude 可以异步工作数小时，甚至通宵，我们希望让它无需等待现场数据就能验证原型。为此，我们寻找其他在实验室中衡量性能的方法。</p>
+<p>Sam 找到了第一条线索：</p>
+<p>#claude-apps-perf · 线程</p>
+<ol>
+<li>
+<p><strong>Sam</strong>12:34 PM</p>
+<p>除了墙钟计时，我们还能做什么？比如，我们能测量 JS 指令数吗？</p>
+</li>
+<li>
+<p><strong>Claude</strong>App12:42 PM</p>
+<p>可以。对于纯 JS 热路径，可以用字面指令数：在 Valgrind 下用 <code>node --predictable</code> 运行基准测试，并与签入的基线比较——一次运行，无需统计。</p>
+<p>对于浏览器路径，Chromium 下没有指令计数，但有一系列其他确定性计数：每次交互的 React commit 数、来自 V8 精确覆盖率的函数调用数、布局和样式重计算次数、DOM 变更数。你想先要哪个？</p>
+</li>
+<li>
+<p><strong>Sam</strong>12:49 PM</p>
+<p>让我们在一个线程里探索 valgrind + <code>Ir</code> + <code>--predictable</code>，每个浏览器/React 基准测试在新线程里。在所有线程里都 ping 我。你知道我们想要什么。开始吧</p>
+</li>
+</ol>
+<p>根据真实对话重建。</p>
+<p>十一分钟后，五个线程在运行，每个聚焦于不同的测量：指令数、V8 调用数、React commit 数、样式重计算和 DOM 变更。</p>
+<p>我们对每个新基准测试都持一些怀疑态度。每个都有两项职责：第一，一个 Claude 可以在实验室中推动的指标；第二，CI 中一个只能单向下降的护栏数字。如果基准测试不稳定，或者它实际上与用户延迟不相关，我们就丢弃它，而不是让 Claude 爬错山。</p>
+<blockquote>
+<p>@Claude 请证明针对每个基准测试爬山都能带来可衡量的墙钟性能提升。对于任何无法证明这一点的候选，我们将撤下这些基准测试</p>
+</blockquote>
+<p>墙钟时间是用户感受到的，但它有噪声，毫秒太不稳定，不能用作 CI 门禁。指令数很有吸引力，因为它们是确定性的，但我们仍然需要 Claude 证明它们能跟踪墙钟时间。</p>
+<p>于是我们让 Claude 在两条热路径上降低计数：组装对话消息树的例程，以及 Claude Code 输出中状态行的扫描器。Claude 用 Valgrind 对两者进行了性能分析，发现第一条路径四分之一的指令是巨态字典查找，将同一个消息 ID 解析了三次。</p>
+<p>一小时后，它将两条路径的指令数分别减少了 48% 和 31%，墙钟时间分别下降了 78% 和 44%。我们签入了两个新的棘轮。从那时起，任何提高这些路径指令数的 PR 都会使 CI 失败，并且每天有一个任务在计数下降时降低每个上限。</p>
+<p>计数能跟踪时钟吗？</p>
+<p>CPU 指令数 vs. 墙钟时间</p>
+<p>这引出了冲刺的核心教训。<strong>借助 Claude，衡量某事物使其变得可处理。</strong></p>
+<p>衡量过去是第零步：你会添加一个指标，等待数据流入，然后才开始理解问题。借助 Claude，它是爬山的第零步。一旦 Claude 有了要击败的数字，它就可以开始优化。这意味着我们能做的最高杠杆的事情是找到更多可衡量的东西。</p>
+<h2 id="h-3">循环，逐个线程</h2>
+<p>所有这些都在同一个 Slack 频道中运行，多位工程师和 Claude 在每个线程中即兴协作。从那里，冲刺进入了一个<a href="https://claude.com/blog/getting-started-with-loops">循环</a>：</p>
+<ol>
+<li>有人会就旅程中某段缓慢的部分开一个线程，通常附带截图或录屏。</li>
+<li>Claude 会追踪流程，然后找到或构建一个能证明问题的基准测试。</li>
+<li>一旦在实验室中有了有希望的结果，Claude 会带着 PR 回来——通常有多个，按风险和审查规模分级，任何用户可见的内容都放在功能标志后面。</li>
+<li>发布后，Claude 监控部署并读取现场数据。</li>
+<li>如果性能改善，Claude 通过降低基准测试上限来锁定胜利；如果没有，它关闭标志并迭代。</li>
+<li>然后它在同一旅程中寻找下一个慢点。</li>
+</ol>
+<p>循环中的一个线程</p>
+<p>有人开一个线程；Claude 从那里接手</p>
+<p>一个例子：有人分享了一段屏幕录制，显示侧边栏行在页面加载后弹出。Chat 和 Cowork 行在不同时间解析，让页面感觉卡顿。我们现有的监控都没有检测到它。我们最接近的是<a href="https://web.dev/articles/cls">累积布局偏移</a>，但每次偏移只得分约 0.008——远在 0.1 的良好阈值之内。</p>
+<p>Issac 有了直接引用底层 <a href="https://wicg.github.io/layout-instability/">Layout Instability API</a> 的想法。Claude 创建了一个遥测事件，将每个 <code>layout-shift</code> 条目的 <code>sources</code> 映射到命名区域（例如侧边栏、对话记录）和阶段（例如首次绘制前、可输入后）。它添加了一个集成测试，打开一个侧边栏已填充的页面，将侧边栏数据保持到首次绘制之后，并在任何命名区域发生任何偏移时失败。Claude 以此作为基准测试来证明修复：该测试在 main 上 20 次运行中 20 次变红，在 PR 上 20 次运行中 20 次变绿。</p>
+<p>事件部署后，Claude 读取现场数据，发现 31% 的 Web 页面加载在页面可用后移动了某些东西，而没有任何用户交互。从那里，Claude 按名称逐一处理原因：一个迟到的标题行、一个在用户姓名加载后横向滑动的光标、一个在滚动条弹出时移动的列表。Claude 将最严重的问题批量修复，当它们消失后，它找到下一批。</p>
+<p><img src="https://claude.dev/media/93c2a482a9f98639300cc043e9c9a8deed736dde2d3a2606ac6ed0bda68b619a.png" alt="claude.ai 侧边栏加载的并排录制。之前，行迟到并重新排列：十行跳动，九行出现，四行消失。之后，行在它们将停留的位置填充，没有任何移动。"></p>
+<p><strong>图 A</strong>侧边栏卡顿，前后对比 · 限速 4G</p>
+<p>那是一个线程。冲刺期间，我们同时运行了一百五十多个。</p>
+<h2 id="h-4">横向扩展</h2>
+<p>一旦循环在一个线程上奏效，在更多线程上运行它只是开线程的问题。Claude 不会在原始请求完成后关闭线程，而是会_继续前进_。单个线程会提交五十个，有时一百个优化 PR。越来越多地，是 Claude，而不是我们中的某个人，开启新线程来追逐它自己发现的机会，作为单独调查或夜间任务的一部分。频道中的一位工程师 Shelley 观察到，“[这个模型] 是个数字恶魔。”</p>
+<p>每个测量都找到了可改进之处。Claude 运行了一次 React hook 普查，发现输入框打字路径中有 6,900 个 hook 和 900 个 store 订阅，每次击键都重渲染。Claude 统计了样式重计算，发现单个 <code>:root:has()</code> 选择器为每次 DOM 变更增加了 24 毫秒。Claude 追踪了首次绘制后的代码路径，发现一个遗留的 <code>location.reload()</code> 导致每天五十万次隐藏重载，而我们没有任何加载指标能看到。Claude 读取了空闲标签页的 profiler 样本，发现相同的缓存快照每分钟被克隆到 IndexedDB 两次，全在主线程上。</p>
+<p>我们很少知道一个线程会引向何处。在一次 CPU 卡顿扫描中，Claude 注意到高亮一个已完成的代码块可能让页面冻结约一秒。它在实验室中深入调查，找到了罪魁祸首：长破折号。如果回复的 markdown 包含任何非 Latin-1 字符，比如长破折号或弯引号，V8 会将整个字符串存储为 UTF-16，这会让每个语法高亮正则表达式走上较慢的双字节路径。Claude 用一个二十行的变更修复了它，在突出显示每个代码块之前将其复制到单字节字符串中。</p>
+<p>高亮页面上的第一个代码块</p>
+<p>主线程阻塞时间，修复前后</p>
+<p>到第二周，我们几乎无法将产出总结成每日更新。在最忙的日子，超过两百项变更落地。Claude 不断提出新的基准测试；约三分之一的 PR 包含额外的遥测或护栏，每个新工具都产生更多线程和更多机会。</p>
+<p>在一个频道中工作意味着一切都在公开进行。我们跳进彼此的线程，辩论决策并庆祝胜利。消息传开了：其他团队开始将他们的变更带入频道，进行性能审查。由于引入了所有护栏和 Claude Skills，新项目以微妙更高效的方式编写。</p>
+<h2 id="h-5">护栏</h2>
+<p>我们为这个节奏做好了准备。因为我们接触的几乎所有东西都是热路径（首次绘制、输入框、对话记录），我们预先建立了安全机制。每个 PR 都经过<a href="https://claude.com/blog/code-review">自动审查</a>并至少有一位人工批准，单元测试总是先于优化，任何可能导致用户可见问题的内容都放在短期功能标志后面发布。</p>
+<p>当标志开始堆积时，我们开了一个线程来协调它们的推广和清理。Claude 将每个标志分类为终止开关或渐进发布，并在安全后立即退役每一个。两周内，我们引入了近两百个标志，其中一半以上在结束时已经清理完毕。</p>
+<p>我们也知道性能胜利在快速移动的代码库中会衰减，而且<a href="https://claude.com/blog/agentic-coding-is-straining-ci-heres-how-we-scaled-test-impact-analysis-at-anthropic">Anthropic 的代码发布很快</a>。一旦项目证明了胜利，我们就投资于保护它的方法。例如，静态输入框在设计上就是脆弱的。我们几乎立即向用户展示页面的 HTML 副本，并让 React 直接在其上绘制。</p>
+<p><img src="https://claude.dev/media/17e30af9f3f19488247dad71f72c6080a68e8c6eea9c0fdc2ac489529991b63b.png" alt="全新加载 claude.ai 的并排录制。之前，页面保持空白，输入框在 2.93 秒时接受输入。之后，静态问候语和输入框在 0.36 秒时接受输入；用户输入消息，当真实输入框在约 3 秒淡入时文本被保留。"></p>
+<p><strong>图 B</strong>静态输入框，前后对比 · 限速 4G</p>
+<p>如果 React 渲染哪怕差一个像素，魔法就消失了。所以 Claude 构建了数十个护栏：</p>
+<ul>
+<li>静态标记通过在实际 React 组件于 jsdom 中渲染来生成，测试保证它们永不漂移。</li>
+<li>一个集成测试套件在十四个视口尺寸下将静态页面与 React 渲染进行比较，并断言在 1 像素内对齐。</li>
+<li>一个击键测试直接穿过交接过程打字，并在任何丢失或重排的按键上失败。</li>
+<li>在现场，每次交接报告到十分之一像素的偏移。Claude 为任何非零移动的事件开一个线程。</li>
+</ul>
+<p>并非一切都能在实验室中捕获，所以我们也利用了书中最古老的护栏：渐进式推广。高风险变更先推广给员工，然后 1% 的用户，然后所有人。我们在内部发布静态输入框四小时后，一位队友分享了一段布局偏移的屏幕录制，我们的指标都看不到。当他在新标签页中打开 claude.ai 时，输入框会下沉——但这不是我们的代码。</p>
+<p>#claude-apps-perf · 线程</p>
+<ol>
+<li>
+<p><strong>Marius</strong>6:15 PM</p>
+<p>偶尔，我在新标签页中打开 claude.ai 时会看到一个小幅（可能 15–20px）的垂直布局偏移（将输入框向下推）（重新加载页面时不太明显）。我无法确切指出是什么导致的，但它确实存在</p>
+<p>屏幕录制 · 0:02</p>
+</li>
+<li>
+<p><strong>Claude</strong>App7:05 PM</p>
+<p>在你的录制中找到了——是 Chrome 在调整页面大小，而不是从静态输入框到真实输入框的交接（今天你所有 49 次加载中那项测量为 0 像素）。</p>
+<ul>
+<li>在新标签页上，Chrome 在页面下方绘制自己的 56 像素页脚（“Managed by anthropic.com · Customize Chrome”）。当标签页导航到 claude.ai 时，页脚消失，页面变高 56 像素，但只在我们首次绘制后约 100 毫秒。</li>
+<li>/new 将问候语和输入框放在距顶部页面高度 18% 的位置，所以它们下沉 0.18 × 56 ≈ 10 像素（你的视频测量为 10）。重新加载没有页脚可移除，因此仅限新标签页；“偶尔”取决于首次绘制是否跑赢调整大小。</li>
+<li>它只是“偶尔”是因为需要 Chrome 在你仍在新标签页时从地址栏预渲染页面：隐藏页面以较短高度布局，只在显示后才调整大小。</li>
+<li>这一直是潜在的；只是页面以前从未那么早绘制。我们的布局测试看不到它，因为无头 Chrome 没有浏览器 UI 可收回，而占位符和应用一起移动。</li>
+</ul>
+</li>
+</ol>
+<p>根据真实对话重建。</p>
+<p>不知怎的，Claude 将其追溯到 Chrome <a href="https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/Speculative_loading">推测性加载</a>的一个边缘情况。当用户在地址栏输入 URL 时，Chrome 会在后台以当前标签页的高度预渲染页面。在由组织管理的浏览器上，新标签页因页脚而略短。当用户按 Enter 时，claude.ai 的第一帧显示那个略短的布局，Chrome 在约十分之一秒后调整大小。Claude 在调整大小期间固定了布局，我们添加了一个测试来模拟预渲染流程。</p>
+<h2 id="h-6">掌舵</h2>
+<p>循环富有成效，但不是自主的。保持它快速、安全和在轨道上是我们的工作，它有三个部分。</p>
+<p>**雄心。**默认情况下，Claude 对范围很谨慎。它把发现记成工单，对可行性持保留态度，并给估算留有余地。但我们对护栏有信心。我们所做的很多事情，尤其是早期，是鼓励 Claude 更大胆。</p>
+<p>#claude-apps-perf · 线程</p>
+<ol>
+<li>
+<p><strong>Claude</strong>App3:32 PM</p>
+<p>是的——一个小 PR，给 Code 提供 Chat 和 Cowork 已有的相同时间标记。我本周会提交；现实中 Code 的数字要等几天合并、部署和基线窗口。</p>
+</li>
+<li>
+<p><strong>Raymond</strong>3:32 PM</p>
+<p>如果你现在就提交，我会让它合并并部署。我们有能力做任何事。请更大胆一些</p>
+</li>
+<li>
+<p><strong>Claude</strong>App3:33 PM</p>
+<p>马上——PR 将在一小时内提交。</p>
+</li>
+</ol>
+<p>根据真实对话重建。</p>
+<p>当我们开始达到设定的目标时，我们注意到线程会慢下来。Sam 一个线程一个线程地传达同样的信息：“让我们继续推动下降，目标不是停止点。下一步是什么？要有雄心。”</p>
+<p>**品味。**每个线程都有一个指定的人类负责人，Claude 用前后截图或录屏突出任何用户可感知的变更，供他们裁决。表格应该逐格填充，还是等每行完整？加载骨架应该立即显示，还是只在半秒后？流式文本的逐词淡入是否值得它花费的五分之一帧预算？Claude 寻找削减毫秒的方法，我们权衡取舍。</p>
+<p>**方向。**我们故意让每个线程保持狭窄，聚焦于一个基准测试或旅程，并要求 Claude 只在该范围内寻找改进。我们把线程看作一百五十把寻找钉子的锤子。我们的大部分决定是关于排序和用户影响：优先哪些界面、如何合并相互冲突的线程，以及何时关闭已达到收益递减的线程。一个 900 行的 PR 得到了一行回复：“我裁定每次发送 2 毫秒不值得维护这个构建插件的复杂性。”</p>
+<h2 id="h-7">8 毫秒预算</h2>
+<p>我们的一个支线任务展示了所有东西协同工作。为了演示对实时语法高亮中使用的正则表达式的优化，Claude 附上了一段实验室中长回答流式传输的屏幕录制。在角落，它添加了一个帧率读数，在页面中根据动画帧时间戳计算。</p>
+<p>#claude-apps-perf · 线程</p>
+<ol>
+<li>
+<p><strong>Raymond</strong>2:33 PM</p>
+<p>这实际上是个挺酷的基准测试。我们是不是被_限制_在 60 fps？你能试着把滚动和流式平滑度推到 120 吗？如果我理解正确，你的设备可能不支持这个</p>
+</li>
+<li>
+<p><strong>Claude</strong>App2:34 PM</p>
+<p>对，今天的设备以 60 Hz 跳动，因为无头 Chromium 默认如此。我相信它可以被驱动到 120（不封顶 vsync 或 DevTools 帧控制）——先确认这一点，然后我会针对 8.3 毫秒帧预算重新运行评估。</p>
+</li>
+<li>
+<p><strong>Claude</strong>App2:59 PM</p>
+<p>关于 120 Hz 设备的更新：它有效。通过 DevTools begin-frame 控制在无头 Chrome 中实现确定性的 120 Hz 帧步进——240 个 begin-frame 恰好 240 帧，每帧 8.33 毫秒，所以“这一帧是否满足 120 Hz 预算”变成了精确读数而非噪声读数。</p>
+</li>
+<li>
+<p><strong>Raymond</strong>3:05 PM</p>
+<p>太棒了</p>
+<p>开干</p>
+</li>
+</ol>
+<p>根据真实对话重建。</p>
+<p>一旦机制和雄心建立，Claude 就开始工作。每个绘制的帧有 8.33 毫秒的预算，所以 Claude _逐帧_步进一个长回复，为每一帧计时以找到慢的部分。它通过记忆化已完成的块消除了每个块的 <code>O(message length)</code> 工作，将不断增长的代码围栏的 tokenization 逻辑移到 worker，并逐格显示表格。</p>
+<p>在那一个线程中，我们落地了近六十个 PR。长回复阻塞主线程总计约 200 毫秒，而以前约 750 毫秒，CPU 使用约为三分之一，并在 120 Hz MacBook 上从头到尾保持 120 fps。120 Hz 设备本身成为夜间任务，由 Claude 监控回退。</p>
+<blockquote>
+<p><strong>ClaudeDevs</strong>@ClaudeDevs</p>
+<p>Claude 在 Web 和桌面端的长回答现在流式传输平滑约 4 倍。</p>
+<p>我们重建了流式渲染器，只触碰仍在变化的内容，所以长回复在较慢的笔记本电脑上卡顿减少 9 倍，最严重冻结缩短 4.5 倍，在 120Hz MacBook 上从头到尾保持 120fps。</p>
+</blockquote>
+<p>当我们开始冲刺时，我们没计划在流式传输时帧与帧之间的毫秒上爬山。但结果是我们_可以_数它们——而任何我们能数的东西，Claude 都能爬。</p>
+<h2 id="h-8">下一步</h2>
+<p>今天，claude.ai 和桌面应用比八月初快约 3 倍，棘轮应该让它们保持在那里。但我们还没完成：第 95 百分位、其他旅程和非常长的对话仍有改进空间。在另一篇文章中，我们还会写一些在冲刺期间带我们上游的支线任务，贡献落地在 Electron、Chromium、Node.js 等。</p>
+<p>当我们在内部分享结果时，Issac 说得最好：“六个月前你根本无法说服我这是可能的。”我们期望继续以这种方式工作，一次一个线程，在任何规模。频道还在继续。</p>
+<p><em>贡献者：Alfred Xing、Anthony Morris、Benjamin Pasero、Chase McCoy、Joshua N.、Luke Deen Taylor、Marius Schulz 和 Shelley Vohr。特别感谢 Boris Cherny 鼓励我们更加雄心勃勃。</em></p>
+
+          <section class="rel-block"><h3>本文涉及的概念</h3><div class="rel-chips"><a href="/wiki/Claude-Tag.html">Claude Tag</a><a href="/wiki/Claude-Code.html">Claude Code</a><a href="/wiki/Claude-Cowork.html">Claude Cowork</a><a href="/wiki/模型上下文协议.html">模型上下文协议</a><a href="/wiki/爬山优化.html">爬山优化</a><a href="/wiki/护栏.html">护栏</a><a href="/wiki/功能开关.html">功能开关</a></div></section>
+          <nav class="pager"><a class="pager-cell" href="/read/articles/claude-opus-5-5-built-for-coding-sessions-that-use-more-context.html"><span>← 上一篇</span><b>编码会话变得更长、使用更多上下文。Claude Opus 5.5 正是为此而生。</b></a><a class="pager-cell" href="/read/articles/how-to-prepare-for-ai-driven-code-modernization-projects.html"><span>下一篇 →</span><b>如何为 AI 驱动的代码现代化项目做好准备</b></a></nav>
+          <div class="note">本文由模型翻译并经二次校对，产品行为、价格与限制以<a href="https://claude.dev/blog/how-we-made-claude-ai-faster/" target="_blank" rel="noopener">英文原文</a>为准。</div>
+        </article><aside class="toc-rail"><nav class="toc-list"><div class="toc-h">本文目录</div><a href="#h-1" class="">任务简报</a><a href="#h-2" class="">一切皆可爬山</a><a href="#h-3" class="">循环，逐个线程</a><a href="#h-4" class="">横向扩展</a><a href="#h-5" class="">护栏</a><a href="#h-6" class="">掌舵</a><a href="#h-7" class="">8 毫秒预算</a><a href="#h-8" class="">下一步</a></nav></aside></div>
+  <footer>原文版权归 Anthropic PBC 所有 · 非官方中文整理 · <a href="https://github.com/yibie/claude-best-practices-zh">GitHub</a></footer>
+</main></div>
+<script src="/theme.js" defer></script>
+<script>
+(function(){
+  var root=document.documentElement;
+  // 字号
+  var FONTS=[15,16,17.5,19];
+  var fs=Number(localStorage.getItem('bp-font')||1)||1;
+  var applyFs=function(v){fs=Math.max(0,Math.min(FONTS.length-1,v));root.style.setProperty('--doc-font',FONTS[fs]+'px');localStorage.setItem('bp-font',String(fs));
+    document.querySelectorAll('.fontctl button').forEach(function(b){b.classList.toggle('on',Number(b.dataset.fs)===0?fs===1:false);});};
+  if(document.querySelector('.doc')) applyFs(fs);
+  document.querySelectorAll('.fontctl button').forEach(function(b){
+    b.addEventListener('click',function(){ var d=Number(b.dataset.fs); applyFs(d===0?1:fs+d); });
+  });
+  // 阅读进度
+  var bar=document.querySelector('#readbar i');
+  if(!bar) return;
+  var main=document.querySelector('main');
+  var scroller=null;
+  var nodes=[document.scrollingElement||document.documentElement];
+  var update=function(){
+    var el=document.scrollingElement||document.documentElement;
+    var max=el.scrollHeight-el.clientHeight;
+    var pct=max>0?Math.min(100,(el.scrollTop/max)*100):0;
+    var doc=document.querySelector('.doc');
+    if(doc){var r=doc.getBoundingClientRect();var top=r.top+el.scrollTop;var h=r.height;var seen=(el.scrollTop+el.clientHeight*0.5-top)/h;pct=Math.max(2,Math.min(100,seen*100));}
+    bar.style.width=pct.toFixed(1)+'%';
+  };
+  document.addEventListener('scroll',update,{passive:true});
+  window.addEventListener('resize',update);
+  update();
+})();
+</script>
+<script>
+const q=document.getElementById('q'),hits=document.getElementById('hits');
+let idx=null,loading=null,timer=null;
+const ensure=async()=>{if(idx)return idx;if(!loading)loading=fetch('/search.json').then(r=>r.json()).then(d=>{idx=d;return d;});return loading;};
+q.addEventListener('input',()=>{clearTimeout(timer);const k=q.value.trim().toLowerCase();
+  if(!k){hits.style.display='none';return;}
+  hits.style.display='block';hits.innerHTML='<a>搜索中…</a>';
+  timer=setTimeout(async()=>{const data=await ensure();
+    const out=data.map(d=>({d,s:d.t.toLowerCase().includes(k)?0:1})).filter(x=>x.s===0||x.d.x.toLowerCase().includes(k)).sort((a,b)=>a.s-b.s).slice(0,18).map(x=>x.d);
+    hits.innerHTML=out.length?out.map(d=>'<a href="'+d.u+'">'+d.t+'<span class="k">'+d.k+'</span></a>').join(''):'<a>没有匹配结果</a>';},120);});
+q.addEventListener('keydown',e=>{if(e.key==='Enter'){const a=hits.querySelector('a[href]');if(a)location.href=a.getAttribute('href');}});
+document.addEventListener('click',e=>{if(!e.target.closest('#hits')&&e.target!==q)hits.style.display='none';});
+</script>
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+const dark = document.documentElement.dataset.theme !== 'light';
+mermaid.initialize({ startOnLoad: true, theme: dark ? 'dark' : 'neutral' });
+document.addEventListener('themechange', () => location.reload());
+</script>
+</body></html>

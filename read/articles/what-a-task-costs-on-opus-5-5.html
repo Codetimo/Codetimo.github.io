@@ -1,0 +1,492 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Opus 5.5 上完成一项任务的成本 · Claude 最佳实践</title>
+<meta name="description" content="The same token price can cost very different amounts per task. Learn what Claude Code tasks cost on Opus 5.5 and which settings change the bill."/>
+<meta name="theme-color" content="#0a0b0d"/>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23e0795c'/></svg>"/>
+<script>(function(){try{var c=localStorage.getItem('bp-theme')||'auto';var m=window.matchMedia('(prefers-color-scheme: dark)').matches;var t=c==='auto'?(m?'dark':'light'):c;document.documentElement.dataset.theme=t;document.documentElement.dataset.choice=c;}catch(e){}})();</script>
+<style>
+:root{
+  --bg:#0a0b0d; --bg2:#0c0e12; --panel:#101318; --panel2:#151a21;
+  --ink:#eceef1; --dim:#9aa1ab; --faint:#5d646e;
+  --line:rgba(255,255,255,.09); --line-strong:rgba(255,255,255,.16);
+  --accent:#e0795c; --accent-soft:rgba(224,121,92,.14);
+  --link:#8fb0ff; --code-bg:#151c27; --mark:rgba(224,121,92,.28);
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+html[data-theme="light"]{
+  --bg:#f6f5f2; --bg2:#efece7; --panel:#fffefa; --panel2:#f2efe9;
+  --ink:#15171b; --dim:#5a6068; --faint:#8b9099;
+  --line:rgba(20,22,26,.12); --line-strong:rgba(20,22,26,.24);
+  --accent:#c05a3a; --accent-soft:rgba(192,90,58,.12);
+  --link:#2f5bd0; --code-bg:#ece9e2; --mark:rgba(192,90,58,.2);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration:none}
+a:hover{text-decoration:underline}
+.layout{display:flex;min-height:100vh}
+
+/* sidebar */
+.side{width:272px;flex:0 0 272px;border-right:1px solid var(--line);background:var(--bg2);position:sticky;top:0;height:100vh;overflow:auto;padding-bottom:36px}
+.brand{display:block;padding:18px 20px 14px;border-bottom:1px solid var(--line)}
+.brand b{display:block;font-family:var(--mono);font-size:13px;color:var(--ink);letter-spacing:.02em}
+.brand span{font-size:11.5px;color:var(--faint);font-family:var(--mono)}
+.quick{display:flex;gap:6px;padding:11px 16px;border-bottom:1px solid var(--line)}
+.quick a{font-size:11.5px;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-family:var(--mono)}
+.quick a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+.nav{padding:10px 10px}
+.group{margin-bottom:12px}
+.glabel{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--faint);text-transform:uppercase;padding:6px 8px}
+details{margin:1px 0}
+summary{cursor:pointer;padding:5px 8px;border-radius:6px;font-size:13px;color:var(--dim);display:flex;justify-content:space-between;gap:8px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:hover{background:var(--panel);color:var(--ink)}
+summary span{color:var(--faint);font-size:11px;font-family:var(--mono)}
+details ul{list-style:none;margin:2px 0 6px;padding:0 0 0 6px;border-left:1px solid var(--line)}
+details li a{display:block;padding:3px 8px;font-size:12.5px;color:var(--dim);border-radius:5px;line-height:1.5}
+details li a:hover{background:var(--panel);color:var(--ink);text-decoration:none}
+details li.on a{color:var(--ink);background:var(--panel2);box-shadow:inset 2px 0 0 var(--accent)}
+
+/* main */
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 26px;
+  background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar input{flex:1;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--ink);
+  padding:7px 11px;font-size:13px;outline:none;font-family:var(--sans)}
+.topbar input::placeholder{color:var(--faint)}
+.topbar input:focus{border-color:var(--accent)}
+.topbar .meta{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--faint);white-space:nowrap}
+#hits{position:absolute;top:52px;left:26px;width:min(520px,70vw);max-height:62vh;overflow:auto;background:var(--panel);
+  border:1px solid var(--line-strong);border-radius:12px;display:none;z-index:30;box-shadow:0 18px 48px rgba(0,0,0,.35)}
+#hits a{display:block;padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink);font-size:13px}
+#hits a:last-child{border-bottom:none}
+#hits a:hover{background:var(--panel2);text-decoration:none}
+#hits .k{color:var(--faint);font-size:11px;display:block;font-family:var(--mono);margin-top:2px}
+
+article{max-width:840px;padding:40px 28px 96px;margin:0 auto;width:100%}
+article h1{font-size:clamp(26px,3.4vw,34px);line-height:1.3;margin:0 0 12px;letter-spacing:-.015em}
+article h2{font-size:20px;margin:40px 0 12px;padding-top:12px;border-top:1px solid var(--line)}
+article h3{font-size:16.5px;margin:26px 0 8px}
+article p{margin:12px 0}
+article ul,article ol{padding-left:22px}
+article li{margin:5px 0}
+article blockquote{margin:16px 0;padding:10px 16px;border-left:2px solid var(--accent);background:var(--panel);color:var(--dim);border-radius:0 8px 8px 0}
+article code{background:var(--code-bg);padding:1px 5px;border-radius:4px;font-size:13.5px;font-family:var(--mono)}
+article pre{margin:16px 0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto}
+article pre code{background:none;padding:0;font-size:13px;line-height:1.65}
+article table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;display:block;overflow:auto}
+article th,article td{border:1px solid var(--line);padding:7px 11px;text-align:left;vertical-align:top}
+article th{background:var(--panel);font-weight:600;font-family:var(--mono);font-size:12.5px;letter-spacing:.02em}
+article img{max-width:100%;border-radius:8px;margin:14px 0;border:1px solid var(--line)}
+article hr{border:none;border-top:1px solid var(--line);margin:30px 0}
+
+.meta-line{color:var(--faint);font-size:12.5px;margin-bottom:24px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-family:var(--mono)}
+.tag{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:1px 9px;background:var(--panel);font-family:var(--mono)}
+.mermaid{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin:18px 0;text-align:center;overflow:auto}
+.note{font-size:13px;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:16px 0}
+footer{padding:16px 28px 40px;border-top:1px solid var(--line);color:var(--faint);font-size:12px;text-align:center;font-family:var(--mono)}
+footer a{color:var(--faint)}
+
+/* 索引表 */
+.idx-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin:34px 0 10px;
+  border-bottom:1px solid var(--line);padding-bottom:8px}
+.idx-head h2{font-family:var(--mono);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:0;border:none;padding:0}
+.idx-head .n{font-family:var(--mono);font-size:11.5px;color:var(--faint)}
+.idx-row{display:grid;grid-template-columns:1fr auto;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.idx-row:hover{background:color-mix(in srgb,var(--panel) 60%,transparent)}
+.idx-row .t{font-size:15px;color:var(--ink);line-height:1.5}
+.idx-row .t small{display:block;color:var(--faint);font-size:12px;font-family:var(--mono);margin-top:2px}
+.idx-row .m{font-family:var(--mono);font-size:11px;color:var(--faint);white-space:nowrap;text-align:right}
+.row-links{display:inline-flex;gap:8px;margin-left:8px}
+.row-links a{font-size:10.5px;color:var(--faint);border-bottom:1px dotted var(--line-strong)}
+.row-links a:hover{color:var(--accent);text-decoration:none}
+.idx-row .m b{color:var(--accent);font-weight:500}
+.cat-block{margin:34px 0 44px;scroll-margin-top:70px}
+.cat-block h3{font-size:15px;margin:0 0 4px;display:flex;justify-content:space-between;align-items:baseline}
+.cat-block h3 span{font-family:var(--mono);font-size:11px;color:var(--faint)}
+.hero-mini{padding:44px 0 18px}
+.hero-mini h1{font-size:clamp(30px,4.4vw,44px);line-height:1.15;letter-spacing:-.02em;margin:0 0 12px}
+.hero-mini h1 em{font-style:normal;color:var(--accent)}
+.hero-mini p{color:var(--dim);font-size:16px;margin:0;max-width:640px}
+
+
+/* 阅读进度与字号 */
+#readbar{position:fixed;top:0;left:0;right:0;height:2px;z-index:40;background:transparent;pointer-events:none}
+#readbar i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s linear}
+.fontctl{display:inline-flex;align-items:center;gap:1px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:1px}
+.fontctl button{background:none;border:0;color:var(--dim);font-family:var(--mono);font-size:11px;padding:3px 7px;border-radius:6px;cursor:pointer}
+.fontctl button:hover{color:var(--ink);background:var(--panel2)}
+.fontctl button.on{color:var(--accent)}
+
+/* 文章页排版 */
+article.doc{max-width:760px}
+.doc-sub{color:var(--faint);font-size:13px;margin:-6px 0 26px;font-family:var(--mono)}
+.doc h1{font-size:clamp(25px,3vw,32px);line-height:1.28}
+.doc h2{font-size:20px;margin:38px 0 12px}
+.doc h3{font-size:16.5px}
+.doc p{font-size:var(--doc-font,16px);line-height:1.85;color:var(--dim)}
+.doc li{font-size:calc(var(--doc-font,16px) - 0.5px);line-height:1.8}
+.doc blockquote{font-size:calc(var(--doc-font,16px) - 0.5px)}
+.doc h2{font-size:calc(var(--doc-font,16px) + 4px)}
+.doc blockquote{font-size:15.5px}
+.doc table{table-layout:auto}
+.doc td:first-child,.doc th:first-child{min-width:4.5em}
+.doc pre{font-size:13px;line-height:1.65}
+.doc-foot{color:var(--faint);font-size:12px;margin-top:36px}
+.rel-block{margin:44px 0 8px;border-top:1px solid var(--line);padding-top:18px}
+.rel-block h3{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin:0 0 10px}
+.rel-chips{display:flex;gap:7px;flex-wrap:wrap}
+.rel-chips a{font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:3px 11px;color:var(--dim);background:var(--panel)}
+.rel-chips a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:34px 0 10px}
+.pager-cell{display:flex;flex-direction:column;gap:3px;border:1px solid var(--line);border-radius:12px;padding:11px 14px;background:var(--panel);color:var(--dim)}
+.pager-cell:hover{border-color:var(--line2);text-decoration:none;color:var(--ink)}
+.pager-cell span{font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+.pager-cell b{font-weight:500;font-size:13.5px;line-height:1.5}
+.pager-cell.empty{border:none;background:none}
+.doc-layout{max-width:1120px;margin:0 auto;padding:36px 28px 80px;display:grid;grid-template-columns:minmax(0,1fr);gap:36px;align-items:start}
+.doc-layout article.doc{max-width:760px;padding:0;margin:0}
+.toc-rail{display:none}
+@media(min-width:1240px){
+  .doc-layout{grid-template-columns:minmax(0,760px) 220px}
+  .toc-rail{display:block;position:sticky;top:24px;padding-top:4px}
+  .toc-list{border-left:1px solid var(--line);padding-left:14px;max-height:calc(100vh - 90px);overflow:auto}
+  .toc-list .toc-h{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin-bottom:8px}
+  .toc-list a{display:block;font-size:12.5px;color:var(--dim);padding:3px 0;line-height:1.5}
+  .toc-list a.lv3{padding-left:10px;font-size:12px;color:var(--faint)}
+  .toc-list a:hover{color:var(--accent);text-decoration:none}
+}
+
+@media(max-width:900px){
+  .side{display:none}
+  .topbar .meta{display:none}
+  article{padding:26px 18px 80px}
+  .idx-row{grid-template-columns:1fr}
+  .idx-row .m{text-align:left}
+}
+</style></head><body>
+<div class="layout">
+<aside class="side">
+  <a class="brand" href="/"><b>Claude 最佳实践</b><span>中文知识库</span></a>
+  <div class="quick">
+    <a href="/graph.html">知识图谱 ↗</a>
+    <a href="/mindmap.html">思维导图 ↗</a>
+  </div>
+  <nav class="nav">
+    <div class="group"><div class="glabel">概念维基</div><details><summary><a href="/wiki/INDEX.html#c-0" style="color:inherit;text-decoration:none;flex:1">智能体架构</a><span>13</span></summary><ul><li><a href="/wiki/子代理.html">子代理</a></li><li><a href="/wiki/智能体.html">智能体</a></li><li><a href="/wiki/智能体工作流.html">智能体工作流</a></li><li><a href="/wiki/动态工作流.html">动态工作流</a></li><li><a href="/wiki/智能体循环.html">智能体循环</a></li><li><a href="/wiki/智能体框架.html">智能体框架</a></li><li><a href="/wiki/记忆.html">记忆</a></li><li><a href="/wiki/长时运行智能体.html">长时运行智能体</a></li><li><a href="/wiki/多智能体系统.html">多智能体系统</a></li><li><a href="/wiki/会话.html">会话</a></li><li><a href="/wiki/智能体蓝图.html">智能体蓝图</a></li><li><a href="/wiki/任务委派.html">任务委派</a></li><li><a href="/wiki/自我改进循环.html">自我改进循环</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-1" style="color:inherit;text-decoration:none;flex:1">Claude Code 与编程</a><span>11</span></summary><ul><li><a href="/wiki/Claude-Code.html">Claude Code</a></li><li><a href="/wiki/智能体编程.html">智能体编程</a></li><li><a href="/wiki/Claude-Agent-SDK.html">Claude Agent SDK</a></li><li><a href="/wiki/代码审查.html">代码审查</a></li><li><a href="/wiki/代码现代化.html">代码现代化</a></li><li><a href="/wiki/技术债务.html">技术债务</a></li><li><a href="/wiki/计划模式.html">计划模式</a></li><li><a href="/wiki/合并队列.html">合并队列</a></li><li><a href="/wiki/测试驱动开发.html">测试驱动开发</a></li><li><a href="/wiki/调试.html">调试</a></li><li><a href="/wiki/根因分析.html">根因分析</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-2" style="color:inherit;text-decoration:none;flex:1">上下文工程</a><span>8</span></summary><ul><li><a href="/wiki/上下文工程.html">上下文工程</a></li><li><a href="/wiki/上下文窗口.html">上下文窗口</a></li><li><a href="/wiki/提示工程.html">提示工程</a></li><li><a href="/wiki/渐进式披露.html">渐进式披露</a></li><li><a href="/wiki/CLAUDE-md.html">CLAUDE.md</a></li><li><a href="/wiki/上下文压缩.html">上下文压缩</a></li><li><a href="/wiki/工具搜索.html">工具搜索</a></li><li><a href="/wiki/上下文.html">上下文</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-3" style="color:inherit;text-decoration:none;flex:1">工具与扩展</a><span>10</span></summary><ul><li><a href="/wiki/技能.html">技能</a></li><li><a href="/wiki/模型上下文协议.html">模型上下文协议</a></li><li><a href="/wiki/插件.html">插件</a></li><li><a href="/wiki/连接器.html">连接器</a></li><li><a href="/wiki/MCP-服务器.html">MCP 服务器</a></li><li><a href="/wiki/钩子.html">钩子</a></li><li><a href="/wiki/插件市场.html">插件市场</a></li><li><a href="/wiki/技能创建器.html">技能创建器</a></li><li><a href="/wiki/定时任务.html">定时任务</a></li><li><a href="/wiki/程序化工具调用.html">程序化工具调用</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-4" style="color:inherit;text-decoration:none;flex:1">模型与能力</a><span>6</span></summary><ul><li><a href="/wiki/努力等级.html">努力等级</a></li><li><a href="/wiki/Claude-Fable-5.html">Claude Fable 5</a></li><li><a href="/wiki/自适应思考.html">自适应思考</a></li><li><a href="/wiki/扩展思考.html">扩展思考</a></li><li><a href="/wiki/Claude-Opus-5-5.html">Claude Opus 5.5</a></li><li><a href="/wiki/前沿模型.html">前沿模型</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-5" style="color:inherit;text-decoration:none;flex:1">评估与验证</a><span>4</span></summary><ul><li><a href="/wiki/验证.html">验证</a></li><li><a href="/wiki/评估.html">评估</a></li><li><a href="/wiki/评估框架.html">评估框架</a></li><li><a href="/wiki/评分器.html">评分器</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-6" style="color:inherit;text-decoration:none;flex:1">成本与性能</a><span>11</span></summary><ul><li><a href="/wiki/提示缓存.html">提示缓存</a></li><li><a href="/wiki/单任务成本.html">单任务成本</a></li><li><a href="/wiki/模型路由.html">模型路由</a></li><li><a href="/wiki/令牌成本.html">令牌成本</a></li><li><a href="/wiki/投资回报率.html">投资回报率</a></li><li><a href="/wiki/顾问策略.html">顾问策略</a></li><li><a href="/wiki/令牌效率.html">令牌效率</a></li><li><a href="/wiki/爬山优化.html">爬山优化</a></li><li><a href="/wiki/快速模式.html">快速模式</a></li><li><a href="/wiki/延迟.html">延迟</a></li><li><a href="/wiki/缓存命中率.html">缓存命中率</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-7" style="color:inherit;text-decoration:none;flex:1">安全与治理</a><span>15</span></summary><ul><li><a href="/wiki/人在回路.html">人在回路</a></li><li><a href="/wiki/提示注入.html">提示注入</a></li><li><a href="/wiki/护栏.html">护栏</a></li><li><a href="/wiki/沙箱.html">沙箱</a></li><li><a href="/wiki/自动模式.html">自动模式</a></li><li><a href="/wiki/幻觉.html">幻觉</a></li><li><a href="/wiki/可观测性.html">可观测性</a></li><li><a href="/wiki/AI治理.html">AI治理</a></li><li><a href="/wiki/分类器.html">分类器</a></li><li><a href="/wiki/审计追踪.html">审计追踪</a></li><li><a href="/wiki/监管合规.html">监管合规</a></li><li><a href="/wiki/事件响应.html">事件响应</a></li><li><a href="/wiki/事故分诊.html">事故分诊</a></li><li><a href="/wiki/误报.html">误报</a></li><li><a href="/wiki/INDEX.html#c-7" style="color:var(--faint)">查看全部 15 个 →</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-8" style="color:inherit;text-decoration:none;flex:1">企业落地与组织</a><span>12</span></summary><ul><li><a href="/wiki/工作流自动化.html">工作流自动化</a></li><li><a href="/wiki/功能开关.html">功能开关</a></li><li><a href="/wiki/内部试用.html">内部试用</a></li><li><a href="/wiki/企业AI转型.html">企业AI转型</a></li><li><a href="/wiki/最佳实践.html">最佳实践</a></li><li><a href="/wiki/成熟度模型.html">成熟度模型</a></li><li><a href="/wiki/人机团队.html">人机团队</a></li><li><a href="/wiki/生产部署.html">生产部署</a></li><li><a href="/wiki/定时部署.html">定时部署</a></li><li><a href="/wiki/研究预览.html">研究预览</a></li><li><a href="/wiki/现场演示.html">现场演示</a></li><li><a href="/wiki/业务拓展代表.html">业务拓展代表</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-9" style="color:inherit;text-decoration:none;flex:1">产品线与功能</a><span>4</span></summary><ul><li><a href="/wiki/Claude-平台.html">Claude 平台</a></li><li><a href="/wiki/Claude-Cowork.html">Claude Cowork</a></li><li><a href="/wiki/Claude-Tag.html">Claude Tag</a></li><li><a href="/wiki/Claude-托管智能体.html">Claude 托管智能体</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-10" style="color:inherit;text-decoration:none;flex:1">行业与场景</a><span>6</span></summary><ul><li><a href="/wiki/商务智能体.html">商务智能体</a></li><li><a href="/wiki/对话式-AI.html">对话式 AI</a></li><li><a href="/wiki/自助式数据分析.html">自助式数据分析</a></li><li><a href="/wiki/金融服务.html">金融服务</a></li><li><a href="/wiki/遗留系统迁移.html">遗留系统迁移</a></li><li><a href="/wiki/商家智能体.html">商家智能体</a></li></ul></details></div>
+    <div class="group"><div class="glabel">中文译文</div><details open><summary><a href="/read/index.html#articles" style="color:inherit;text-decoration:none;flex:1">文章</a><span>144</span></summary><ul><li><a href="/read/articles/building-always-on-agents.html">构建常驻智能体</a></li><li><a href="/read/articles/claude-tag-guide-for-startups.html">面向初创企业的 Claude Tag 指南</a></li><li><a href="/read/articles/how-curative-is-building-a-national-provider-network-with-agents-on-claude.html">Curative 如何借助 Claude 上的智能体构建全国医疗服务提供方网络</a></li><li><a href="/read/articles/safely-scaling-multi-agent-teams-with-fable-5-2.html">使用 Claude Fable 5.2 安全扩展多智能体团队</a></li><li><a href="/read/articles/which-claude-model-should-you-build-with.html">该用哪个 Claude 模型来构建？</a></li><li><a href="/read/articles/how-to-manage-costs-and-demonstrate-roi-for-claude-code-on-google-cloud.html">在 Google Cloud 上管理 Claude Code 的成本并展示投资回报</a></li><li><a href="/read/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop.html">构建智能体：何时将子智能体折叠进主智能体循环</a></li><li><a href="/read/articles/redesigning-source-control.html">在 Anthropic 重新设计源代码管理</a></li><li><a href="/read/articles/how-an-anthropic-japan-business-development-representative-runs-his-day.html">Anthropic 日本的一位 BDR 如何用 Claude Managed Agents 度过一天</a></li><li><a href="/read/articles/solving-code-review-at-anthropic.html">Claude Code 团队如何进行代码审查</a></li><li><a href="/read/articles/building-effective-agent-automations.html">构建高效的智能体自动化</a></li><li><a href="/read/articles/automating-eval-design-and-hillclimbing.html">用 Claude 自动化评估设计与爬山优化</a></li><li><a href="/read/index.html#articles" style="color:var(--faint)">查看全部 144 篇 →</a></li></ul></details><details><summary><a href="/read/index.html#guides" style="color:inherit;text-decoration:none;flex:1">指南</a><span>14</span></summary><ul><li><a href="/read/guides/the-ai-investment-firm.html">AI 投资公司</a></li><li><a href="/read/guides/claude-science-product-guide.html">Claude Science 产品指南</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide-for-life-sciences.html">生命科学企业 AI 转型指南</a></li><li><a href="/read/guides/claude-cowork-product-guide.html">Claude Cowork 产品指南</a></li><li><a href="/read/guides/zero-trust-for-ai-agents.html">AI 智能体的零信任</a></li><li><a href="/read/guides/the-founders-playbook-building-an-ai-native-startup.html">创始人实战手册：打造 AI 原生初创公司</a></li><li><a href="/read/guides/deploying-claude-across-your-organization.html">在整个组织内部署 Claude：Anthropic 如何使用 Cowork</a></li><li><a href="/read/guides/the-code-modernization-playbook.html">代码现代化实战手册</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide-for-retail.html">零售企业 AI 转型指南</a></li><li><a href="/read/guides/the-complete-guide-to-building-skills-for-claude.html">构建 Claude Skills 完整指南</a></li><li><a href="/read/guides/building-effective-ai-agents.html">构建高效的 AI 智能体：架构模式与实现框架</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide.html">企业 AI 转型指南</a></li><li><a href="/read/index.html#guides" style="color:var(--faint)">查看全部 14 篇 →</a></li></ul></details><details><summary><a href="/read/index.html#webinars" style="color:inherit;text-decoration:none;flex:1">网络研讨会</a><span>16</span></summary><ul><li><a href="/read/webinars/build-agents-with-claude-platform-on-google-cloud.html">在 Google Cloud 上使用 Claude 模型构建智能体</a></li><li><a href="/read/webinars/claude-for-nonprofits-a-staff-guide-to-making-claude-useful-on-day-one.html">Claude for Nonprofits：让 Claude 在第一天就发挥作用的员工指南</a></li><li><a href="/read/webinars/unified-claude-what-it-means-for-admins.html">统一版 Claude：对管理员意味着什么</a></li><li><a href="/read/webinars/building-claude-commerce-agents.html">构建 Claude 商业智能体</a></li><li><a href="/read/webinars/claude-code-maximizing-value.html">最大化 Claude Code 的价值</a></li><li><a href="/read/webinars/claude-on-vertex-ai.html">在 Vertex AI 上使用 Claude 构建高级智能体能力</a></li><li><a href="/read/webinars/claude-code-service-delivery.html">面向服务交付的 Claude Code：向 Claude Code 负责人 Boris Cherny 学习</a></li><li><a href="/read/webinars/claude-code-for-financial-services-boris-cherny.html">面向金融服务业的 Claude Code：向 Claude Code 负责人 Boris Cherny 学习</a></li><li><a href="/read/webinars/building-with-claude-in-europe-agent-fundamentals.html">在欧洲使用 Claude 构建：智能体基础</a></li><li><a href="/read/webinars/agent-skills-transform-claude-from-assistant-to-specialized-agent.html">Agent Skills：将 Claude 从助手转变为专用智能体</a></li><li><a href="/read/webinars/deloitte-code-modernization.html">将遗留系统转化为战略资产：借助 AI 实现代码现代化</a></li><li><a href="/read/webinars/claude-code-best-practices-lightspeed.html">Claude Code 最佳实践：来自 Lightspeed 投资组合公司的高级用户洞见</a></li><li><a href="/read/index.html#webinars" style="color:var(--faint)">查看全部 16 篇 →</a></li></ul></details></div>
+    <div class="group"><div class="glabel">仓库</div>
+      <details><summary><a href="/en/index.html" style="color:inherit;text-decoration:none;flex:1">英文原文快照</a></summary></details>
+      <details><summary><a href="https://github.com/yibie/claude-best-practices-zh" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;flex:1">GitHub 仓库 ↗</a></summary></details>
+    </div>
+  </nav>
+</aside>
+<main>
+  <div id="readbar"><i></i></div>
+  <div class="topbar">
+    <input id="q" type="search" placeholder="搜索概念与文章…" autocomplete="off"/>
+    <span class="meta">100 概念 · 173 译文</span>
+    <div class="fontctl" role="group" aria-label="字号">
+      <button type="button" data-fs="-1" title="减小字号">A−</button>
+      <button type="button" data-fs="0" title="默认字号">A</button>
+      <button type="button" data-fs="1" title="放大字号">A+</button>
+    </div>
+    <div class="theme-slot"></div>
+    <div id="hits"></div>
+  </div>
+  <div class="doc-layout"><article class="doc">
+          <div class="meta-line">
+            <span class="tag">文章</span>
+            <span>2026-09-25</span>
+            
+            <span class="tag">Claude Code</span>
+            <a href="https://claude.dev/blog/what-a-task-costs-on-opus-5-5/" target="_blank" rel="noopener">原文 ↗</a>
+            <a href="/en/articles/what-a-task-costs-on-opus-5-5.html">English</a>
+
+          </div>
+          <h1>Opus 5.5 上完成一项任务的成本</h1>
+          <p class="doc-sub">What a task costs on Opus 5.5</p>
+          <h2 id="h-1">任务的成本，以及重试的成本</h2>
+<p>你不会一开始就打算买几百万个 token。你的目标是构建一个功能、完成一次迁移，或者跑完一项任务。token 数量只是模型达成目标所需的量。</p>
+<p>两个每 token 成本相同的模型，在同一个任务上的花费可能相差很大。一个模型只读一遍代码。另一个读了代码、尝试修复、又读了一遍代码。其中每一步都是一轮（turn），而每一轮都会重新发送此前的对话。所以需要更多轮次的模型花费更高，即使单价相同。</p>
+<p>读完本文，你应该能回答关于自己工作的三个问题：</p>
+<ul>
+<li>在 Opus 5.5 上，我典型任务的花费是多少？</li>
+<li>哪些设置会改变这个数字，改变多少？</li>
+<li>我如何查看自己会话的用量？</li>
+</ul>
+<p>我想先说明的权衡是：每一种减少 token 消耗的方式，也可能让你付出「任务没做完」的代价。降低 effort、换用更小的模型、减少上下文，这些当然都能省 token。但一次重试的花费比这些节省更多。本文试图为每一项权衡标上价格。</p>
+<p>这里有些数字是标价，有些是基于标价构建的示例。这些数字是可交互的，你可以在阅读时修改输入。这些都是尽力而为的示例，请务必核对我们的文档和你自己的计算。</p>
+<h2 id="h-2">一项任务要花多少钱？</h2>
+<p><a href="https://claude.com/product/claude-code">Claude Code</a> 中的一项任务是一个循环。模型读取对话、调用工具、读取结果，然后再次循环，直到完成。循环中的每一趟就是一次请求。有四件事决定了这个循环的成本。</p>
+<p><strong>轮次。</strong> 每一轮都会重新发送此前的对话。轮次越少，处理的输入越少。</p>
+<p><strong>缓存读取。</strong> 一轮重新发送的内容，大部分是模型在上一轮已经见过的文本。这部分按缓存读取计费，价格只是输入价格的一小部分。</p>
+<p><strong>输出 token 类型。</strong> 最贵的 token，价格是输入的五倍。<a href="https://platform.claude.com/docs/en/build-with-claude/extended-thinking">思考</a>按输出计费，所以一个在得出答案过程中思考更少的模型，花费更低。</p>
+<p><strong>模型。</strong> 每个模型都有自己的价格，列在定价页面上，所以你选择的模型决定了每个 token 的价格。</p>
+<p>我们的示例使用 Opus 5.5 的 API 标价：每百万输入 token 4 美元，每百万输出 token 20 美元，每百万缓存读取 0.20 美元。与下文计算器一样，示例将缓存输入按读取价格计费，其余按输入价格计费，并且不计缓存写入。token 数量均为示例。</p>
+<h3 id="h-3">轮次</h3>
+<p>假设一项任务开始时上下文为 20K token，随着模型读取文件和工具结果增长到 120K。按 40 轮计算，平均每轮发送约 70K token。这项任务大约处理 2.8M 输入 token，尽管对话从未超过 120K。若其中 90% 从缓存读取，输入成本约为 1.62 美元。同样的任务若用 25 轮完成，处理约 1.75M token，输入成本约为 1.02 美元。</p>
+<p>一轮的成本高于它新增的 token，因为它会重新发送之前的所有内容。所以最便宜的一轮，是你不需要的那一轮。</p>
+<p>一个能减少轮次的做法，是给模型<a href="https://claude.com/resources/articles/building-verification-loops-in-claude-code-with-skills">一种检查自己工作的方式</a>。例如，一个可以运行的测试、一次构建，或者一个调用该端点的脚本。能检查自己工作的模型会更早发现自己的错误。</p>
+<p>一次就能收集到所需信息、并批量执行工具调用的模型，需要重新发送的次数也更少。</p>
+<h3 id="h-4">缓存读取</h3>
+<p>同样的 2.8M 输入 token，如果没有任何缓存，成本为 11.20 美元。命中率 90% 时成本为 1.62 美元，96% 时约为 0.99 美元。没有其他设置能如此大幅地影响输入成本。一个持续进行的会话本身就能保持较高的命中率。我在本文后面会介绍一些需要避免的、会破坏缓存的操作。</p>
+<h3 id="h-5">输出 token</h3>
+<p>在 Opus 5.5 上，一个输出 token 的成本是一次缓存读取的 100 倍。一项典型任务的 60K 输出 token 花费 1.20 美元，相当于从缓存读取 6M token。输出包含思考。即使 Claude Code 只向你展示摘要，你也要为全部内容付费。这就是为什么 effort（主要改变模型思考多少）对账单影响如此之大。</p>
+<h3 id="h-6">模型</h3>
+<p>缓存读取更便宜的模型，主要有利于长会话。输出更便宜的模型，主要有利于需要大量推理的任务。</p>
+<h2 id="h-7">OPUS 5.5 有哪些变化</h2>
+<p>有两件事变了：价格，以及模型完成的工作量。</p>
+<p><strong>每一项价格都更低了。</strong> 输入和输出 token 比 Opus 5 便宜 20%。缓存读取便宜 60%。输入价格下降，读取费率也随之下降，从输入价格的十分之一降到二十分之一。图 A 比较了两个模型每百万 token 的价格。这些是 API 标价。在 Pro、Max 或 Team 套餐上，Opus 5.5 更低的价格会传递到你的限额上，包括缓存上下文，因此限额大约比 Opus 5 多出 25%。缓存读取的额外折扣属于 API 价格变化。</p>
+<p>另外，Pro、Max、Team 以及按席位计费的 Enterprise 套餐的五小时限额提高了，符合条件的订阅用户还会获得一次限额重置，可自行选择何时使用。你可以在网页版或 Claude Desktop 的 Settings &gt; Usage 下找到它，而不是在终端里的 Claude Code 中。重置会应用于你的整个账户，包括 Claude Code。</p>
+<p><img src="https://claude.dev/media/b05e27f1d72e92adffee8d13608665be2af86db6133408b498199bc0f13e62d2.png" alt="每百万 token 的 API 标价柱状图，Opus 5 对比 Opus 5.5：输入 5.00 美元和 4.00 美元，输出 25.00 美元和 20.00 美元，缓存读取 0.50 美元和 0.20 美元，分别低 20%、20% 和 60%。"></p>
+<p><strong>图 A</strong>每百万 token 的 API 标价。</p>
+<p>使用 API key 时，缓存读取降价对 Claude Code 影响最大。一个长时间的智能体式会话，大部分输入都花在缓存读取上。在下文图 B 计价的会话中，缓存这一行从 1.00 美元降到 0.40 美元，是账单上降幅最大的一项。</p>
+<p>你能省多少取决于工作的形态。一个以缓存读取为主的会话，输入最多可省 60%。一个没有缓存、答案很长的简短提问，最多可省 20%，因为输出占了大头。大多数 Claude Code 任务介于两者之间。下面的计算器可以显示你的任务处于哪个位置。</p>
+<p>你可能看到过 Opus 5.5 的运行成本比 Opus 5 低 40%。这是我们对按 token 计费、使用默认设置的典型工作负载的估计。它假设 Opus 5.5 在其默认的 medium 档位上每项任务使用的 token 更少，再加上更低的价格，所以这并不是 token 价格降低了 40%。token 价格就是图 A 中的那些，图 B 展示了价格变化本身带来的影响。</p>
+<p>Opus 5.5 在一个答案上可能使用更多 token，因为它在回复前总是先思考。我们预计人们用 Opus 5.5 能完成更多工作，但这因任务而异，所以请在你自己的工作上进行测量。图 C 比较了两个模型每项任务的成本。这部分对你自己工作的依赖远大于对价格的依赖。</p>
+<p>在一项范围明确的任务上，两个模型完成的轮次大致相同，你得到的就是价格下降。差距应该在开放式任务上最大，因为模型可能把很多轮花在错误的想法上。没有哪个单一数字适用于所有代码库，所以要测量（见最后一节）。</p>
+<p><strong>长时间运行以报告收尾。</strong> Opus 5.5 在长时间运行结束时，会说明它改了什么、发现了什么，以及需要你做什么。这也能省钱，因为当你能看到发生了什么时，你重跑会话的次数会更少。</p>
+<h2 id="h-8">同样的任务并排比较</h2>
+<p>图 B 用相同的 token 数量为两个模型上的同一个会话计价。所以差异只来自价格变化，别无其他。切换模型即可比较。token 数量为示例。</p>
+<p>Opus 5 API 标价下为 3.50 美元</p>
+<ul>
+<li>从缓存读取 2.0M：1.00 美元</li>
+<li>新输入 200K：1.00 美元</li>
+<li>输出 60K：1.50 美元</li>
+<li>Opus 5 合计：3.50 美元</li>
+</ul>
+<p><strong>图 B</strong>两个模型使用相同 token 的示例会话，因此这里只体现价格变化。</p>
+<p>这份账单包含 /usage 为一个会话显示的三行。按 token 计，缓存读取是最大的一行，为 2M。输出按 token 计最小，按成本计最大。新输入介于两者之间。它涵盖每个文件的首次读取和每个新的工具结果。</p>
+<p>图 B 给两个模型相同的 token 数量，所以它只展示价格变化。你自己的会话在 Opus 5.5 上可能使用更多或更少的 token。按这种方式计价，该会话成本约低 31%。</p>
+<p>一次实际记录的运行还会加上第二个效应，即模型完成工作量的变化。在有错误起步的任务上，差距应该会扩大。</p>
+<h3 id="h-9">试试你自己的数字</h3>
+<p>设置你某项任务的用量，或者从预设开始。这些预设相当示意性，但我仍建议你自己算一算。缓存输入按缓存读取价格计费，新输入按输入价格计费，所以缓存滑块显示了差距中有多少来自缓存读取。</p>
+<p>要从真实会话填充滑块，请在任务结束时运行 /usage。Session 区块会给出输入、输出和缓存数据。最后一个滑块是你对 Opus 5.5 在你的任务上少做多少工作的假设。只看价格变化就把它留在 0%。要根据你自己的工作来设定，方法如下：在 Opus 5 和 Opus 5.5 上运行同一项任务，比较轮次和输出 token。Measure it yourself 一节会带你走一遍，Reading a session 一节说明在 /usage 中该检查什么。</p>
+<p>输入 token 2.2M</p>
+<p>所有发送给模型的内容，无论是否缓存。</p>
+<p>从缓存读取 91%</p>
+<p>输出 token 60K</p>
+<p>包含思考，按输出计费。</p>
+<p>每天任务数 10</p>
+<p>Opus 5.5 上的 token 变化（你的假设）0%</p>
+<p>留在 0% 只看价格。Opus 5.5 可能比 Opus 5 使用更多或更少的 token，所以请在你自己的任务上测量。</p>
+<p>Opus 5，这些 token<strong>3.50 美元</strong>每月 770 美元</p>
+<p>Opus 5.5，这些 token<strong>2.40 美元</strong>每月 528 美元</p>
+<p>按 API 标价的变化**−31%**每月少 242 美元，仅来自价格</p>
+<p>Opus 5，这些 token：3.50 美元。Opus 5.5，这些 token：2.40 美元。按 API 标价的变化：−31%，每月少 242 美元，仅来自价格。</p>
+<p><strong>图 C</strong>一个月按 22 个工作日计。API 标价。在 Pro、Max 或 Team 套餐上，这不是账单。不含批量或用量折扣，也不计缓存写入（见<a href="#caching-and-compaction">缓存</a>）。</p>
+<h2 id="h-10">最大化会话价值的技巧</h2>
+<p>Opus 5.5 更低的价格让每个 token 更便宜。你如何运行会话决定了你使用多少 token，以下步骤会有帮助。</p>
+<h3 id="h-11">先提高 effort，再考虑换模型</h3>
+<p>Effort 为模型每一轮花多少 token 设定一个总体倾向：它的思考、它写的文本，以及它的工具调用。在较低的 effort 下，它发起的工具调用更少，也更简短。Opus 5.5 有四个档位（low、medium、high 和 xhigh），外加用于单次会话的 max。选择一个档位，看看何时使用它以及设置它的命令。</p>
+<p>Medium：用于范围明确的日常工作</p>
+<p>范围清晰的日常工作。它每轮思考比 high 少，所以每轮成本更低。</p>
+<p>当任务范围明确时，从这里开始。</p>
+<ul>
+<li><code>/effort medium</code></li>
+<li><code>/effort status</code></li>
+<li><code>/model</code></li>
+<li><code>/usage</code></li>
+</ul>
+<p><strong>图 D</strong>档位从每轮思考最少到最多。</p>
+<p>Claude Code 为每个模型设定默认档位，/effort status 会显示你的档位。对于范围明确的日常工作，试试 <strong>medium</strong>。当 medium 卡住时，试试 <strong>high</strong>。它每轮的花费比 medium 多，但比换用更大的模型少。对于机械性工作，比如重命名或在多个文件中应用已知模式，使用 <strong>low</strong>。</p>
+<p>在 Opus 5.5 上默认是 medium，比 Opus 5 的默认档 high 低一档。档位在不同模型上并不意味着相同的思考量。在给定档位下，Opus 5.5 每轮思考比 Opus 5 更多，在 xhigh 和 max 上尤其明显。所以不要沿用你为 Opus 5 选择的档位。从 medium 开始，把 xhigh 和 max 留给你已测量到收益的工作。</p>
+<p>一个粗略理解 effort 定价的方法：假设 high 在一项任务中增加了 20K 思考 token。在 Opus 5.5 上那是 0.40 美元。一个十轮的重试循环，100K 缓存上下文，总共 10K 输出 token，成本大致相同。所以 high 在一项能省下一次重试的任务上就值回票价。在一项 medium 本来第一次就能完成的任务上，它就是浪费。</p>
+<h4 id="h-12">当 medium 只修好一层时</h4>
+<p>需要更高 effort 的最明显信号，是一个只修到一层的修复。</p>
+<p>假设一个字段在 API handler 中被重命名。在 medium 下，模型更新了 handler，handler 的测试通过了，但客户端仍在发送旧字段。它做了被要求做的事。它只是没有读得足够远，没找到第二个调用方。在 high 下，它在写之前花更多轮读取调用点，并在一次操作中修改两层。</p>
+<p>一个检查也能抓住同样的 bug。如果模型能运行一个经过客户端的测试，旧字段在被写入的那一轮就会让该测试失败，即使在 medium 下。所以在提高 effort 之前，先检查模型是否有办法检查自己的工作。一次测试运行花费一轮及其输出。更高的 effort 会给每一轮都增加思考。</p>
+<p>如果提高 effort 档位和增加检查都不奏效，那就换用更大的模型。</p>
+<h4 id="h-13">在会话中途改变 effort</h4>
+<p>在 Claude Code 中，运行 /effort 加一个档位，例如 /effort high。/effort status 会打印当前档位。你可以在任务中途更改，新档位会应用于下一个请求。</p>
+<p>在 Opus 5.5 上使用 API key 或 Claude 订阅时，改变 effort 会保留缓存。你可以为一个困难步骤提高它，然后再降回来，而无需重写对话。在 Amazon Bedrock、Google Cloud 的 Agent Platform 或 Claude apps gateway 上，改变 effort 仍会清除缓存的对话，下一个请求要为全部内容支付缓存写入价格。Opus 5.5 的思考始终开启，所以没有思考设置可以更改。</p>
+<h3 id="h-14">为你的工作选择合适的模型</h3>
+<p><a href="https://claude.dev/blog/which-claude-model-should-you-build-with/">模型选择</a>决定了会话中每个 token 的价格，所以它对账单的影响比 effort 更大。它的影响也更远。每个继承主模型的子智能体也继承它的价格。大多数日子需要三个模型：一个小的用于查找，Opus 5.5 用于你密切监督的工作，一个更大的用于最难的任务。</p>
+<p><img src="https://claude.dev/media/f08757b9a91bce794fda0b6e3cd0deacede7783ce9db0097a67a47606e6900a4.png" alt="三个模型按成本排序，柱状条仅表示成本顺序：Haiku 或 Sonnet 用于查找和子智能体，Opus 5.5 作为日常主力，Fable 5.1 用于最难的工作，各自附有适合的工作类型。"></p>
+<h4 id="h-15">Opus 5.5 作为日常主力</h4>
+<p>用 Opus 5.5 做你监督的工作：跨几个文件的功能开发、调试，以及带后续修改的代码审查。你会阅读它做了什么，并在它偏离时介入，所以循环保持简短。</p>
+<h4 id="h-16">升级到 Fable 5.1</h4>
+<p><strong>当结果比 token 价格更重要时，升级到 Fable 5.1。</strong> 例如你不会监督的长时间运行、代码库中没有现成模式的问题，以及协调多个子智能体的大型变更。不要等到第三次失败。如果 Opus 5.5 在 xhigh 下两次遇到同一个问题，就切换，问题解决后再切回来。对于交互式工作，Opus 5.5 更合适，因为它延迟更低、成本更少。</p>
+<p>Fable 5.1 标价为每百万输入 token 10 美元、每百万输出 50 美元，是 Opus 5.5 价格的 2.5 倍。它的缓存读取为每百万 0.25 美元，仅为 Opus 5.5 费率的 1.25 倍，因为按输入价格的 0.025 倍计费。所以差距在长时间、缓存密集的运行中最小，在写入量大的任务上最大。</p>
+<p>在自然的断点切换。缓存属于前一个模型，所以预计在新模型上的第一轮要为整个对话支付写入价格。先运行 /compact，或者用一个简短的书面计划开启新会话，让那一轮更小。运行 <a href="https://code.claude.com/docs/en/model-config">/model</a> 加别名或模型名来切换。/model 还会把你的选择保存为新会话的默认值，所以困难部分完成后要切回来。</p>
+<h4 id="h-17">为查找而降级</h4>
+<p><strong>为查找而降级到 Sonnet 或 Haiku，而不是为写代码：</strong> 搜索和总结的子智能体、读取日志和测试输出，以及「这个在哪里定义」的问题。对于跨多个文件的机械性编辑，保留 Opus 5.5 并把 effort 设为 low。编辑仍留在写你其余代码的模型上，每轮成本更低。</p>
+<p>要把<a href="https://code.claude.com/docs/en/sub-agents">子智能体</a>放到更小的模型上，在其定义中设置 model: haiku 或 model: sonnet。要把所有子智能体放到同一个模型上，设置 CLAUDE_CODE_SUBAGENT_MODEL 环境变量。子智能体定义中指定的模型会覆盖该变量。没有模型设置的子智能体在你的主模型上运行，除非设置了该变量。</p>
+<p>每个子智能体在自己的上下文窗口中运行并交回一份摘要，所以它的文件读取不会进入你的主对话。它仍要为自己的 token 付费，所以模型设置决定了这笔花费的成本。</p>
+<p>智能体团队（agent teams）是一项实验性功能，会放大这一点。每个队友是一个独立的 Claude Code 实例，有自己的上下文窗口，并且会持续使用 token 直到退出。我们的<a href="https://code.claude.com/docs/en/costs">成本文档</a>估计，当队友在计划模式下运行时，一个团队的 token 用量约为标准会话的七倍。保持团队规模小，让每项任务自成一体，并在队友的部分完成后将其关闭。</p>
+<p>权衡在于：一个误读搜索结果的小模型，会让主模型去找错误的文件，而主模型要为这段弯路付费。让小模型做那些错误容易被发现的工作，比如查找文件、运行测试和读取日志。</p>
+<p>把需要判断的决策留在主模型上。opusplan 别名以另一种方式拆分工作：Opus 在计划模式下做计划，Sonnet 执行计划。这把代码编辑放在 Sonnet 上，与上面的建议相反。在把它设为默认之前，先在你自己的任务上测量。</p>
+<h3 id="h-18">迁移时检查你的提示词</h3>
+<p>为旧模型写的指令可能让 Opus 5.5 写得更多并重复工具调用。在 Claude Code 中运行 /claude-api prompt-audit，检查你的 Claude Code 设置（例如你的 skills 和 CLAUDE.md 文件）是否存在这些<a href="https://claude.com/blog/reducing-cost-and-improving-performance-with-claude-platform">提示词反模式</a>。它也会检查你在 Claude Platform 上构建的应用的代码。</p>
+<p>我们在一次从 Opus 4.8 到 Opus 5.5 的迁移中测试了这一点，使用一个包含 44 个工单的内部客户支持基准测试，其提示词包含其中若干模式。迁移到 Opus 5.5 并使用 low effort，使该基准测试的成本降低约 18%。运行 prompt-audit 又降低了 9%，比 Opus 4.8 的起点低约 25%。审计移除了让模型写得更多并重复工具调用的仪式性指令：一个强制性的六步流程、一条草稿纸规则、一条验证两次的规则，以及相互矛盾的指令。</p>
+<p>这个结果来自一个基准测试，所以把它当作示例，而不是可以预期的数字。运行审计，然后比较一项真实任务前后的 /usage（见 Measure it yourself）。</p>
+<h3 id="h-19">缓存与压缩</h3>
+<p>Claude Code 为你处理缓存和压缩。你如何运行会话决定了它们能省多少。</p>
+<h4 id="h-20">缓存如何工作</h4>
+<p>Claude Code 会缓存请求中重复的部分，例如系统提示词、工具定义，以及此前的对话。</p>
+<p>在 Opus 5.5 上，一次缓存读取的成本是新输入 token 的 5%。写入缓存的成本高于一次新读取，按当前定价，五分钟缓存为输入价格的 1.25 倍，一小时缓存为输入价格的两倍。每次命中都会免费重置有效期。</p>
+<p>在 Claude Code 中，有效期取决于你的付费方式。在 Claude 订阅上是一小时。在 API key 或云提供商上默认是五分钟，而订阅一旦开始动用用量额度，也会降到五分钟。</p>
+<p>在 120K token 上下文时，Opus 5.5 上一次五分钟写入约花费 0.60 美元，一次读取约 0.02 美元。一次写入的成本相当于 25 次读取。在 API key 上，六分钟的咖啡休息会把下一次 0.02 美元的读取变成 0.60 美元的写入。同样大小的一小时写入约花费 0.96 美元，在 API 上你可以支付这个溢价来覆盖一天中的空档。</p>
+<h4 id="h-21">会话形态与命中率</h4>
+<p>缓存存储的是一个前缀，所以它只能复用请求中从开头起与上一次匹配的部分。</p>
+<p>一个持续进行的会话在每一轮都向对话末尾追加内容，从而保持较高的命中率。任何改变请求较早部分的操作都会降低命中率。改变工具定义会清除整个缓存，而改变系统提示词会从该点起清除缓存，那几乎是全部内容。</p>
+<p>在实践中，以下情况预计会发生缓存写入：</p>
+<ul>
+<li>你暂停的时间超过缓存有效期；</li>
+<li>你在 Amazon Bedrock、Google Cloud 的 Agent Platform 或网关上改变 effort，在这些地方档位是缓存匹配内容的一部分；</li>
+<li>你在对话中首次开启 fast mode，这会改变缓存匹配内容的一部分；</li>
+<li>你连接或断开一个 MCP server，这可能改变每次请求开始时加载的内容；</li>
+<li>你切换模型，因为新模型从空缓存开始；以及</li>
+<li>对话被压缩，这会重写缓存所匹配的历史。</li>
+</ul>
+<p>所以在会话开始时就把这些设置好，并在它工作期间不要改动。</p>
+<h4 id="h-22">为什么长会话每轮成本更高</h4>
+<p>每一轮都会重新发送整个上下文，所以随着上下文增长，一轮的成本也更高，即使缓存是热的。在 20K token 上下文时，一轮的缓存读取在 Opus 5.5 上约花费 0.004 美元。在 150K 时约花费 0.03 美元，在这个大小下 30 轮仅读取就要花 0.90 美元。同样的 30 轮在 20K 时约花费 0.12 美元。在 Claude 4.6 及之后的模型上，更大的上下文窗口不会改变每 token 的价格，所以成本完全来自重新发送对话。</p>
+<p>这些上下文中有很多是早前工作的残留：一小时前的堆栈跟踪、一个你已经处理完的文件、一次你已经修复的测试运行的输出。这些内容在每一轮仍会被发送。</p>
+<h4 id="h-23">压缩、/compact 和 /clear</h4>
+<p>当会话接近其上下文限制时，Claude Code 会总结较早的历史，让后续轮次发送更少内容。运行 /autocompact 加一个 token 数，可以改变在此之前上下文达到多满。</p>
+<p>有两个命令让你自己来做这件事。/clear 清空对话，不产生费用，所以当你转向无关工作时使用它。/compact 保持连续性，花费一次请求。它会读取要总结的对话，你可以说明要保留什么，例如 /compact keep the failing test names and the schema change。</p>
+<p>在 150K token 时压缩的大致价格约为 0.25 美元。这包括读取、几千输出 token 的摘要，以及在更短上下文上的一次新缓存写入。之后每一轮在读取上节省约 0.025 美元，所以压缩大约在十轮内回本。在你快完成时做压缩，花费会超过它节省的。</p>
+<p>这个价格假设缓存是热的。缓存热时，摘要请求从缓存读取对话，所以在休息前压缩，而不是休息后。在超过缓存有效期的休息之后，同样的 /compact 会再次读取整个对话并把它写回缓存。在五分钟缓存、150K token 时，仅输入就约 0.75 美元。如果你已经走上一条想放弃的路径，改用 /rewind 回到较早的一轮。缓存热时，这会回到一个已经缓存的前缀。</p>
+<p>摘要也会丢失细节。在调试会话中途压缩，可能丢掉那条重要的日志行。在自然的断点压缩，当下一步依赖某个具体内容时，在 /compact 指令中说明。</p>
+<h4 id="h-24">在你输入之前加载的内容</h4>
+<p>你的 <a href="https://code.claude.com/docs/en/memory">CLAUDE.md 文件</a>会在每个会话开始时加载到上下文中，所以其中的每一行都是每一轮重新发送内容的一部分。<a href="https://code.claude.com/docs/en/costs">成本文档</a>建议将其保持在 200 行以内。MCP 工具定义是延迟加载的。开始时只加载工具名称和服务器指令，完整定义在工具被使用时加载。运行 /mcp 查看哪些服务器已连接，并关闭你不使用的那些。</p>
+<h4 id="h-25">账单的其余部分</h4>
+<p>下表列出了影响 Claude Code 会话的其他计费规则，并附有文档链接（如有）。</p>
+<p>Fast mode 让 Opus 5.5 最高快 2.5 倍，价格为标准价格的两倍：每百万输入 token 8 美元，每百万输出 40 美元。在 Claude 订阅上，它计入用量额度，而不是你的套餐限额。开启后的第一个请求要为整个对话按 fast mode 输入价格付费，且不计缓存。所以在会话开始时开启它，而不是在会话深入时。</p>
+<table>
+<thead>
+<tr>
+<th>账单计入的内容</th>
+<th>如何运作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>缓存有效期</td>
+<td>在 Claude Code 中，订阅为一小时；API key 或云提供商为五分钟，或订阅一旦动用用量额度后为五分钟。每次命中都会重置有效期。API 提供一小时缓存，写入价格更高。<a href="https://code.claude.com/docs/en/costs">成本文档（Claude Code 有效期）与提示词缓存文档</a></td>
+</tr>
+<tr>
+<td>缓存写入</td>
+<td>按当前 API 定价，五分钟缓存为输入价格的 1.25 倍，一小时缓存为 2 倍。<a href="https://platform.claude.com/docs/en/about-claude/pricing">定价文档</a></td>
+</tr>
+<tr>
+<td>思考</td>
+<td>按输出 token 计费，包括未返回给你的思考。<a href="https://platform.claude.com/docs/en/build-with-claude/thinking">扩展思考文档</a></td>
+</tr>
+<tr>
+<td>Effort</td>
+<td>应用于每个输出 token：文本、工具调用和思考。<a href="https://platform.claude.com/docs/en/build-with-claude/effort">Effort 文档</a></td>
+</tr>
+<tr>
+<td>自动压缩</td>
+<td>在上下文窗口接近其限制时运行。/autocompact 加一个 token 数可设置阈值。<a href="https://code.claude.com/docs/en/context-window">上下文窗口文档</a></td>
+</tr>
+<tr>
+<td>子智能体与智能体团队</td>
+<td>子智能体在自己的上下文窗口中工作并返回摘要。计划模式下的智能体团队使用的 token 约为标准会话的 7 倍。<a href="https://code.claude.com/docs/en/costs">上下文窗口与成本文档</a></td>
+</tr>
+<tr>
+<td>Batch API</td>
+<td>通过 Message Batches API 发送的请求，输入和输出 token 半价。<a href="https://platform.claude.com/docs/en/build-with-claude/batch-processing">批处理文档</a></td>
+</tr>
+<tr>
+<td>当前典型支出</td>
+<td>平均：企业部署中每位开发者每个活跃日约 13 美元。90% 的用户每个活跃日成本低于 30 美元。两个数字均针对当前模型。<a href="https://code.claude.com/docs/en/costs">公开文档，成本页面（企业平均值与 90% 上限）</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="h-26">自己测量</h2>
+<p>本文中的数字都是示例。你的代码库、提示词和习惯都不同，所以要在你自己的任务上测量成本。以下是检查方法。</p>
+<ol>
+<li><strong>在会话中运行 <a href="https://code.claude.com/docs/en/costs">/usage</a>。</strong> /cost 做同样的事。Session 区块显示 token 使用量和按标价估算的美元成本。提示词缓存一行显示你的输入中有多少来自缓存。在 Pro、Max、Team 或 Enterprise 套餐上，同一屏幕会显示你的套餐用量条。美元数字是在你的机器上按标价计算的，所以在订阅上它是你做了多少工作的参考，而不是账单。</li>
+<li><strong>把同一项任务跑两次。</strong> Opus 5.5 需要 Claude Code v2.1.280 或更高版本，所以先运行 <code>claude update</code>。从你的待办事项中挑一项，而不是玩具示例。用 /model 在 Opus 5 和 Opus 5.5 之间切换。记录每次运行的轮次、输出 token 和成本。做三到四项任务后再下结论。</li>
+<li><strong>对于团队，使用用量和成本报告。</strong> <a href="https://platform.claude.com/docs/en/manage-claude/claude-code-analytics-api">Claude Code Analytics API</a> 给出每位用户的估算成本。<a href="https://platform.claude.com/docs/en/manage-claude/usage-cost-api">Usage and Cost API</a> 按模型以及缓存与非缓存 token 拆分支出。</li>
+<li><strong>试试 effort 阶梯。</strong> 把一项困难任务先在 medium 下运行，再在 high 下运行。把一项机械性任务在 low 下运行。</li>
+</ol>
+<h3 id="h-27">阅读一个会话</h3>
+<p>在任务结束时检查 /usage 中的三件事。</p>
+<ul>
+<li><strong>缓存占比。</strong> 对于长会话它应该很高。如果很低，找找是否有长时间暂停、模型切换、中途连接的 MCP server，或者在云提供商或网关上改变了 effort。提示词缓存一行通常会指出最近一次未命中的可能原因。</li>
+<li><strong>输出与输入之比。</strong> 一个小改动却产生大量输出，通常意味着 effort 档位对该任务过高，或者模型在重试。</li>
+<li><strong>总输入与对话大小之比。</strong> 如果总量是对话大小的许多倍，说明会话经历了很多轮，值得读一读对话，找出循环在哪里重复了。</li>
+</ul>
+<p>作为基准，Claude Code 成本文档给出企业部署的平均值：每位开发者每个活跃日约 13 美元，90% 的用户每个活跃日低于 30 美元。一个成本远高于你自己正常水平的会话值得回顾。</p>
+<h2 id="h-28">请记住</h2>
+<ul>
+<li>范围明确的日常工作使用 medium effort。</li>
+<li>给模型一种检查自己工作的方式，并在计划模式下开始跨文件的变更。</li>
+<li>当 medium 卡住时，把 effort 提高到 high。使用 API key 或订阅时，更改会保留你的缓存。在云提供商或网关上，在断点处更改。</li>
+<li>如果 xhigh 两次遇到同一个问题，切换到 Fable 5.1。解决后再切回来。</li>
+<li>把搜索和读日志的子智能体放在 Sonnet 或 Haiku 上。代码编辑留在 Opus 5.5 上。</li>
+<li>让长会话保持推进，这样它的缓存保持热。</li>
+<li>在无关任务之间使用 /clear，在断点处使用 /compact 并注明要保留什么。</li>
+<li><strong>最重要的一点：</strong> 在每个模型上运行一项真实任务，比较 /usage 报告的内容。你自己的数字才是可信的。</li>
+</ul>
+<p>希望本文对你有帮助。如果你的限额在 Opus 5.5 上没有比 Opus 5 走得更远，请用 /feedback 告诉我们。</p>
+<p>延伸阅读：<a href="https://code.claude.com/docs/en/costs">有效管理成本</a> · <a href="https://code.claude.com/docs/en/model-config">模型配置</a> · <a href="https://claude.com/blog/claude-model-and-effort-level-in-claude-code">在 Claude Code 中选择 Claude 模型和 effort 档位</a> · <a href="https://platform.claude.com/docs/en/build-with-claude/effort">Effort</a> · <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">提示词缓存</a> · <a href="https://claude.com/blog/maximizing-the-value-of-your-claude-code-sessions">最大化你的 Claude Code 会话价值</a></p>
+<p><em>感谢 Michael Segner、Kacie Jenkins 和 Molly Vorwerck 的审阅。</em></p>
+
+          <section class="rel-block"><h3>本文涉及的概念</h3><div class="rel-chips"><a href="/wiki/Claude-Code.html">Claude Code</a><a href="/wiki/努力等级.html">努力等级</a><a href="/wiki/上下文压缩.html">压缩</a><a href="/wiki/子代理.html">子代理</a><a href="/wiki/提示工程.html">提示审计</a></div></section>
+          <nav class="pager"><a class="pager-cell" href="/read/articles/spending-your-effort.html"><span>← 上一篇</span><b>使用 Claude Code：花好你的 effort</b></a><a class="pager-cell" href="/read/articles/claude-opus-5-5-built-for-coding-sessions-that-use-more-context.html"><span>下一篇 →</span><b>编码会话变得更长、使用更多上下文。Claude Opus 5.5 正是为此而生。</b></a></nav>
+          <div class="note">本文由模型翻译并经二次校对，产品行为、价格与限制以<a href="https://claude.dev/blog/what-a-task-costs-on-opus-5-5/" target="_blank" rel="noopener">英文原文</a>为准。</div>
+        </article><aside class="toc-rail"><nav class="toc-list"><div class="toc-h">本文目录</div><a href="#h-1" class="">任务的成本，以及重试的成本</a><a href="#h-2" class="">一项任务要花多少钱？</a><a href="#h-3" class="lv3">轮次</a><a href="#h-4" class="lv3">缓存读取</a><a href="#h-5" class="lv3">输出 token</a><a href="#h-6" class="lv3">模型</a><a href="#h-7" class="">OPUS 5.5 有哪些变化</a><a href="#h-8" class="">同样的任务并排比较</a><a href="#h-9" class="lv3">试试你自己的数字</a><a href="#h-10" class="">最大化会话价值的技巧</a><a href="#h-11" class="lv3">先提高 effort，再考虑换模型</a><a href="#h-14" class="lv3">为你的工作选择合适的模型</a><a href="#h-18" class="lv3">迁移时检查你的提示词</a><a href="#h-19" class="lv3">缓存与压缩</a><a href="#h-26" class="">自己测量</a><a href="#h-27" class="lv3">阅读一个会话</a><a href="#h-28" class="">请记住</a></nav></aside></div>
+  <footer>原文版权归 Anthropic PBC 所有 · 非官方中文整理 · <a href="https://github.com/yibie/claude-best-practices-zh">GitHub</a></footer>
+</main></div>
+<script src="/theme.js" defer></script>
+<script>
+(function(){
+  var root=document.documentElement;
+  // 字号
+  var FONTS=[15,16,17.5,19];
+  var fs=Number(localStorage.getItem('bp-font')||1)||1;
+  var applyFs=function(v){fs=Math.max(0,Math.min(FONTS.length-1,v));root.style.setProperty('--doc-font',FONTS[fs]+'px');localStorage.setItem('bp-font',String(fs));
+    document.querySelectorAll('.fontctl button').forEach(function(b){b.classList.toggle('on',Number(b.dataset.fs)===0?fs===1:false);});};
+  if(document.querySelector('.doc')) applyFs(fs);
+  document.querySelectorAll('.fontctl button').forEach(function(b){
+    b.addEventListener('click',function(){ var d=Number(b.dataset.fs); applyFs(d===0?1:fs+d); });
+  });
+  // 阅读进度
+  var bar=document.querySelector('#readbar i');
+  if(!bar) return;
+  var main=document.querySelector('main');
+  var scroller=null;
+  var nodes=[document.scrollingElement||document.documentElement];
+  var update=function(){
+    var el=document.scrollingElement||document.documentElement;
+    var max=el.scrollHeight-el.clientHeight;
+    var pct=max>0?Math.min(100,(el.scrollTop/max)*100):0;
+    var doc=document.querySelector('.doc');
+    if(doc){var r=doc.getBoundingClientRect();var top=r.top+el.scrollTop;var h=r.height;var seen=(el.scrollTop+el.clientHeight*0.5-top)/h;pct=Math.max(2,Math.min(100,seen*100));}
+    bar.style.width=pct.toFixed(1)+'%';
+  };
+  document.addEventListener('scroll',update,{passive:true});
+  window.addEventListener('resize',update);
+  update();
+})();
+</script>
+<script>
+const q=document.getElementById('q'),hits=document.getElementById('hits');
+let idx=null,loading=null,timer=null;
+const ensure=async()=>{if(idx)return idx;if(!loading)loading=fetch('/search.json').then(r=>r.json()).then(d=>{idx=d;return d;});return loading;};
+q.addEventListener('input',()=>{clearTimeout(timer);const k=q.value.trim().toLowerCase();
+  if(!k){hits.style.display='none';return;}
+  hits.style.display='block';hits.innerHTML='<a>搜索中…</a>';
+  timer=setTimeout(async()=>{const data=await ensure();
+    const out=data.map(d=>({d,s:d.t.toLowerCase().includes(k)?0:1})).filter(x=>x.s===0||x.d.x.toLowerCase().includes(k)).sort((a,b)=>a.s-b.s).slice(0,18).map(x=>x.d);
+    hits.innerHTML=out.length?out.map(d=>'<a href="'+d.u+'">'+d.t+'<span class="k">'+d.k+'</span></a>').join(''):'<a>没有匹配结果</a>';},120);});
+q.addEventListener('keydown',e=>{if(e.key==='Enter'){const a=hits.querySelector('a[href]');if(a)location.href=a.getAttribute('href');}});
+document.addEventListener('click',e=>{if(!e.target.closest('#hits')&&e.target!==q)hits.style.display='none';});
+</script>
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+const dark = document.documentElement.dataset.theme !== 'light';
+mermaid.initialize({ startOnLoad: true, theme: dark ? 'dark' : 'neutral' });
+document.addEventListener('themechange', () => location.reload());
+</script>
+</body></html>

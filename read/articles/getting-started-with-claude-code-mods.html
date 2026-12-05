@@ -1,0 +1,691 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Claude Code mods 入门 · Claude 最佳实践</title>
+<meta name="description" content="Claude 官方最佳实践的中文译文与知识维基"/>
+<meta name="theme-color" content="#0a0b0d"/>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23e0795c'/></svg>"/>
+<script>(function(){try{var c=localStorage.getItem('bp-theme')||'auto';var m=window.matchMedia('(prefers-color-scheme: dark)').matches;var t=c==='auto'?(m?'dark':'light'):c;document.documentElement.dataset.theme=t;document.documentElement.dataset.choice=c;}catch(e){}})();</script>
+<style>
+:root{
+  --bg:#0a0b0d; --bg2:#0c0e12; --panel:#101318; --panel2:#151a21;
+  --ink:#eceef1; --dim:#9aa1ab; --faint:#5d646e;
+  --line:rgba(255,255,255,.09); --line-strong:rgba(255,255,255,.16);
+  --accent:#e0795c; --accent-soft:rgba(224,121,92,.14);
+  --link:#8fb0ff; --code-bg:#151c27; --mark:rgba(224,121,92,.28);
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+html[data-theme="light"]{
+  --bg:#f6f5f2; --bg2:#efece7; --panel:#fffefa; --panel2:#f2efe9;
+  --ink:#15171b; --dim:#5a6068; --faint:#8b9099;
+  --line:rgba(20,22,26,.12); --line-strong:rgba(20,22,26,.24);
+  --accent:#c05a3a; --accent-soft:rgba(192,90,58,.12);
+  --link:#2f5bd0; --code-bg:#ece9e2; --mark:rgba(192,90,58,.2);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration:none}
+a:hover{text-decoration:underline}
+.layout{display:flex;min-height:100vh}
+
+/* sidebar */
+.side{width:272px;flex:0 0 272px;border-right:1px solid var(--line);background:var(--bg2);position:sticky;top:0;height:100vh;overflow:auto;padding-bottom:36px}
+.brand{display:block;padding:18px 20px 14px;border-bottom:1px solid var(--line)}
+.brand b{display:block;font-family:var(--mono);font-size:13px;color:var(--ink);letter-spacing:.02em}
+.brand span{font-size:11.5px;color:var(--faint);font-family:var(--mono)}
+.quick{display:flex;gap:6px;padding:11px 16px;border-bottom:1px solid var(--line)}
+.quick a{font-size:11.5px;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-family:var(--mono)}
+.quick a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+.nav{padding:10px 10px}
+.group{margin-bottom:12px}
+.glabel{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--faint);text-transform:uppercase;padding:6px 8px}
+details{margin:1px 0}
+summary{cursor:pointer;padding:5px 8px;border-radius:6px;font-size:13px;color:var(--dim);display:flex;justify-content:space-between;gap:8px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:hover{background:var(--panel);color:var(--ink)}
+summary span{color:var(--faint);font-size:11px;font-family:var(--mono)}
+details ul{list-style:none;margin:2px 0 6px;padding:0 0 0 6px;border-left:1px solid var(--line)}
+details li a{display:block;padding:3px 8px;font-size:12.5px;color:var(--dim);border-radius:5px;line-height:1.5}
+details li a:hover{background:var(--panel);color:var(--ink);text-decoration:none}
+details li.on a{color:var(--ink);background:var(--panel2);box-shadow:inset 2px 0 0 var(--accent)}
+
+/* main */
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 26px;
+  background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar input{flex:1;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--ink);
+  padding:7px 11px;font-size:13px;outline:none;font-family:var(--sans)}
+.topbar input::placeholder{color:var(--faint)}
+.topbar input:focus{border-color:var(--accent)}
+.topbar .meta{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--faint);white-space:nowrap}
+#hits{position:absolute;top:52px;left:26px;width:min(520px,70vw);max-height:62vh;overflow:auto;background:var(--panel);
+  border:1px solid var(--line-strong);border-radius:12px;display:none;z-index:30;box-shadow:0 18px 48px rgba(0,0,0,.35)}
+#hits a{display:block;padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink);font-size:13px}
+#hits a:last-child{border-bottom:none}
+#hits a:hover{background:var(--panel2);text-decoration:none}
+#hits .k{color:var(--faint);font-size:11px;display:block;font-family:var(--mono);margin-top:2px}
+
+article{max-width:840px;padding:40px 28px 96px;margin:0 auto;width:100%}
+article h1{font-size:clamp(26px,3.4vw,34px);line-height:1.3;margin:0 0 12px;letter-spacing:-.015em}
+article h2{font-size:20px;margin:40px 0 12px;padding-top:12px;border-top:1px solid var(--line)}
+article h3{font-size:16.5px;margin:26px 0 8px}
+article p{margin:12px 0}
+article ul,article ol{padding-left:22px}
+article li{margin:5px 0}
+article blockquote{margin:16px 0;padding:10px 16px;border-left:2px solid var(--accent);background:var(--panel);color:var(--dim);border-radius:0 8px 8px 0}
+article code{background:var(--code-bg);padding:1px 5px;border-radius:4px;font-size:13.5px;font-family:var(--mono)}
+article pre{margin:16px 0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto}
+article pre code{background:none;padding:0;font-size:13px;line-height:1.65}
+article table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;display:block;overflow:auto}
+article th,article td{border:1px solid var(--line);padding:7px 11px;text-align:left;vertical-align:top}
+article th{background:var(--panel);font-weight:600;font-family:var(--mono);font-size:12.5px;letter-spacing:.02em}
+article img{max-width:100%;border-radius:8px;margin:14px 0;border:1px solid var(--line)}
+article hr{border:none;border-top:1px solid var(--line);margin:30px 0}
+
+.meta-line{color:var(--faint);font-size:12.5px;margin-bottom:24px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-family:var(--mono)}
+.tag{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:1px 9px;background:var(--panel);font-family:var(--mono)}
+.mermaid{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin:18px 0;text-align:center;overflow:auto}
+.note{font-size:13px;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:16px 0}
+footer{padding:16px 28px 40px;border-top:1px solid var(--line);color:var(--faint);font-size:12px;text-align:center;font-family:var(--mono)}
+footer a{color:var(--faint)}
+
+/* 索引表 */
+.idx-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin:34px 0 10px;
+  border-bottom:1px solid var(--line);padding-bottom:8px}
+.idx-head h2{font-family:var(--mono);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:0;border:none;padding:0}
+.idx-head .n{font-family:var(--mono);font-size:11.5px;color:var(--faint)}
+.idx-row{display:grid;grid-template-columns:1fr auto;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.idx-row:hover{background:color-mix(in srgb,var(--panel) 60%,transparent)}
+.idx-row .t{font-size:15px;color:var(--ink);line-height:1.5}
+.idx-row .t small{display:block;color:var(--faint);font-size:12px;font-family:var(--mono);margin-top:2px}
+.idx-row .m{font-family:var(--mono);font-size:11px;color:var(--faint);white-space:nowrap;text-align:right}
+.row-links{display:inline-flex;gap:8px;margin-left:8px}
+.row-links a{font-size:10.5px;color:var(--faint);border-bottom:1px dotted var(--line-strong)}
+.row-links a:hover{color:var(--accent);text-decoration:none}
+.idx-row .m b{color:var(--accent);font-weight:500}
+.cat-block{margin:34px 0 44px;scroll-margin-top:70px}
+.cat-block h3{font-size:15px;margin:0 0 4px;display:flex;justify-content:space-between;align-items:baseline}
+.cat-block h3 span{font-family:var(--mono);font-size:11px;color:var(--faint)}
+.hero-mini{padding:44px 0 18px}
+.hero-mini h1{font-size:clamp(30px,4.4vw,44px);line-height:1.15;letter-spacing:-.02em;margin:0 0 12px}
+.hero-mini h1 em{font-style:normal;color:var(--accent)}
+.hero-mini p{color:var(--dim);font-size:16px;margin:0;max-width:640px}
+
+
+/* 阅读进度与字号 */
+#readbar{position:fixed;top:0;left:0;right:0;height:2px;z-index:40;background:transparent;pointer-events:none}
+#readbar i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s linear}
+.fontctl{display:inline-flex;align-items:center;gap:1px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:1px}
+.fontctl button{background:none;border:0;color:var(--dim);font-family:var(--mono);font-size:11px;padding:3px 7px;border-radius:6px;cursor:pointer}
+.fontctl button:hover{color:var(--ink);background:var(--panel2)}
+.fontctl button.on{color:var(--accent)}
+
+/* 文章页排版 */
+article.doc{max-width:760px}
+.doc-sub{color:var(--faint);font-size:13px;margin:-6px 0 26px;font-family:var(--mono)}
+.doc h1{font-size:clamp(25px,3vw,32px);line-height:1.28}
+.doc h2{font-size:20px;margin:38px 0 12px}
+.doc h3{font-size:16.5px}
+.doc p{font-size:var(--doc-font,16px);line-height:1.85;color:var(--dim)}
+.doc li{font-size:calc(var(--doc-font,16px) - 0.5px);line-height:1.8}
+.doc blockquote{font-size:calc(var(--doc-font,16px) - 0.5px)}
+.doc h2{font-size:calc(var(--doc-font,16px) + 4px)}
+.doc blockquote{font-size:15.5px}
+.doc table{table-layout:auto}
+.doc td:first-child,.doc th:first-child{min-width:4.5em}
+.doc pre{font-size:13px;line-height:1.65}
+.doc-foot{color:var(--faint);font-size:12px;margin-top:36px}
+.rel-block{margin:44px 0 8px;border-top:1px solid var(--line);padding-top:18px}
+.rel-block h3{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin:0 0 10px}
+.rel-chips{display:flex;gap:7px;flex-wrap:wrap}
+.rel-chips a{font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:3px 11px;color:var(--dim);background:var(--panel)}
+.rel-chips a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:34px 0 10px}
+.pager-cell{display:flex;flex-direction:column;gap:3px;border:1px solid var(--line);border-radius:12px;padding:11px 14px;background:var(--panel);color:var(--dim)}
+.pager-cell:hover{border-color:var(--line2);text-decoration:none;color:var(--ink)}
+.pager-cell span{font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+.pager-cell b{font-weight:500;font-size:13.5px;line-height:1.5}
+.pager-cell.empty{border:none;background:none}
+.doc-layout{max-width:1120px;margin:0 auto;padding:36px 28px 80px;display:grid;grid-template-columns:minmax(0,1fr);gap:36px;align-items:start}
+.doc-layout article.doc{max-width:760px;padding:0;margin:0}
+.toc-rail{display:none}
+@media(min-width:1240px){
+  .doc-layout{grid-template-columns:minmax(0,760px) 220px}
+  .toc-rail{display:block;position:sticky;top:24px;padding-top:4px}
+  .toc-list{border-left:1px solid var(--line);padding-left:14px;max-height:calc(100vh - 90px);overflow:auto}
+  .toc-list .toc-h{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin-bottom:8px}
+  .toc-list a{display:block;font-size:12.5px;color:var(--dim);padding:3px 0;line-height:1.5}
+  .toc-list a.lv3{padding-left:10px;font-size:12px;color:var(--faint)}
+  .toc-list a:hover{color:var(--accent);text-decoration:none}
+}
+
+@media(max-width:900px){
+  .side{display:none}
+  .topbar .meta{display:none}
+  article{padding:26px 18px 80px}
+  .idx-row{grid-template-columns:1fr}
+  .idx-row .m{text-align:left}
+}
+</style></head><body>
+<div class="layout">
+<aside class="side">
+  <a class="brand" href="/"><b>Claude 最佳实践</b><span>中文知识库</span></a>
+  <div class="quick">
+    <a href="/graph.html">知识图谱 ↗</a>
+    <a href="/mindmap.html">思维导图 ↗</a>
+  </div>
+  <nav class="nav">
+    <div class="group"><div class="glabel">概念维基</div><details><summary><a href="/wiki/INDEX.html#c-0" style="color:inherit;text-decoration:none;flex:1">智能体架构</a><span>13</span></summary><ul><li><a href="/wiki/子代理.html">子代理</a></li><li><a href="/wiki/智能体.html">智能体</a></li><li><a href="/wiki/智能体工作流.html">智能体工作流</a></li><li><a href="/wiki/动态工作流.html">动态工作流</a></li><li><a href="/wiki/智能体循环.html">智能体循环</a></li><li><a href="/wiki/智能体框架.html">智能体框架</a></li><li><a href="/wiki/记忆.html">记忆</a></li><li><a href="/wiki/长时运行智能体.html">长时运行智能体</a></li><li><a href="/wiki/多智能体系统.html">多智能体系统</a></li><li><a href="/wiki/会话.html">会话</a></li><li><a href="/wiki/智能体蓝图.html">智能体蓝图</a></li><li><a href="/wiki/任务委派.html">任务委派</a></li><li><a href="/wiki/自我改进循环.html">自我改进循环</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-1" style="color:inherit;text-decoration:none;flex:1">Claude Code 与编程</a><span>11</span></summary><ul><li><a href="/wiki/Claude-Code.html">Claude Code</a></li><li><a href="/wiki/智能体编程.html">智能体编程</a></li><li><a href="/wiki/Claude-Agent-SDK.html">Claude Agent SDK</a></li><li><a href="/wiki/代码审查.html">代码审查</a></li><li><a href="/wiki/代码现代化.html">代码现代化</a></li><li><a href="/wiki/技术债务.html">技术债务</a></li><li><a href="/wiki/计划模式.html">计划模式</a></li><li><a href="/wiki/合并队列.html">合并队列</a></li><li><a href="/wiki/测试驱动开发.html">测试驱动开发</a></li><li><a href="/wiki/调试.html">调试</a></li><li><a href="/wiki/根因分析.html">根因分析</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-2" style="color:inherit;text-decoration:none;flex:1">上下文工程</a><span>8</span></summary><ul><li><a href="/wiki/上下文工程.html">上下文工程</a></li><li><a href="/wiki/上下文窗口.html">上下文窗口</a></li><li><a href="/wiki/提示工程.html">提示工程</a></li><li><a href="/wiki/渐进式披露.html">渐进式披露</a></li><li><a href="/wiki/CLAUDE-md.html">CLAUDE.md</a></li><li><a href="/wiki/上下文压缩.html">上下文压缩</a></li><li><a href="/wiki/工具搜索.html">工具搜索</a></li><li><a href="/wiki/上下文.html">上下文</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-3" style="color:inherit;text-decoration:none;flex:1">工具与扩展</a><span>10</span></summary><ul><li><a href="/wiki/技能.html">技能</a></li><li><a href="/wiki/模型上下文协议.html">模型上下文协议</a></li><li><a href="/wiki/插件.html">插件</a></li><li><a href="/wiki/连接器.html">连接器</a></li><li><a href="/wiki/MCP-服务器.html">MCP 服务器</a></li><li><a href="/wiki/钩子.html">钩子</a></li><li><a href="/wiki/插件市场.html">插件市场</a></li><li><a href="/wiki/技能创建器.html">技能创建器</a></li><li><a href="/wiki/定时任务.html">定时任务</a></li><li><a href="/wiki/程序化工具调用.html">程序化工具调用</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-4" style="color:inherit;text-decoration:none;flex:1">模型与能力</a><span>6</span></summary><ul><li><a href="/wiki/努力等级.html">努力等级</a></li><li><a href="/wiki/Claude-Fable-5.html">Claude Fable 5</a></li><li><a href="/wiki/自适应思考.html">自适应思考</a></li><li><a href="/wiki/扩展思考.html">扩展思考</a></li><li><a href="/wiki/Claude-Opus-5-5.html">Claude Opus 5.5</a></li><li><a href="/wiki/前沿模型.html">前沿模型</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-5" style="color:inherit;text-decoration:none;flex:1">评估与验证</a><span>4</span></summary><ul><li><a href="/wiki/验证.html">验证</a></li><li><a href="/wiki/评估.html">评估</a></li><li><a href="/wiki/评估框架.html">评估框架</a></li><li><a href="/wiki/评分器.html">评分器</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-6" style="color:inherit;text-decoration:none;flex:1">成本与性能</a><span>11</span></summary><ul><li><a href="/wiki/提示缓存.html">提示缓存</a></li><li><a href="/wiki/单任务成本.html">单任务成本</a></li><li><a href="/wiki/模型路由.html">模型路由</a></li><li><a href="/wiki/令牌成本.html">令牌成本</a></li><li><a href="/wiki/投资回报率.html">投资回报率</a></li><li><a href="/wiki/顾问策略.html">顾问策略</a></li><li><a href="/wiki/令牌效率.html">令牌效率</a></li><li><a href="/wiki/爬山优化.html">爬山优化</a></li><li><a href="/wiki/快速模式.html">快速模式</a></li><li><a href="/wiki/延迟.html">延迟</a></li><li><a href="/wiki/缓存命中率.html">缓存命中率</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-7" style="color:inherit;text-decoration:none;flex:1">安全与治理</a><span>15</span></summary><ul><li><a href="/wiki/人在回路.html">人在回路</a></li><li><a href="/wiki/提示注入.html">提示注入</a></li><li><a href="/wiki/护栏.html">护栏</a></li><li><a href="/wiki/沙箱.html">沙箱</a></li><li><a href="/wiki/自动模式.html">自动模式</a></li><li><a href="/wiki/幻觉.html">幻觉</a></li><li><a href="/wiki/可观测性.html">可观测性</a></li><li><a href="/wiki/AI治理.html">AI治理</a></li><li><a href="/wiki/分类器.html">分类器</a></li><li><a href="/wiki/审计追踪.html">审计追踪</a></li><li><a href="/wiki/监管合规.html">监管合规</a></li><li><a href="/wiki/事件响应.html">事件响应</a></li><li><a href="/wiki/事故分诊.html">事故分诊</a></li><li><a href="/wiki/误报.html">误报</a></li><li><a href="/wiki/INDEX.html#c-7" style="color:var(--faint)">查看全部 15 个 →</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-8" style="color:inherit;text-decoration:none;flex:1">企业落地与组织</a><span>12</span></summary><ul><li><a href="/wiki/工作流自动化.html">工作流自动化</a></li><li><a href="/wiki/功能开关.html">功能开关</a></li><li><a href="/wiki/内部试用.html">内部试用</a></li><li><a href="/wiki/企业AI转型.html">企业AI转型</a></li><li><a href="/wiki/最佳实践.html">最佳实践</a></li><li><a href="/wiki/成熟度模型.html">成熟度模型</a></li><li><a href="/wiki/人机团队.html">人机团队</a></li><li><a href="/wiki/生产部署.html">生产部署</a></li><li><a href="/wiki/定时部署.html">定时部署</a></li><li><a href="/wiki/研究预览.html">研究预览</a></li><li><a href="/wiki/现场演示.html">现场演示</a></li><li><a href="/wiki/业务拓展代表.html">业务拓展代表</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-9" style="color:inherit;text-decoration:none;flex:1">产品线与功能</a><span>4</span></summary><ul><li><a href="/wiki/Claude-平台.html">Claude 平台</a></li><li><a href="/wiki/Claude-Cowork.html">Claude Cowork</a></li><li><a href="/wiki/Claude-Tag.html">Claude Tag</a></li><li><a href="/wiki/Claude-托管智能体.html">Claude 托管智能体</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-10" style="color:inherit;text-decoration:none;flex:1">行业与场景</a><span>6</span></summary><ul><li><a href="/wiki/商务智能体.html">商务智能体</a></li><li><a href="/wiki/对话式-AI.html">对话式 AI</a></li><li><a href="/wiki/自助式数据分析.html">自助式数据分析</a></li><li><a href="/wiki/金融服务.html">金融服务</a></li><li><a href="/wiki/遗留系统迁移.html">遗留系统迁移</a></li><li><a href="/wiki/商家智能体.html">商家智能体</a></li></ul></details></div>
+    <div class="group"><div class="glabel">中文译文</div><details open><summary><a href="/read/index.html#articles" style="color:inherit;text-decoration:none;flex:1">文章</a><span>144</span></summary><ul><li><a href="/read/articles/building-always-on-agents.html">构建常驻智能体</a></li><li><a href="/read/articles/claude-tag-guide-for-startups.html">面向初创企业的 Claude Tag 指南</a></li><li><a href="/read/articles/how-curative-is-building-a-national-provider-network-with-agents-on-claude.html">Curative 如何借助 Claude 上的智能体构建全国医疗服务提供方网络</a></li><li><a href="/read/articles/safely-scaling-multi-agent-teams-with-fable-5-2.html">使用 Claude Fable 5.2 安全扩展多智能体团队</a></li><li><a href="/read/articles/which-claude-model-should-you-build-with.html">该用哪个 Claude 模型来构建？</a></li><li><a href="/read/articles/how-to-manage-costs-and-demonstrate-roi-for-claude-code-on-google-cloud.html">在 Google Cloud 上管理 Claude Code 的成本并展示投资回报</a></li><li><a href="/read/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop.html">构建智能体：何时将子智能体折叠进主智能体循环</a></li><li><a href="/read/articles/redesigning-source-control.html">在 Anthropic 重新设计源代码管理</a></li><li><a href="/read/articles/how-an-anthropic-japan-business-development-representative-runs-his-day.html">Anthropic 日本的一位 BDR 如何用 Claude Managed Agents 度过一天</a></li><li><a href="/read/articles/solving-code-review-at-anthropic.html">Claude Code 团队如何进行代码审查</a></li><li><a href="/read/articles/building-effective-agent-automations.html">构建高效的智能体自动化</a></li><li><a href="/read/articles/automating-eval-design-and-hillclimbing.html">用 Claude 自动化评估设计与爬山优化</a></li><li><a href="/read/index.html#articles" style="color:var(--faint)">查看全部 144 篇 →</a></li></ul></details><details><summary><a href="/read/index.html#guides" style="color:inherit;text-decoration:none;flex:1">指南</a><span>14</span></summary><ul><li><a href="/read/guides/the-ai-investment-firm.html">AI 投资公司</a></li><li><a href="/read/guides/claude-science-product-guide.html">Claude Science 产品指南</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide-for-life-sciences.html">生命科学企业 AI 转型指南</a></li><li><a href="/read/guides/claude-cowork-product-guide.html">Claude Cowork 产品指南</a></li><li><a href="/read/guides/zero-trust-for-ai-agents.html">AI 智能体的零信任</a></li><li><a href="/read/guides/the-founders-playbook-building-an-ai-native-startup.html">创始人实战手册：打造 AI 原生初创公司</a></li><li><a href="/read/guides/deploying-claude-across-your-organization.html">在整个组织内部署 Claude：Anthropic 如何使用 Cowork</a></li><li><a href="/read/guides/the-code-modernization-playbook.html">代码现代化实战手册</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide-for-retail.html">零售企业 AI 转型指南</a></li><li><a href="/read/guides/the-complete-guide-to-building-skills-for-claude.html">构建 Claude Skills 完整指南</a></li><li><a href="/read/guides/building-effective-ai-agents.html">构建高效的 AI 智能体：架构模式与实现框架</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide.html">企业 AI 转型指南</a></li><li><a href="/read/index.html#guides" style="color:var(--faint)">查看全部 14 篇 →</a></li></ul></details><details><summary><a href="/read/index.html#webinars" style="color:inherit;text-decoration:none;flex:1">网络研讨会</a><span>16</span></summary><ul><li><a href="/read/webinars/build-agents-with-claude-platform-on-google-cloud.html">在 Google Cloud 上使用 Claude 模型构建智能体</a></li><li><a href="/read/webinars/claude-for-nonprofits-a-staff-guide-to-making-claude-useful-on-day-one.html">Claude for Nonprofits：让 Claude 在第一天就发挥作用的员工指南</a></li><li><a href="/read/webinars/unified-claude-what-it-means-for-admins.html">统一版 Claude：对管理员意味着什么</a></li><li><a href="/read/webinars/building-claude-commerce-agents.html">构建 Claude 商业智能体</a></li><li><a href="/read/webinars/claude-code-maximizing-value.html">最大化 Claude Code 的价值</a></li><li><a href="/read/webinars/claude-on-vertex-ai.html">在 Vertex AI 上使用 Claude 构建高级智能体能力</a></li><li><a href="/read/webinars/claude-code-service-delivery.html">面向服务交付的 Claude Code：向 Claude Code 负责人 Boris Cherny 学习</a></li><li><a href="/read/webinars/claude-code-for-financial-services-boris-cherny.html">面向金融服务业的 Claude Code：向 Claude Code 负责人 Boris Cherny 学习</a></li><li><a href="/read/webinars/building-with-claude-in-europe-agent-fundamentals.html">在欧洲使用 Claude 构建：智能体基础</a></li><li><a href="/read/webinars/agent-skills-transform-claude-from-assistant-to-specialized-agent.html">Agent Skills：将 Claude 从助手转变为专用智能体</a></li><li><a href="/read/webinars/deloitte-code-modernization.html">将遗留系统转化为战略资产：借助 AI 实现代码现代化</a></li><li><a href="/read/webinars/claude-code-best-practices-lightspeed.html">Claude Code 最佳实践：来自 Lightspeed 投资组合公司的高级用户洞见</a></li><li><a href="/read/index.html#webinars" style="color:var(--faint)">查看全部 16 篇 →</a></li></ul></details></div>
+    <div class="group"><div class="glabel">仓库</div>
+      <details><summary><a href="/en/index.html" style="color:inherit;text-decoration:none;flex:1">英文原文快照</a></summary></details>
+      <details><summary><a href="https://github.com/yibie/claude-best-practices-zh" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;flex:1">GitHub 仓库 ↗</a></summary></details>
+    </div>
+  </nav>
+</aside>
+<main>
+  <div id="readbar"><i></i></div>
+  <div class="topbar">
+    <input id="q" type="search" placeholder="搜索概念与文章…" autocomplete="off"/>
+    <span class="meta">100 概念 · 173 译文</span>
+    <div class="fontctl" role="group" aria-label="字号">
+      <button type="button" data-fs="-1" title="减小字号">A−</button>
+      <button type="button" data-fs="0" title="默认字号">A</button>
+      <button type="button" data-fs="1" title="放大字号">A+</button>
+    </div>
+    <div class="theme-slot"></div>
+    <div id="hits"></div>
+  </div>
+  <div class="doc-layout"><article class="doc">
+          <div class="meta-line">
+            <span class="tag">文章</span>
+            <span>2026-10-01</span>
+            
+            <span class="tag">Claude Code</span>
+            <a href="https://claude.dev/blog/getting-started-with-claude-code-mods/" target="_blank" rel="noopener">原文 ↗</a>
+            <a href="/en/articles/getting-started-with-claude-code-mods.html">English</a>
+
+          </div>
+          <h1>Claude Code mods 入门</h1>
+          <p class="doc-sub">Getting started with Claude Code mods</p>
+          <p>mod 是一个小型 JavaScript 或 TypeScript 文件，运行在你的 <a href="https://claude.com/product/claude-code">Claude Code</a> 会话中。它可以观察正在发生的事、改变 Claude Code 的行为，或者在终端或桌面应用中绘制自己的 UI。你不需要先学 API 就能试一个。运行 <code>claude</code>，然后描述你想要的 mod。当它询问时允许热重载，这一轮结束时 mod 就会出现。</p>
+<p>Claude Code 已经允许你改变它的很多行为：设置、权限规则、斜杠命令、Skills（技能）和状态栏。mod 走得更远：它们可以重写或替换 Claude Code 的行为，并绘制自定义 UI。在底层，mod 是随插件一起分发的钩子（hooks），每一个都能实时看到你会话中的每个事件。</p>
+<p>这让 mod 成为一种让 Claude Code 贴合你工作方式的手段。你可以加一个你时常查看的读数，在让你紧张的命​令前放一道护栏，或者为你喜欢的阅读方式构建一个审查视图。</p>
+<p>本指南从空文件夹开始构建一个 mod，<strong>Token Weather</strong>，一个绘制在提示词上方的上下文窗口实时预报。它大约 80 行。然后会介绍两个更大的 mod，<strong>Blast Radius</strong> 和 <strong>Replay Theater</strong>，展示 API 还能做什么。三个 mod 的完整代码都在 <a href="https://github.com/anthropics/claude-code-playground/tree/main/claude-code/mods">anthropics/claude-code-playground</a>。</p>
+<p><strong>图 A</strong>Token Weather、Blast Radius 和 Replay Theater，在终端会话中依次出现</p>
+<p><img src="https://claude.dev/media/eaee11951bbed827ef89ee535abfbbed7277b67a65044ea277ade9e9acd1d3b5.png" alt="一行终端色带循环显示三种预报：Clear 为黄色太阳，Showers 为蓝色雨伞，Storm 为粉色闪电，每个都带有 200k 中的 token 计数以及最近几轮的小柱状图。"></p>
+<p><strong>图 B</strong>上下文窗口逐渐填满时 Token Weather 的色带：18% 时为 Clear，67% 时为 Showers，81% 时为 Storm</p>
+<p><strong>需要 Claude Code 2.1.287 或更高版本。</strong> mod 默认开启，无需打开任何开关。API 可能在不同版本之间变化。每次 Claude Code 加载 mod 时，它都会把适用于你的构建的类型声明写入该 mod 的 <code>.claude-plugin/types/</code> 文件夹，这些声明就是你所用版本的权威依据。</p>
+<h2 id="h-1">MOD 如何工作</h2>
+<p>mod 是一个 Claude Code 插件，其行为位于一个 JavaScript 或 TypeScript 模块中：</p>
+<ul>
+<li>该文件夹是一个普通插件，带有 <code>.claude-plugin/plugin.json</code> 清单。</li>
+<li><code>hooks/hooks.json</code> 在 <code>modules</code> 下指定一个模块。</li>
+<li>该模块导出 <code>register(on, options)</code>。在其中，<code>on(event, matcher?, hook)</code> 添加一个钩子。</li>
+</ul>
+<p>每个钩子的形状都相同：</p>
+<pre class="code"><code>on(&quot;tool.call&quot;, { tool: &quot;Bash&quot; }, async ($, e, next) =&gt; {
+  // $    the mods API: ui, session, state, store, fs, process, clock, http, tool, command, model, ...
+  // e    this event's input, as plain data
+  // next passes e to the other plugins and then to Claude Code's own behavior
+  return next(e);
+});
+</code></pre><p>钩子形成一条链，就像中间件。你的钩子运行，<code>next(e)</code> 把事件交给下一个插件，在最底层 Claude Code 做它本来就会做的事。一个钩子可以做三件事之一：</p>
+<p>钩子形成一条链</p>
+<p>一个事件先经过你的钩子，再经过其他插件，最后到达 Claude Code</p>
+<table>
+<thead>
+<tr>
+<th>动作</th>
+<th>方式</th>
+<th>示例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>观察</strong></td>
+<td><code>const r = await next(e); /* look */ return r</code></td>
+<td>记录每次文件编辑。每轮之后取一次读数。</td>
+</tr>
+<tr>
+<td><strong>重写</strong></td>
+<td><code>return next({ ...e, command: safer })</code></td>
+<td>改变链中其余部分看到的内容。</td>
+</tr>
+<tr>
+<td><strong>应答</strong></td>
+<td>不调用 <code>next</code>，直接 <code>return { deny: &quot;…&quot; }</code></td>
+<td>拒绝一次工具调用。自己提供某个命令或工具。</td>
+</tr>
+</tbody>
+</table>
+<p>事件覆盖工具调用、提交时的提示词、轮次的开始和结束、会话的开始和结束、斜杠命令，以及 <code>ui.render</code>：界面绘制时的每一个片段。该模块在自己的沙箱中运行，没有 DOM，也没有 Node，因此它之外的一切都要通过 <code>$</code> 访问。</p>
+<p><strong>这与设置钩子有何不同。</strong><a href="https://claude.com/resources/articles/how-to-configure-hooks">设置钩子</a>会为每个事件运行一个 shell 命令，并通过 stdin 和 stdout 传递 JSON。mod 只加载一次，并留在会话中。它可以保持状态、绘制随事件更新的 UI，并回调 Claude Code：打开一个窗格、运行一个进程、注册一个斜杠命令，或注册一个模型可以调用的工具。</p>
+<p>**Claude Code 自己也在用它们。**Claude Code 的一些自身功能就是以 mod 形式构建的，包括 AGENTS.md 支持和对话旁的 <code>/diff</code> 窗格。它们的源码及测试位于公开的 <a href="https://github.com/anthropics/claude-code">anthropics/claude-code</a> 仓库的 <code>mods/</code> 目录下，因此你可以阅读团队是如何构建它们的。</p>
+<h2 id="h-2">构建你的第一个 MOD：TOKEN WEATHER</h2>
+<p>Token Weather 在每轮之后读取上下文窗口的填充程度，并在提示词上方绘制一行：一个天气图标、百分比、窗口已用的 token 数、最近几轮的小图表，以及上一轮增加了多少。</p>
+<table>
+<thead>
+<tr>
+<th>已用</th>
+<th>预报</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>低于 25%</td>
+<td>☀ Clear</td>
+</tr>
+<tr>
+<td>25–49%</td>
+<td>☁ Cloudy</td>
+</tr>
+<tr>
+<td>50–74%</td>
+<td>☂ Showers</td>
+</tr>
+<tr>
+<td>75–89%</td>
+<td>☇ Storm</td>
+</tr>
+<tr>
+<td>90% 及以上</td>
+<td>↯ Compact soon</td>
+</tr>
+</tbody>
+</table>
+<p>下面是它在真实会话中的样子。每一轮读取更多文件，色带从 ☀ Clear 变为 ☂ Showers 再变为 ☇ Storm：</p>
+<p><strong>图 C</strong>Token Weather 在完整终端会话中跨三轮的表现：200k 窗口的 18%，然后 67%，然后 81%</p>
+<h3 id="h-3">捷径：让 Claude 来构建</h3>
+<p>你可以跳过这六个步骤。Claude Code 知道如何编写 mod，所以你可以描述你想要的 mod，让它来完成工作。用 <code>claude</code> 启动一个会话，粘贴下面的提示词：</p>
+<pre class="code"><code>Make me a Claude Code mod called token-weather: a live forecast of my context window, shown in the band above the prompt.
+
+What it should show, on one line:
+- A weather icon and word for how full the context window is: under 25% ☀ Clear (yellow), 25–49% ☁ Cloudy (cyan), 50–74% ☂ Showers (blue), 75–89% ☇ Storm (magenta), 90% and up ↯ Compact soon (red).
+- The percentage used, then the tokens used out of the window, like &quot;134.4k / 200k&quot;.
+- A small chart of the last 12 turns, drawn with ▁▂▃▄▅▆▇█.
+- How much the last turn added, like &quot;▲ +98.3k last turn&quot;.
+
+It should update after every turn.
+</code></pre><p>Claude 会询问一次是否为该会话开启热重载。允许它，当 Claude 的轮次结束时，色带就会出现在提示词上方。从那时起，每次更改都会就地重新加载，所以你可以继续要求调整（&quot;让 Storm 从 70% 开始&quot;、&quot;在末尾加上美元成本&quot;），并观察色带变化。该 mod 只在这个会话中加载，它的文件夹之后会被清理，所以要保留它，请把文件夹复制出来，像任何插件一样安装（<a href="#step-6-share-it">第 6 步</a>）。</p>
+<p>注意，提示词只描述了你想要看到的内容。你不需要了解 API 就能写一个。Claude Code 内置的 mod 编写指南涵盖了具体做法：在哪里保存状态以便在重载后存活、如何用 <code>claude plugin validate</code> 检查插件，以及要钩住哪些事件。改一改&quot;它应该显示什么&quot;那几行，它就是你的 mod，而不是我们的。</p>
+<p>如果你更想先看看它是怎么组装的，或者想检查 Claude 写了什么，请继续阅读。</p>
+<h3 id="h-4">第 1 步：创建文件夹</h3>
+<p>检查你的 Claude Code 版本是否足够新：</p>
+<pre class="code"><code>claude --version   # 2.1.287 or later
+</code></pre><p>创建这个目录结构：</p>
+<pre class="code"><code>token-weather/
+├── .claude-plugin/
+│   ├── plugin.json
+│   └── types/            (written by Claude Code when it loads the mod)
+├── hooks/
+│   ├── hooks.json
+│   └── token-weather.mjs
+├── types/
+│   └── index.d.ts        (added in step 3)
+└── tests/
+    └── token-weather.test.ts   (added in step 5)
+</code></pre><p><code>.claude-plugin/plugin.json</code> 是一个标准的插件清单：</p>
+<pre class="code"><code>{
+  &quot;name&quot;: &quot;token-weather&quot;,
+  &quot;version&quot;: &quot;0.1.0&quot;,
+  &quot;description&quot;: &quot;A live forecast of the context window, drawn above the prompt.&quot;,
+  &quot;author&quot;: { &quot;name&quot;: &quot;You&quot; }
+}
+</code></pre><p><code>hooks/hooks.json</code> 指向该模块。一个 mod 恰好有一个：</p>
+<pre class="code"><code>{
+  &quot;modules&quot;: [&quot;./token-weather.mjs&quot;]
+}
+</code></pre><h3 id="h-5">第 2 步：绘制一些东西</h3>
+<p>提示词正上方的色带是一个名为 <code>AbovePrompt</code> 的组件。Claude Code 自己不在那里绘制任何东西，所以它是一个很好的第一个目标。钩住它的 <code>ui.render</code> 事件并返回一个元素树：</p>
+<pre class="code"><code>// hooks/token-weather.mjs
+export function register(on) {
+  on(&quot;ui.render&quot;, { component: &quot;AbovePrompt&quot; }, ($, e, next) =&gt; {
+    const { Box, Text } = $.ui.resolve(e);
+    return Box({
+      paddingX: 1,
+      children: [Text({ color: &quot;yellow&quot;, bold: true, children: &quot;☀  Clear skies&quot; })],
+    });
+  });
+}
+</code></pre><p>这些元素不是全局的。<code>$.ui.resolve(e)</code> 返回正在绘制的界面的构造函数，因为 Claude Code 绘制的每个界面支持的集合略有不同。JSX 也可以使用，以 <code>h</code> 作为工厂函数。</p>
+<p>用加载了插件的命令启动一个会话：</p>
+<pre class="code"><code>claude --plugin-dir ./token-weather
+</code></pre><p>&quot;☀ Clear skies&quot; 出现在提示词上方。保持会话打开。该文件夹被监视，所以每次保存都会就地重新加载模块，无需重启。这个快速反馈循环正是编写 mod 的大部分乐趣所在。</p>
+<p>**提示：**一旦你了解了形状，就像<a href="#the-shortcut-let-claude-build-it">捷径</a>那样向 Claude 描述下一个 mod。它会把插件写入一个能在同一会话中热重载的文件夹。</p>
+<h3 id="h-6">第 3 步：读取真实数字并保存在 <code>$.state</code> 中</h3>
+<p><code>$.session.usage()</code> 返回与状态栏相同的数字。<code>context.tokens</code> 是上一次响应所依据的输入，<code>context.window</code> 是模型的窗口，<code>context.percent</code> 是前者除以后者。该调用是免费的：只有当你请求 <code>breakdown</code> 时，它才会发送 token 计数请求。</p>
+<p>在会话开始时以及每轮之后取一次读数：</p>
+<pre class="code"><code>on(&quot;session.start&quot;, async ($, e, next) =&gt; {
+  const result = await next(e);
+  await takeReading($);
+  return result;
+});
+
+on(&quot;turn.complete&quot;, async ($, e, next) =&gt; {
+  const result = await next(e);
+  if (!e.agentId) {
+    await takeReading($); // main-loop turns only, not subagents
+  }
+  return result;
+});
+</code></pre><p>两个钩子都先调用 <code>next(e)</code>，然后观察。两者都不改变发生的事。</p>
+<p>**读数保存在哪里。**模块级的 <code>let readings = []</code> 看起来是显而易见的选择，但热重载是一次全新的加载：<code>register</code> 再次运行，<code>session.start</code> 再次触发，模块变量从头开始。把历史记录放在 <code>$.state</code> 中。它在整个会话期间在宿主中保存命名值，并且能在重载后存活。</p>
+<pre class="code"><code>// Held by the host, so the history survives a hot reload of this file.
+const readings = { plugin: &quot;token-weather&quot;, key: &quot;readings&quot; };
+
+async function takeReading($) {
+  const { context } = await $.session.usage();
+  if (!context?.window) return;
+  const tokens = context.tokens ?? 0;
+  const percent = context.percent ?? Math.round((tokens / context.window) * 100);
+  const { value: history = [] } = await $.state.get(readings);
+  await $.state.set(readings, [...history, { tokens, window: context.window, percent }].slice(-HISTORY));
+}
+</code></pre><p>状态值在插件的<strong>类型契约</strong>中声明，这是一个清单指向的小型 <code>.d.ts</code> 文件。添加 <code>types/index.d.ts</code>：</p>
+<pre class="code"><code>export type TokenWeatherReading = { tokens: number; window: number; percent: number };
+
+declare module &quot;claude-code&quot; {
+  interface PluginState {
+    &quot;token-weather&quot;: { readings: TokenWeatherReading[] };
+  }
+}
+</code></pre><p>然后在 <code>plugin.json</code> 中添加 <code>&quot;types&quot;: &quot;./types/index.d.ts&quot;</code>。如果你跳过这一步，<code>claude plugin validate</code> 会用一个指明修复方法的错误阻止你：<code>token-weather.readings is not declared: the manifest's types contract must name it in interface PluginState { … }</code>。</p>
+<p>作为回报，你免费获得重绘。在渲染钩子运行时进行的 <code>$.state.get</code> 会订阅该绘制，因此之后每次 <code>$.state.set</code> 都会重绘色带。你永远不需要调用 <code>$.ui.invalidate</code>。</p>
+<h3 id="h-7">第 4 步：绘制预报</h3>
+<p>这是完整的模块：</p>
+<pre class="code"><code>// Token Weather: a live forecast of the context window, above the prompt.
+
+const HISTORY = 12;
+const BARS = &quot;▁▂▃▄▅▆▇█&quot;;
+const FORECAST = [
+  { upTo: 25, icon: &quot;☀&quot;, word: &quot;Clear&quot;, color: &quot;yellow&quot; },
+  { upTo: 50, icon: &quot;☁&quot;, word: &quot;Cloudy&quot;, color: &quot;cyan&quot; },
+  { upTo: 75, icon: &quot;☂&quot;, word: &quot;Showers&quot;, color: &quot;blue&quot; },
+  { upTo: 90, icon: &quot;☇&quot;, word: &quot;Storm&quot;, color: &quot;magenta&quot; },
+  { upTo: Infinity, icon: &quot;↯&quot;, word: &quot;Compact soon&quot;, color: &quot;red&quot; },
+];
+
+// Held by the host, so the history survives a hot reload of this file.
+const readings = { plugin: &quot;token-weather&quot;, key: &quot;readings&quot; };
+
+export function register(on) {
+  on(&quot;session.start&quot;, async ($, e, next) =&gt; {
+    const result = await next(e);
+    await takeReading($);
+    return result;
+  });
+
+  on(&quot;turn.complete&quot;, async ($, e, next) =&gt; {
+    const result = await next(e);
+    if (!e.agentId) {
+      await takeReading($); // main-loop turns only, not subagents
+    }
+    return result;
+  });
+
+  on(&quot;ui.render&quot;, { component: &quot;AbovePrompt&quot; }, async ($, e, next) =&gt; {
+    const { value: history = [] } = await $.state.get(readings);
+    if (e.props.hasSurvey || history.length === 0) {
+      return next(e);
+    }
+    const { Box, Text } = $.ui.resolve(e);
+    return band(Box, Text, history, e.props.bodyColumns);
+  });
+}
+
+async function takeReading($) {
+  const { context } = await $.session.usage();
+  if (!context?.window) return;
+  const tokens = context.tokens ?? 0;
+  const percent = context.percent ?? Math.round((tokens / context.window) * 100);
+  const { value: history = [] } = await $.state.get(readings);
+  await $.state.set(readings, [...history, { tokens, window: context.window, percent }].slice(-HISTORY));
+}
+
+function band(Box, Text, history, columns) {
+  const now = history[history.length - 1];
+  const f = FORECAST.find((b) =&gt; now.percent &lt; b.upTo);
+  const parts = [
+    Text({ color: f.color, bold: true, children: `${f.icon}  ${f.word}` }),
+    Text({ children: `  ${now.percent}% of context` }),
+    Text({ dimColor: true, children: `  ${short(now.tokens)} / ${short(now.window)}` }),
+  ];
+  if (columns &gt;= 60) {
+    parts.push(Text({ dimColor: true, children: &quot;   last turns &quot; }));
+    parts.push(Text({ color: f.color, children: sparkline(history) }));
+    if (history.length &gt; 1) {
+      parts.push(Text({ dimColor: true, children: trend(history) }));
+    }
+  }
+  return Box({ flexDirection: &quot;row&quot;, paddingX: 1, children: parts });
+}
+
+function sparkline(history) {
+  const top = Math.max(...history.map((r) =&gt; r.tokens), 1);
+  return history.map((r) =&gt; BARS[Math.floor((r.tokens / top) * (BARS.length - 1))]).join(&quot;&quot;);
+}
+
+function trend(history) {
+  const delta = history[history.length - 1].tokens - history[history.length - 2].tokens;
+  if (delta === 0) return &quot;  steady&quot;;
+  return delta &gt; 0 ? `  ▲ +${short(delta)} last turn` : `  ▼ ${short(-delta)} last turn`;
+}
+
+function short(n) {
+  if (n &gt;= 1_000_000) return `${+(n / 1_000_000).toFixed(1)}M`;
+  if (n &gt;= 1_000) return `${+(n / 1_000).toFixed(1)}k`;
+  return String(n);
+}
+</code></pre><p>有三个细节值得复制到你自己的 mod 中：</p>
+<ul>
+<li><strong>组件的 props 在 <code>e.props</code> 上。</strong><code>hasSurvey</code> 告诉你某个调查想要这个色带，所以钩子用 <code>next(e)</code> 让位给它。<code>bodyColumns</code> 是色带的真实宽度，当窗格停靠在对话记录旁边时，它比终端窄。按它来调整树的大小。只有 <code>e.component</code>、<code>e.surface</code>、<code>e.requestId</code> 和 <code>e.viewport</code> 位于 <code>e</code> 的顶层。</li>
+<li>**没有东西可绘制时就放行。**返回 <code>next(e)</code> 把色带交还给 Claude Code 和其他 mod。</li>
+<li><strong>使用单宽符号，而不是 emoji。</strong>☀ ☁ ☂ ☇ ↯ 在每种终端字体中都能对齐。</li>
+</ul>
+<p>保存文件，正在运行的会话就会拾取它。在几轮读取大文件之后，色带会从 Clear 变为 Showers 再变为 Storm，正如本节开头的录屏所示。</p>
+<h3 id="h-8">第 5 步：验证和测试</h3>
+<p><code>claude plugin validate</code> 以与 Claude Code 相同的方式读取清单和模块源码，并报告模块钩住了什么、调用了什么：</p>
+<pre class="code"><code>$ claude plugin validate ./token-weather
+  &gt; types ./types/index.d.ts declares state: token-weather.readings
+  &gt; ./token-weather.mjs hooks: session.start, turn.complete, ui.render{component=AbovePrompt}
+  &gt; ./token-weather.mjs calls: $.session.usage (via takeReading), $.state.get, $.state.set (via takeReading), $.ui.resolve
+  &gt; ./token-weather.mjs state writes: token-weather.readings
+  &gt; ./token-weather.mjs state reads: token-weather.readings
+</code></pre><p>√ Validation passed</p>
+<p><code>claude plugin test</code> 针对真实的 Claude Code 运行时运行插件的 <code>*.test.ts</code> 文件。测试用 <code>on</code> 注册的钩子在链中运行于 mod 之后，并桩掉 Claude Code 会给出的回答，因此你可以精确控制 <code>$.session.usage()</code> 返回什么：</p>
+<pre class="code"><code>// tests/token-weather.test.ts
+import { describe, expect, test } from &quot;claude-code/testing&quot;;
+
+describe(&quot;token-weather&quot;, () =&gt; {
+  test(&quot;the band follows the context window&quot;, async ($, on) =&gt; {
+    // Hooks registered here run after the mod and stub what Claude Code would answer.
+    let tokens = 36_100;
+    on(&quot;session.start&quot;, ($, e) =&gt; ({ cwd: e.cwd }));
+    on(&quot;session.usage&quot;, () =&gt; ({
+      value: { startedAt: 0, rateLimits: [], context: { tokens, window: 200_000, percent: Math.round(tokens / 2_000) } },
+    }));
+    on(&quot;turn.complete&quot;, () =&gt; ({ text: &quot;&quot; }));
+
+    await $.session.start({ surface: &quot;terminal&quot;, isInteractive: true, cwd: &quot;/work&quot; } as any);
+    const ui = await $.ui.mount({
+      plugin: &quot;token-weather&quot;,
+      surface: &quot;terminal&quot;,
+      component: &quot;AbovePrompt&quot;,
+      props: { hasSurvey: false, isWorking: false, maxRows: 10, bodyColumns: 120 },
+    } as any);
+    expect(await ui.find({ type: &quot;Text&quot;, text: /Clear/ })).toBeDefined();
+
+    tokens = 134_400;
+    await $.turn.complete({ reason: &quot;answer&quot;, answer: &quot;ok&quot;, durationMs: 1 } as any);
+    expect(await ui.find({ type: &quot;Text&quot;, text: /Showers/ })).toBeDefined();
+    expect(await ui.find({ type: &quot;Text&quot;, text: /67% of context/ })).toBeDefined();
+    expect(await ui.find({ type: &quot;Text&quot;, text: /▲ \+98\.3k last turn/ })).toBeDefined();
+    await ui.unmount();
+  });
+});
+</code></pre><pre class="code"><code>$ claude plugin test ./token-weather
+</code></pre><p>(pass) token-weather &gt; the band follows the context window
+1 pass
+0 fail</p>
+<p>该测试还检查了第 3 步中的重绘行为。色带在 <code>turn.complete</code> 之后更新，而 mod 从未请求重绘。</p>
+<p>mod 是一个插件，所以它以相同的方式分发。把它放进一个市场，这可以简单到一个带有 <code>.claude-plugin/marketplace.json</code> 的文件夹：</p>
+<pre class="code"><code>{
+  &quot;name&quot;: &quot;my-mods&quot;,
+  &quot;owner&quot;: { &quot;name&quot;: &quot;You&quot; },
+  &quot;plugins&quot;: [{ &quot;name&quot;: &quot;token-weather&quot;, &quot;source&quot;: &quot;./token-weather&quot; }]
+}
+</code></pre><pre class="code"><code>claude plugin marketplace add ./my-mods
+claude plugin install token-weather@my-mods --scope user
+</code></pre><p>要将你的版本与完成的版本进行比较，请参阅 anthropics/claude-code-playground 中的<a href="https://github.com/anthropics/claude-code-playground/tree/main/claude-code/mods/token-weather">完整的 Token Weather mod</a>。</p>
+<h2 id="h-9">分享你的 MOD</h2>
+<p>mod 是一个 Claude Code 插件，所以你像分享任何其他插件一样分享它，没有什么新东西要学。把 mod 放在一个带有市场文件的 GitHub 仓库中，该仓库就成为你的市场。任何人都可以从它安装，你可以用普通的 push 更新它。</p>
+<p>在 Claude Code 中安装需要三条命令：</p>
+<pre class="code"><code>/plugin marketplace add your-org/my-mods
+/plugin install token-weather@my-mods
+/reload-plugins
+</code></pre><p>mod 在你重新加载时启动。如果它没有出现，重启 Claude Code。</p>
+<p>mod 是在你机器上的 Claude Code 内运行的代码，拥有与 Claude Code 相同的访问权限，并且由它的发布者编写，而不是 Anthropic。所以像安装软件包一样安装 mod：先阅读仓库，只从你信任的人那里安装。在你运行命令之前，什么都不会被安装。</p>
+<p>Claude 目录接受包含 mod 的插件，你可以在 <a href="https://claude.ai/directory/manage">claude.ai/directory/manage</a> 提交你的插件，这样人们无需你提供链接就能找到它。</p>
+<h2 id="h-10">另外两个 MOD</h2>
+<p>Token Weather 只观察和绘制。接下来的两个 mod 会介入事件、打开窗格并接受输入。</p>
+<p>两者的完整代码都在 anthropics/claude-code-playground 中：<a href="https://github.com/anthropics/claude-code-playground/tree/main/claude-code/mods/blast-radius">Blast Radius</a> 和 <a href="https://github.com/anthropics/claude-code-playground/tree/main/claude-code/mods/replay-theater">Replay Theater</a>，每个都有一个解释其构建方式的 README。</p>
+<h3 id="h-11">Blast Radius：在运行前看清危险命令会改变什么</h3>
+<p>当 Claude 用 <code>rm -rf</code>、<code>git reset --hard</code>、<code>git clean</code>、强制推送或数据库迁移调用 Bash 时，Blast Radius 会拦住该调用。它算出该命令会触及什么，并打开一个带有 <strong>Proceed</strong> 和 <strong>Cancel</strong> 的窗格。按 <code>2</code>，Claude 会收到一个带有原因的拒绝。按 <code>1</code>，命令按原样运行。</p>
+<p><strong>图 D</strong>Blast Radius 拦住 rm -rf build，并列出它将删除的 9 个文件（1.1 MB）。Cancel 拒绝它；第二次尝试时，Proceed 运行它。</p>
+<p>它使用三个钩子：Bash 上的 <code>tool.call</code>，以及 <code>Pane</code> 和 <code>AbovePrompt</code> 上的 <code>ui.render</code>。它的核心是上表中的&quot;应答&quot;动作：</p>
+<pre class="code"><code>on(&quot;tool.call&quot;, { tool: &quot;Bash&quot; }, async ($, e, next) =&gt; {
+  const risk = classify(String(e.command ?? &quot;&quot;));
+  if (risk === null) return next(e);                 // everything else runs as normal
+
+  const report = await measure($, risk, await $.session.cwd());  // git status, git clean -n, du, ...
+  held = { command: e.command, risk, report, decision: null };
+  const opened = await $.ui.open({ id: &quot;blast-radius&quot;, title: &quot;Blast Radius&quot;, focus: true });
+  if (!opened.isPlaced) held.where = &quot;band&quot;;         // too narrow for a pane: draw above the prompt
+
+  while (held.decision === null &amp;&amp; !next.signal.aborted) {
+    await $.process.run([&quot;sleep&quot;, &quot;0.25&quot;]);          // time inside $ calls doesn't count against the hook's time limit
+  }
+  if (held.decision === &quot;proceed&quot;) return next(e);   // let it run
+  return { deny: `Blast Radius held this command: the user pressed Cancel. It would have: ${report.summary}.` };
+});
+</code></pre><p>它教了什么：</p>
+<ul>
+<li>**用 <code>$.process.run</code> 做试运行。**报告来自工具自己的命令：<code>git status --porcelain</code>、<code>git clean -n</code>、<code>git log HEAD..origin/main</code>、<code>showmigrations</code>。参数以 argv 数组传入，因此路径中的任何内容都不会作为 shell 代码运行。</li>
+<li>**拦住一个调用。**钩子每次分派有 10 秒自己的时间，但在 <code>$</code> 调用内等待的时间不计入。循环等待短暂的 <code>sleep</code> 进程，直到按钮的 <code>onPress</code> 设置决定，并在 <code>next.signal</code> 中止时放弃（你按了 Esc）。</li>
+<li><strong>带热键的按钮。</strong><code>Button({ label: &quot;Proceed&quot;, hotkey: &quot;1&quot;, onPress })</code> 可以通过点击、Tab 加 Enter，或数字键工作。</li>
+<li>**降级到色带。**终端在足够宽时会把窗格停靠在对话记录旁边。当 <code>$.ui.open</code> 回答 <code>isPlaced: false</code> 时，同一份报告会绘制在提示词上方：</li>
+</ul>
+<p><img src="https://claude.dev/media/ac53d89fc2dbe36603c30639b12fdc7edcfba5072b9b417e656a65a2d196cc37.png" alt="一个没有侧边窗格的终端：提示词上方一个黄色边框的框显示命令、它将丢弃的两个有未提交更改的文件，以及带编号的 Proceed 和 Cancel 选项。"></p>
+<p><strong>图 E</strong>在 120 列时，Blast Radius 在提示词上方的色带中绘制其针对 git reset --hard 的报告</p>
+<p>它是一个安全网，不是权限系统。它读取命令文本，所以 <code>$(…)</code>、别名和调用 <code>rm</code> 的脚本会绕过它。要硬性阻止，请使用权限规则。</p>
+<h3 id="h-12">Replay Theater：逐步查看上一轮的编辑</h3>
+<p>当一轮运行时，Replay Theater 记录每次 Edit 和 Write 调用：文件，以及之前和之后的文本。当这一轮结束时，提示词上方会出现一个提示。按 <code>r</code>（或输入 <code>/replay</code>），一个窗格会一次一个 diff 地走过这些编辑，带有一条带编号的步骤条和 <strong>Prev</strong>、<strong>Next</strong> 和 <strong>Close</strong> 按钮。</p>
+<p><strong>图 F</strong>Replay Theater：跨 3 个文件的 5 次编辑重命名后的提示，然后是窗格中的步骤 1 到 5</p>
+<p>它从不阻止或改变编辑。它观察：</p>
+<pre class="code"><code>on(&quot;tool.call&quot;, async ($, e, next) =&gt; {
+  if (EDIT_TOOLS.has(e.tool)) state.pending.push(...(await stepsFor($, e)));  // old/new text → diff
+  return next(e);                                                              // the edit runs untouched
+});
+
+on(&quot;turn.start&quot;, ($, e, next) =&gt; { if (!e.agentId) state.pending = []; return next(e); });
+
+on(&quot;turn.complete&quot;, async ($, e, next) =&gt; {
+  const r = await next(e);
+  if (!e.agentId &amp;&amp; state.pending.length) state.replay = state.pending;       // one replay per turn
+  return r;
+});
+
+on(&quot;session.start&quot;, async ($, e, next) =&gt; {
+  const r = await next(e);
+  await $.command.register({ name: &quot;replay&quot;, description: &quot;Step through the last turn's file edits&quot; });
+  return r;
+});
+on(&quot;command.run&quot;, { command: &quot;replay&quot; }, async ($, e) =&gt; ({ text: (await openReplay($)) ? &quot;Replaying&quot; : &quot;No edits&quot; }));
+</code></pre><p>它教了什么：</p>
+<ul>
+<li><strong>配对事件。</strong><code>turn.start</code> 和 <code>turn.complete</code> 把编辑括起来，每轮形成一次回放，<code>e.agentId</code> 把子智能体的轮次排除在分组之外。</li>
+<li>**注册一个斜杠命令。**在 <code>session.start</code> 中调用 <code>$.command.register</code>，然后在 <code>command.run</code> 上应答它。</li>
+<li>**读取文件。**对于 Write，<code>$.fs.read</code> 在写入落地前获取旧内容，所以 diff 是真实的。</li>
+<li>**放置是界面的职责。**在全屏模式下，窗格停靠在右侧。在 80 列时，它内联打开在提示词上方。mod 在两种情况下绘制相同的树。</li>
+</ul>
+<p><img src="https://claude.dev/media/bb2b908077c752f4e43672b5d5e7b0d262756bf27303d0884634cd142487f996.png" alt="一个高终端窗口，提示词上方有一个品红色边框的框：一条带编号的步骤条、文件 greet.js、一行 diff，以及 Prev、Next 和 Close 按钮。"></p>
+<p><strong>图 G</strong>80 列时的 Replay Theater，内联绘制在提示词上方</p>
+<h2 id="h-13">四个值得保留的习惯</h2>
+<ul>
+<li>**依靠 Claude Code 为你编写的类型。**每次加载你的 mod 时，Claude Code 都会把适用于你的构建的声明写入该 mod 的 <code>.claude-plugin/types/</code> 文件夹，所以你的编辑器和 <code>tsc -p</code> 无需额外步骤即可工作。它们是每个事件、<code>$</code> 上的每个方法以及每个元素的 props 的参考。</li>
+<li><strong>从 <code>e.props</code> 读取 props。</strong><code>hasSurvey</code>、<code>bodyColumns</code> 以及其他都在那里，而不是在 <code>e</code> 本身。</li>
+<li>**为热重载做规划。**每次保存都会再次运行 <code>register</code> 和 <code>session.start</code>，所以把数据放在 <code>$.state</code> 中，而不是模块变量中。</li>
+<li>**当绘制不显示时，读日志。**运行 <code>claude --debug</code>，寻找一行说某个钩子返回了无法通过校验的树。</li>
+</ul>
+<h2 id="h-14">你会 MOD 什么？</h2>
+<p>这里的三个 mod 各自来自一个问题：<em>我的上下文有多满？</em>、<em>这个命令即将删除什么？</em>，以及 _Claude 刚刚改了什么？_你的问题会不同，而这正是重点。一些可以开始的点子：</p>
+<ul>
+<li>来自 <code>$.session.usage()</code> 的成本或速率限制计量器，用 <code>$.ui.status</code> 作为状态栏</li>
+<li>一个 <code>prompt.submit</code> 钩子，把团队约定添加到每个提示词</li>
+<li>一个列出 Claude 本会话读取过的文件的窗格，作为它所见内容的实时地图</li>
+<li>一个专注计时器，在长轮次结束时用 <code>$.ui.toast</code> 发送一个 toast</li>
+<li>一个针对你的技术栈定制的 <code>tool.call</code> 护栏，例如生产 kubectl 上下文或 <code>terraform apply</code></li>
+</ul>
+<p>做了一个你现在每天都用的 mod？在 X 或 LinkedIn 上发布它，附上它运行时的 GIF 或截图，让其他开发者看到什么是可能的。把插件放进一个市场（<a href="#sharing-your-mod">分享你的 mod</a>）并链接到它，这样任何喜欢它的人都能用三条命令安装它。</p>
+
+          <section class="rel-block"><h3>本文涉及的概念</h3><div class="rel-chips"><a href="/wiki/钩子.html">钩子</a><a href="/wiki/插件.html">插件</a><a href="/wiki/上下文窗口.html">上下文窗口</a><a href="/wiki/插件市场.html">插件市场</a></div></section>
+          <nav class="pager"><a class="pager-cell" href="/read/articles/how-cresta-turned-cx-expertise-into-an-agent-builder-on-the-claude-agent-sdk.html"><span>← 上一篇</span><b>Cresta 如何将 CX 专业知识转化为基于 Claude Agent SDK 的智能体构建器</b></a><a class="pager-cell" href="/read/articles/how-anthropics-sales-team-rebuilt-inbound-with-claude-managed-agents.html"><span>下一篇 →</span><b>Anthropic 的销售团队如何用 Claude Managed Agents 重建入站流程</b></a></nav>
+          <div class="note">本文由模型翻译并经二次校对，产品行为、价格与限制以<a href="https://claude.dev/blog/getting-started-with-claude-code-mods/" target="_blank" rel="noopener">英文原文</a>为准。</div>
+        </article><aside class="toc-rail"><nav class="toc-list"><div class="toc-h">本文目录</div><a href="#h-1" class="">MOD 如何工作</a><a href="#h-2" class="">构建你的第一个 MOD：TOKEN WEATHER</a><a href="#h-3" class="lv3">捷径：让 Claude 来构建</a><a href="#h-4" class="lv3">第 1 步：创建文件夹</a><a href="#h-5" class="lv3">第 2 步：绘制一些东西</a><a href="#h-6" class="lv3">第 3 步：读取真实数字并保存在 $.state 中</a><a href="#h-7" class="lv3">第 4 步：绘制预报</a><a href="#h-8" class="lv3">第 5 步：验证和测试</a><a href="#h-9" class="">分享你的 MOD</a><a href="#h-10" class="">另外两个 MOD</a><a href="#h-11" class="lv3">Blast Radius：在运行前看清危险命令会改变什么</a><a href="#h-12" class="lv3">Replay Theater：逐步查看上一轮的编辑</a><a href="#h-13" class="">四个值得保留的习惯</a><a href="#h-14" class="">你会 MOD 什么？</a></nav></aside></div>
+  <footer>原文版权归 Anthropic PBC 所有 · 非官方中文整理 · <a href="https://github.com/yibie/claude-best-practices-zh">GitHub</a></footer>
+</main></div>
+<script src="/theme.js" defer></script>
+<script>
+(function(){
+  var root=document.documentElement;
+  // 字号
+  var FONTS=[15,16,17.5,19];
+  var fs=Number(localStorage.getItem('bp-font')||1)||1;
+  var applyFs=function(v){fs=Math.max(0,Math.min(FONTS.length-1,v));root.style.setProperty('--doc-font',FONTS[fs]+'px');localStorage.setItem('bp-font',String(fs));
+    document.querySelectorAll('.fontctl button').forEach(function(b){b.classList.toggle('on',Number(b.dataset.fs)===0?fs===1:false);});};
+  if(document.querySelector('.doc')) applyFs(fs);
+  document.querySelectorAll('.fontctl button').forEach(function(b){
+    b.addEventListener('click',function(){ var d=Number(b.dataset.fs); applyFs(d===0?1:fs+d); });
+  });
+  // 阅读进度
+  var bar=document.querySelector('#readbar i');
+  if(!bar) return;
+  var main=document.querySelector('main');
+  var scroller=null;
+  var nodes=[document.scrollingElement||document.documentElement];
+  var update=function(){
+    var el=document.scrollingElement||document.documentElement;
+    var max=el.scrollHeight-el.clientHeight;
+    var pct=max>0?Math.min(100,(el.scrollTop/max)*100):0;
+    var doc=document.querySelector('.doc');
+    if(doc){var r=doc.getBoundingClientRect();var top=r.top+el.scrollTop;var h=r.height;var seen=(el.scrollTop+el.clientHeight*0.5-top)/h;pct=Math.max(2,Math.min(100,seen*100));}
+    bar.style.width=pct.toFixed(1)+'%';
+  };
+  document.addEventListener('scroll',update,{passive:true});
+  window.addEventListener('resize',update);
+  update();
+})();
+</script>
+<script>
+const q=document.getElementById('q'),hits=document.getElementById('hits');
+let idx=null,loading=null,timer=null;
+const ensure=async()=>{if(idx)return idx;if(!loading)loading=fetch('/search.json').then(r=>r.json()).then(d=>{idx=d;return d;});return loading;};
+q.addEventListener('input',()=>{clearTimeout(timer);const k=q.value.trim().toLowerCase();
+  if(!k){hits.style.display='none';return;}
+  hits.style.display='block';hits.innerHTML='<a>搜索中…</a>';
+  timer=setTimeout(async()=>{const data=await ensure();
+    const out=data.map(d=>({d,s:d.t.toLowerCase().includes(k)?0:1})).filter(x=>x.s===0||x.d.x.toLowerCase().includes(k)).sort((a,b)=>a.s-b.s).slice(0,18).map(x=>x.d);
+    hits.innerHTML=out.length?out.map(d=>'<a href="'+d.u+'">'+d.t+'<span class="k">'+d.k+'</span></a>').join(''):'<a>没有匹配结果</a>';},120);});
+q.addEventListener('keydown',e=>{if(e.key==='Enter'){const a=hits.querySelector('a[href]');if(a)location.href=a.getAttribute('href');}});
+document.addEventListener('click',e=>{if(!e.target.closest('#hits')&&e.target!==q)hits.style.display='none';});
+</script>
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+const dark = document.documentElement.dataset.theme !== 'light';
+mermaid.initialize({ startOnLoad: true, theme: dark ? 'dark' : 'neutral' });
+document.addEventListener('themechange', () => location.reload());
+</script>
+</body></html>

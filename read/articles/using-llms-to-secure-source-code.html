@@ -1,0 +1,426 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>使用 LLM 保护源代码安全 · Claude 最佳实践</title>
+<meta name="description" content="We share best practices for how you can work with Claude Opus to build a threat model, discover vulnerabilities in your codebase, then verify, triage, and patch them."/>
+<meta name="theme-color" content="#0a0b0d"/>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23e0795c'/></svg>"/>
+<script>(function(){try{var c=localStorage.getItem('bp-theme')||'auto';var m=window.matchMedia('(prefers-color-scheme: dark)').matches;var t=c==='auto'?(m?'dark':'light'):c;document.documentElement.dataset.theme=t;document.documentElement.dataset.choice=c;}catch(e){}})();</script>
+<style>
+:root{
+  --bg:#0a0b0d; --bg2:#0c0e12; --panel:#101318; --panel2:#151a21;
+  --ink:#eceef1; --dim:#9aa1ab; --faint:#5d646e;
+  --line:rgba(255,255,255,.09); --line-strong:rgba(255,255,255,.16);
+  --accent:#e0795c; --accent-soft:rgba(224,121,92,.14);
+  --link:#8fb0ff; --code-bg:#151c27; --mark:rgba(224,121,92,.28);
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+html[data-theme="light"]{
+  --bg:#f6f5f2; --bg2:#efece7; --panel:#fffefa; --panel2:#f2efe9;
+  --ink:#15171b; --dim:#5a6068; --faint:#8b9099;
+  --line:rgba(20,22,26,.12); --line-strong:rgba(20,22,26,.24);
+  --accent:#c05a3a; --accent-soft:rgba(192,90,58,.12);
+  --link:#2f5bd0; --code-bg:#ece9e2; --mark:rgba(192,90,58,.2);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration:none}
+a:hover{text-decoration:underline}
+.layout{display:flex;min-height:100vh}
+
+/* sidebar */
+.side{width:272px;flex:0 0 272px;border-right:1px solid var(--line);background:var(--bg2);position:sticky;top:0;height:100vh;overflow:auto;padding-bottom:36px}
+.brand{display:block;padding:18px 20px 14px;border-bottom:1px solid var(--line)}
+.brand b{display:block;font-family:var(--mono);font-size:13px;color:var(--ink);letter-spacing:.02em}
+.brand span{font-size:11.5px;color:var(--faint);font-family:var(--mono)}
+.quick{display:flex;gap:6px;padding:11px 16px;border-bottom:1px solid var(--line)}
+.quick a{font-size:11.5px;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-family:var(--mono)}
+.quick a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+.nav{padding:10px 10px}
+.group{margin-bottom:12px}
+.glabel{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--faint);text-transform:uppercase;padding:6px 8px}
+details{margin:1px 0}
+summary{cursor:pointer;padding:5px 8px;border-radius:6px;font-size:13px;color:var(--dim);display:flex;justify-content:space-between;gap:8px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:hover{background:var(--panel);color:var(--ink)}
+summary span{color:var(--faint);font-size:11px;font-family:var(--mono)}
+details ul{list-style:none;margin:2px 0 6px;padding:0 0 0 6px;border-left:1px solid var(--line)}
+details li a{display:block;padding:3px 8px;font-size:12.5px;color:var(--dim);border-radius:5px;line-height:1.5}
+details li a:hover{background:var(--panel);color:var(--ink);text-decoration:none}
+details li.on a{color:var(--ink);background:var(--panel2);box-shadow:inset 2px 0 0 var(--accent)}
+
+/* main */
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 26px;
+  background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar input{flex:1;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--ink);
+  padding:7px 11px;font-size:13px;outline:none;font-family:var(--sans)}
+.topbar input::placeholder{color:var(--faint)}
+.topbar input:focus{border-color:var(--accent)}
+.topbar .meta{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--faint);white-space:nowrap}
+#hits{position:absolute;top:52px;left:26px;width:min(520px,70vw);max-height:62vh;overflow:auto;background:var(--panel);
+  border:1px solid var(--line-strong);border-radius:12px;display:none;z-index:30;box-shadow:0 18px 48px rgba(0,0,0,.35)}
+#hits a{display:block;padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink);font-size:13px}
+#hits a:last-child{border-bottom:none}
+#hits a:hover{background:var(--panel2);text-decoration:none}
+#hits .k{color:var(--faint);font-size:11px;display:block;font-family:var(--mono);margin-top:2px}
+
+article{max-width:840px;padding:40px 28px 96px;margin:0 auto;width:100%}
+article h1{font-size:clamp(26px,3.4vw,34px);line-height:1.3;margin:0 0 12px;letter-spacing:-.015em}
+article h2{font-size:20px;margin:40px 0 12px;padding-top:12px;border-top:1px solid var(--line)}
+article h3{font-size:16.5px;margin:26px 0 8px}
+article p{margin:12px 0}
+article ul,article ol{padding-left:22px}
+article li{margin:5px 0}
+article blockquote{margin:16px 0;padding:10px 16px;border-left:2px solid var(--accent);background:var(--panel);color:var(--dim);border-radius:0 8px 8px 0}
+article code{background:var(--code-bg);padding:1px 5px;border-radius:4px;font-size:13.5px;font-family:var(--mono)}
+article pre{margin:16px 0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto}
+article pre code{background:none;padding:0;font-size:13px;line-height:1.65}
+article table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;display:block;overflow:auto}
+article th,article td{border:1px solid var(--line);padding:7px 11px;text-align:left;vertical-align:top}
+article th{background:var(--panel);font-weight:600;font-family:var(--mono);font-size:12.5px;letter-spacing:.02em}
+article img{max-width:100%;border-radius:8px;margin:14px 0;border:1px solid var(--line)}
+article hr{border:none;border-top:1px solid var(--line);margin:30px 0}
+
+.meta-line{color:var(--faint);font-size:12.5px;margin-bottom:24px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-family:var(--mono)}
+.tag{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:1px 9px;background:var(--panel);font-family:var(--mono)}
+.mermaid{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin:18px 0;text-align:center;overflow:auto}
+.note{font-size:13px;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:16px 0}
+footer{padding:16px 28px 40px;border-top:1px solid var(--line);color:var(--faint);font-size:12px;text-align:center;font-family:var(--mono)}
+footer a{color:var(--faint)}
+
+/* 索引表 */
+.idx-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin:34px 0 10px;
+  border-bottom:1px solid var(--line);padding-bottom:8px}
+.idx-head h2{font-family:var(--mono);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:0;border:none;padding:0}
+.idx-head .n{font-family:var(--mono);font-size:11.5px;color:var(--faint)}
+.idx-row{display:grid;grid-template-columns:1fr auto;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.idx-row:hover{background:color-mix(in srgb,var(--panel) 60%,transparent)}
+.idx-row .t{font-size:15px;color:var(--ink);line-height:1.5}
+.idx-row .t small{display:block;color:var(--faint);font-size:12px;font-family:var(--mono);margin-top:2px}
+.idx-row .m{font-family:var(--mono);font-size:11px;color:var(--faint);white-space:nowrap;text-align:right}
+.row-links{display:inline-flex;gap:8px;margin-left:8px}
+.row-links a{font-size:10.5px;color:var(--faint);border-bottom:1px dotted var(--line-strong)}
+.row-links a:hover{color:var(--accent);text-decoration:none}
+.idx-row .m b{color:var(--accent);font-weight:500}
+.cat-block{margin:34px 0 44px;scroll-margin-top:70px}
+.cat-block h3{font-size:15px;margin:0 0 4px;display:flex;justify-content:space-between;align-items:baseline}
+.cat-block h3 span{font-family:var(--mono);font-size:11px;color:var(--faint)}
+.hero-mini{padding:44px 0 18px}
+.hero-mini h1{font-size:clamp(30px,4.4vw,44px);line-height:1.15;letter-spacing:-.02em;margin:0 0 12px}
+.hero-mini h1 em{font-style:normal;color:var(--accent)}
+.hero-mini p{color:var(--dim);font-size:16px;margin:0;max-width:640px}
+
+
+/* 阅读进度与字号 */
+#readbar{position:fixed;top:0;left:0;right:0;height:2px;z-index:40;background:transparent;pointer-events:none}
+#readbar i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s linear}
+.fontctl{display:inline-flex;align-items:center;gap:1px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:1px}
+.fontctl button{background:none;border:0;color:var(--dim);font-family:var(--mono);font-size:11px;padding:3px 7px;border-radius:6px;cursor:pointer}
+.fontctl button:hover{color:var(--ink);background:var(--panel2)}
+.fontctl button.on{color:var(--accent)}
+
+/* 文章页排版 */
+article.doc{max-width:760px}
+.doc-sub{color:var(--faint);font-size:13px;margin:-6px 0 26px;font-family:var(--mono)}
+.doc h1{font-size:clamp(25px,3vw,32px);line-height:1.28}
+.doc h2{font-size:20px;margin:38px 0 12px}
+.doc h3{font-size:16.5px}
+.doc p{font-size:var(--doc-font,16px);line-height:1.85;color:var(--dim)}
+.doc li{font-size:calc(var(--doc-font,16px) - 0.5px);line-height:1.8}
+.doc blockquote{font-size:calc(var(--doc-font,16px) - 0.5px)}
+.doc h2{font-size:calc(var(--doc-font,16px) + 4px)}
+.doc blockquote{font-size:15.5px}
+.doc table{table-layout:auto}
+.doc td:first-child,.doc th:first-child{min-width:4.5em}
+.doc pre{font-size:13px;line-height:1.65}
+.doc-foot{color:var(--faint);font-size:12px;margin-top:36px}
+.rel-block{margin:44px 0 8px;border-top:1px solid var(--line);padding-top:18px}
+.rel-block h3{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin:0 0 10px}
+.rel-chips{display:flex;gap:7px;flex-wrap:wrap}
+.rel-chips a{font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:3px 11px;color:var(--dim);background:var(--panel)}
+.rel-chips a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:34px 0 10px}
+.pager-cell{display:flex;flex-direction:column;gap:3px;border:1px solid var(--line);border-radius:12px;padding:11px 14px;background:var(--panel);color:var(--dim)}
+.pager-cell:hover{border-color:var(--line2);text-decoration:none;color:var(--ink)}
+.pager-cell span{font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+.pager-cell b{font-weight:500;font-size:13.5px;line-height:1.5}
+.pager-cell.empty{border:none;background:none}
+.doc-layout{max-width:1120px;margin:0 auto;padding:36px 28px 80px;display:grid;grid-template-columns:minmax(0,1fr);gap:36px;align-items:start}
+.doc-layout article.doc{max-width:760px;padding:0;margin:0}
+.toc-rail{display:none}
+@media(min-width:1240px){
+  .doc-layout{grid-template-columns:minmax(0,760px) 220px}
+  .toc-rail{display:block;position:sticky;top:24px;padding-top:4px}
+  .toc-list{border-left:1px solid var(--line);padding-left:14px;max-height:calc(100vh - 90px);overflow:auto}
+  .toc-list .toc-h{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin-bottom:8px}
+  .toc-list a{display:block;font-size:12.5px;color:var(--dim);padding:3px 0;line-height:1.5}
+  .toc-list a.lv3{padding-left:10px;font-size:12px;color:var(--faint)}
+  .toc-list a:hover{color:var(--accent);text-decoration:none}
+}
+
+@media(max-width:900px){
+  .side{display:none}
+  .topbar .meta{display:none}
+  article{padding:26px 18px 80px}
+  .idx-row{grid-template-columns:1fr}
+  .idx-row .m{text-align:left}
+}
+</style></head><body>
+<div class="layout">
+<aside class="side">
+  <a class="brand" href="/"><b>Claude 最佳实践</b><span>中文知识库</span></a>
+  <div class="quick">
+    <a href="/graph.html">知识图谱 ↗</a>
+    <a href="/mindmap.html">思维导图 ↗</a>
+  </div>
+  <nav class="nav">
+    <div class="group"><div class="glabel">概念维基</div><details><summary><a href="/wiki/INDEX.html#c-0" style="color:inherit;text-decoration:none;flex:1">智能体架构</a><span>13</span></summary><ul><li><a href="/wiki/子代理.html">子代理</a></li><li><a href="/wiki/智能体.html">智能体</a></li><li><a href="/wiki/智能体工作流.html">智能体工作流</a></li><li><a href="/wiki/动态工作流.html">动态工作流</a></li><li><a href="/wiki/智能体循环.html">智能体循环</a></li><li><a href="/wiki/智能体框架.html">智能体框架</a></li><li><a href="/wiki/记忆.html">记忆</a></li><li><a href="/wiki/长时运行智能体.html">长时运行智能体</a></li><li><a href="/wiki/多智能体系统.html">多智能体系统</a></li><li><a href="/wiki/会话.html">会话</a></li><li><a href="/wiki/智能体蓝图.html">智能体蓝图</a></li><li><a href="/wiki/任务委派.html">任务委派</a></li><li><a href="/wiki/自我改进循环.html">自我改进循环</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-1" style="color:inherit;text-decoration:none;flex:1">Claude Code 与编程</a><span>11</span></summary><ul><li><a href="/wiki/Claude-Code.html">Claude Code</a></li><li><a href="/wiki/智能体编程.html">智能体编程</a></li><li><a href="/wiki/Claude-Agent-SDK.html">Claude Agent SDK</a></li><li><a href="/wiki/代码审查.html">代码审查</a></li><li><a href="/wiki/代码现代化.html">代码现代化</a></li><li><a href="/wiki/技术债务.html">技术债务</a></li><li><a href="/wiki/计划模式.html">计划模式</a></li><li><a href="/wiki/合并队列.html">合并队列</a></li><li><a href="/wiki/测试驱动开发.html">测试驱动开发</a></li><li><a href="/wiki/调试.html">调试</a></li><li><a href="/wiki/根因分析.html">根因分析</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-2" style="color:inherit;text-decoration:none;flex:1">上下文工程</a><span>8</span></summary><ul><li><a href="/wiki/上下文工程.html">上下文工程</a></li><li><a href="/wiki/上下文窗口.html">上下文窗口</a></li><li><a href="/wiki/提示工程.html">提示工程</a></li><li><a href="/wiki/渐进式披露.html">渐进式披露</a></li><li><a href="/wiki/CLAUDE-md.html">CLAUDE.md</a></li><li><a href="/wiki/上下文压缩.html">上下文压缩</a></li><li><a href="/wiki/工具搜索.html">工具搜索</a></li><li><a href="/wiki/上下文.html">上下文</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-3" style="color:inherit;text-decoration:none;flex:1">工具与扩展</a><span>10</span></summary><ul><li><a href="/wiki/技能.html">技能</a></li><li><a href="/wiki/模型上下文协议.html">模型上下文协议</a></li><li><a href="/wiki/插件.html">插件</a></li><li><a href="/wiki/连接器.html">连接器</a></li><li><a href="/wiki/MCP-服务器.html">MCP 服务器</a></li><li><a href="/wiki/钩子.html">钩子</a></li><li><a href="/wiki/插件市场.html">插件市场</a></li><li><a href="/wiki/技能创建器.html">技能创建器</a></li><li><a href="/wiki/定时任务.html">定时任务</a></li><li><a href="/wiki/程序化工具调用.html">程序化工具调用</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-4" style="color:inherit;text-decoration:none;flex:1">模型与能力</a><span>6</span></summary><ul><li><a href="/wiki/努力等级.html">努力等级</a></li><li><a href="/wiki/Claude-Fable-5.html">Claude Fable 5</a></li><li><a href="/wiki/自适应思考.html">自适应思考</a></li><li><a href="/wiki/扩展思考.html">扩展思考</a></li><li><a href="/wiki/Claude-Opus-5-5.html">Claude Opus 5.5</a></li><li><a href="/wiki/前沿模型.html">前沿模型</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-5" style="color:inherit;text-decoration:none;flex:1">评估与验证</a><span>4</span></summary><ul><li><a href="/wiki/验证.html">验证</a></li><li><a href="/wiki/评估.html">评估</a></li><li><a href="/wiki/评估框架.html">评估框架</a></li><li><a href="/wiki/评分器.html">评分器</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-6" style="color:inherit;text-decoration:none;flex:1">成本与性能</a><span>11</span></summary><ul><li><a href="/wiki/提示缓存.html">提示缓存</a></li><li><a href="/wiki/单任务成本.html">单任务成本</a></li><li><a href="/wiki/模型路由.html">模型路由</a></li><li><a href="/wiki/令牌成本.html">令牌成本</a></li><li><a href="/wiki/投资回报率.html">投资回报率</a></li><li><a href="/wiki/顾问策略.html">顾问策略</a></li><li><a href="/wiki/令牌效率.html">令牌效率</a></li><li><a href="/wiki/爬山优化.html">爬山优化</a></li><li><a href="/wiki/快速模式.html">快速模式</a></li><li><a href="/wiki/延迟.html">延迟</a></li><li><a href="/wiki/缓存命中率.html">缓存命中率</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-7" style="color:inherit;text-decoration:none;flex:1">安全与治理</a><span>15</span></summary><ul><li><a href="/wiki/人在回路.html">人在回路</a></li><li><a href="/wiki/提示注入.html">提示注入</a></li><li><a href="/wiki/护栏.html">护栏</a></li><li><a href="/wiki/沙箱.html">沙箱</a></li><li><a href="/wiki/自动模式.html">自动模式</a></li><li><a href="/wiki/幻觉.html">幻觉</a></li><li><a href="/wiki/可观测性.html">可观测性</a></li><li><a href="/wiki/AI治理.html">AI治理</a></li><li><a href="/wiki/分类器.html">分类器</a></li><li><a href="/wiki/审计追踪.html">审计追踪</a></li><li><a href="/wiki/监管合规.html">监管合规</a></li><li><a href="/wiki/事件响应.html">事件响应</a></li><li><a href="/wiki/事故分诊.html">事故分诊</a></li><li><a href="/wiki/误报.html">误报</a></li><li><a href="/wiki/INDEX.html#c-7" style="color:var(--faint)">查看全部 15 个 →</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-8" style="color:inherit;text-decoration:none;flex:1">企业落地与组织</a><span>12</span></summary><ul><li><a href="/wiki/工作流自动化.html">工作流自动化</a></li><li><a href="/wiki/功能开关.html">功能开关</a></li><li><a href="/wiki/内部试用.html">内部试用</a></li><li><a href="/wiki/企业AI转型.html">企业AI转型</a></li><li><a href="/wiki/最佳实践.html">最佳实践</a></li><li><a href="/wiki/成熟度模型.html">成熟度模型</a></li><li><a href="/wiki/人机团队.html">人机团队</a></li><li><a href="/wiki/生产部署.html">生产部署</a></li><li><a href="/wiki/定时部署.html">定时部署</a></li><li><a href="/wiki/研究预览.html">研究预览</a></li><li><a href="/wiki/现场演示.html">现场演示</a></li><li><a href="/wiki/业务拓展代表.html">业务拓展代表</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-9" style="color:inherit;text-decoration:none;flex:1">产品线与功能</a><span>4</span></summary><ul><li><a href="/wiki/Claude-平台.html">Claude 平台</a></li><li><a href="/wiki/Claude-Cowork.html">Claude Cowork</a></li><li><a href="/wiki/Claude-Tag.html">Claude Tag</a></li><li><a href="/wiki/Claude-托管智能体.html">Claude 托管智能体</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-10" style="color:inherit;text-decoration:none;flex:1">行业与场景</a><span>6</span></summary><ul><li><a href="/wiki/商务智能体.html">商务智能体</a></li><li><a href="/wiki/对话式-AI.html">对话式 AI</a></li><li><a href="/wiki/自助式数据分析.html">自助式数据分析</a></li><li><a href="/wiki/金融服务.html">金融服务</a></li><li><a href="/wiki/遗留系统迁移.html">遗留系统迁移</a></li><li><a href="/wiki/商家智能体.html">商家智能体</a></li></ul></details></div>
+    <div class="group"><div class="glabel">中文译文</div><details open><summary><a href="/read/index.html#articles" style="color:inherit;text-decoration:none;flex:1">文章</a><span>144</span></summary><ul><li><a href="/read/articles/building-always-on-agents.html">构建常驻智能体</a></li><li><a href="/read/articles/claude-tag-guide-for-startups.html">面向初创企业的 Claude Tag 指南</a></li><li><a href="/read/articles/how-curative-is-building-a-national-provider-network-with-agents-on-claude.html">Curative 如何借助 Claude 上的智能体构建全国医疗服务提供方网络</a></li><li><a href="/read/articles/safely-scaling-multi-agent-teams-with-fable-5-2.html">使用 Claude Fable 5.2 安全扩展多智能体团队</a></li><li><a href="/read/articles/which-claude-model-should-you-build-with.html">该用哪个 Claude 模型来构建？</a></li><li><a href="/read/articles/how-to-manage-costs-and-demonstrate-roi-for-claude-code-on-google-cloud.html">在 Google Cloud 上管理 Claude Code 的成本并展示投资回报</a></li><li><a href="/read/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop.html">构建智能体：何时将子智能体折叠进主智能体循环</a></li><li><a href="/read/articles/redesigning-source-control.html">在 Anthropic 重新设计源代码管理</a></li><li><a href="/read/articles/how-an-anthropic-japan-business-development-representative-runs-his-day.html">Anthropic 日本的一位 BDR 如何用 Claude Managed Agents 度过一天</a></li><li><a href="/read/articles/solving-code-review-at-anthropic.html">Claude Code 团队如何进行代码审查</a></li><li><a href="/read/articles/building-effective-agent-automations.html">构建高效的智能体自动化</a></li><li><a href="/read/articles/automating-eval-design-and-hillclimbing.html">用 Claude 自动化评估设计与爬山优化</a></li><li><a href="/read/index.html#articles" style="color:var(--faint)">查看全部 144 篇 →</a></li></ul></details><details><summary><a href="/read/index.html#guides" style="color:inherit;text-decoration:none;flex:1">指南</a><span>14</span></summary><ul><li><a href="/read/guides/the-ai-investment-firm.html">AI 投资公司</a></li><li><a href="/read/guides/claude-science-product-guide.html">Claude Science 产品指南</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide-for-life-sciences.html">生命科学企业 AI 转型指南</a></li><li><a href="/read/guides/claude-cowork-product-guide.html">Claude Cowork 产品指南</a></li><li><a href="/read/guides/zero-trust-for-ai-agents.html">AI 智能体的零信任</a></li><li><a href="/read/guides/the-founders-playbook-building-an-ai-native-startup.html">创始人实战手册：打造 AI 原生初创公司</a></li><li><a href="/read/guides/deploying-claude-across-your-organization.html">在整个组织内部署 Claude：Anthropic 如何使用 Cowork</a></li><li><a href="/read/guides/the-code-modernization-playbook.html">代码现代化实战手册</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide-for-retail.html">零售企业 AI 转型指南</a></li><li><a href="/read/guides/the-complete-guide-to-building-skills-for-claude.html">构建 Claude Skills 完整指南</a></li><li><a href="/read/guides/building-effective-ai-agents.html">构建高效的 AI 智能体：架构模式与实现框架</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide.html">企业 AI 转型指南</a></li><li><a href="/read/index.html#guides" style="color:var(--faint)">查看全部 14 篇 →</a></li></ul></details><details><summary><a href="/read/index.html#webinars" style="color:inherit;text-decoration:none;flex:1">网络研讨会</a><span>16</span></summary><ul><li><a href="/read/webinars/build-agents-with-claude-platform-on-google-cloud.html">在 Google Cloud 上使用 Claude 模型构建智能体</a></li><li><a href="/read/webinars/claude-for-nonprofits-a-staff-guide-to-making-claude-useful-on-day-one.html">Claude for Nonprofits：让 Claude 在第一天就发挥作用的员工指南</a></li><li><a href="/read/webinars/unified-claude-what-it-means-for-admins.html">统一版 Claude：对管理员意味着什么</a></li><li><a href="/read/webinars/building-claude-commerce-agents.html">构建 Claude 商业智能体</a></li><li><a href="/read/webinars/claude-code-maximizing-value.html">最大化 Claude Code 的价值</a></li><li><a href="/read/webinars/claude-on-vertex-ai.html">在 Vertex AI 上使用 Claude 构建高级智能体能力</a></li><li><a href="/read/webinars/claude-code-service-delivery.html">面向服务交付的 Claude Code：向 Claude Code 负责人 Boris Cherny 学习</a></li><li><a href="/read/webinars/claude-code-for-financial-services-boris-cherny.html">面向金融服务业的 Claude Code：向 Claude Code 负责人 Boris Cherny 学习</a></li><li><a href="/read/webinars/building-with-claude-in-europe-agent-fundamentals.html">在欧洲使用 Claude 构建：智能体基础</a></li><li><a href="/read/webinars/agent-skills-transform-claude-from-assistant-to-specialized-agent.html">Agent Skills：将 Claude 从助手转变为专用智能体</a></li><li><a href="/read/webinars/deloitte-code-modernization.html">将遗留系统转化为战略资产：借助 AI 实现代码现代化</a></li><li><a href="/read/webinars/claude-code-best-practices-lightspeed.html">Claude Code 最佳实践：来自 Lightspeed 投资组合公司的高级用户洞见</a></li><li><a href="/read/index.html#webinars" style="color:var(--faint)">查看全部 16 篇 →</a></li></ul></details></div>
+    <div class="group"><div class="glabel">仓库</div>
+      <details><summary><a href="/en/index.html" style="color:inherit;text-decoration:none;flex:1">英文原文快照</a></summary></details>
+      <details><summary><a href="https://github.com/yibie/claude-best-practices-zh" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;flex:1">GitHub 仓库 ↗</a></summary></details>
+    </div>
+  </nav>
+</aside>
+<main>
+  <div id="readbar"><i></i></div>
+  <div class="topbar">
+    <input id="q" type="search" placeholder="搜索概念与文章…" autocomplete="off"/>
+    <span class="meta">100 概念 · 173 译文</span>
+    <div class="fontctl" role="group" aria-label="字号">
+      <button type="button" data-fs="-1" title="减小字号">A−</button>
+      <button type="button" data-fs="0" title="默认字号">A</button>
+      <button type="button" data-fs="1" title="放大字号">A+</button>
+    </div>
+    <div class="theme-slot"></div>
+    <div id="hits"></div>
+  </div>
+  <div class="doc-layout"><article class="doc">
+          <div class="meta-line">
+            <span class="tag">文章</span>
+            <span>2026-05-27</span>
+            <span>25 分钟</span>
+            
+            <a href="https://claude.com/resources/articles/using-llms-to-secure-source-code" target="_blank" rel="noopener">原文 ↗</a>
+            <a href="/en/articles/using-llms-to-secure-source-code.html">English</a>
+
+          </div>
+          <h1>使用 LLM 保护源代码安全</h1>
+          <p class="doc-sub">Using LLMs to secure source code</p>
+          <p>模型能力正在快速且不均衡地进步。我们一直<a href="https://www.anthropic.com/glasswing">与安全团队合作</a>，在他们自己的代码和开源软件中寻找并修复漏洞，这项工作让我们更好地理解了如何使用模型来保护源代码安全。<strong>我们的主要结论是：发现漏洞如今很容易并行化，瓶颈已经转移到验证、分类和修复上</strong>。</p>
+<p>为了说明这种差距，作为我们<a href="https://www.anthropic.com/research/glasswing-initial-update">自身扫描</a>开源软件工作的一部分，截至 2026 年 5 月 22 日，我们已披露 1,596 个漏洞。据我们所知，其中 97 个已被修复。</p>
+<p>本指南将介绍如何与 Claude Opus 协作构建威胁模型、在你的代码库中发现漏洞，然后验证、分类并修复它们。虽然我们并非掌握所有答案，但会分享各团队如何扩展发现规模，以及在后续阶段哪些做法有帮助。<em>立即从<a href="https://github.com/anthropics/defending-code-reference-harness">配套仓库</a>开始</em>，其中包含用于交互式工作流的 Skills（技能）以及用于自主扫描的演示执行框架（harness）；阅读时我们会指出实现每个步骤的 Skill。</p>
+<h2 id="h-1"><strong>发现与修复循环</strong></h2>
+<p>发现并修复漏洞最多的团队，最终都收敛到现有最佳实践的一种变体上。我们将其提炼为六个步骤：</p>
+<ol>
+<li><strong>威胁模型：</strong> 在开始扫描之前，先确定什么算作漏洞。</li>
+<li><strong>沙箱：</strong> 构建沙箱环境，隔离智能体并验证漏洞可利用性。</li>
+<li><strong>发现：</strong> 让模型在你的源代码中寻找漏洞。</li>
+<li><strong>验证：</strong> 独立确认哪些发现确实可利用。</li>
+<li><strong>分类：</strong> 对发现去重、评定严重程度，并确定修复优先级。</li>
+<li><strong>修复：</strong> 应用修复，确认漏洞已被消除，并搜索变体。</li>
+</ol>
+<p>在威胁建模和沙箱上的一次性投入，为防御者的循环提供动力——这是一个由发现、验证、分类和修复组成的重复循环——其中瓶颈不是发现漏洞，而是发现之后的一切工作。</p>
+<p>前两个步骤——构建威胁模型和沙箱——是循环其余部分的准备工作。这些通常每个代码库做一次，并在底层系统发生变化时重新审视。接下来的四个步骤是你要针对源代码运行的循环：发现、验证、分类和修复。</p>
+<p>对代码库的首次运行通常发现的漏洞数量最多。后续运行往往发现的漏洞更少——但通常更复杂——因为较简单的漏洞已在之前的运行中被修复。不过，不要指望第 <em>n</em> 次运行就没有新发现。模型具有随机性，大型代码库可能有一条长尾漏洞，即使代码未变也会持续零星出现。</p>
+<p>在代码库的第一次迭代中，你应该多次运行该循环，根据净新增发现的数量以及你对该系统的风险容忍度来决定何时停止。在第一次迭代之后，继续扫描：（1）定期扫描，或（2）每当代码发生实质性变化时扫描。</p>
+<p>接下来，我们将详细讲解每个步骤，解释它为何重要、产出什么，以及如何实现。</p>
+<h2 id="h-2"><strong>1. 威胁模型：定义什么算作漏洞</strong></h2>
+<p>误报最常见的原因是模型对你的信任边界缺乏良好理解。模型可能将代码标记为存在漏洞，因为它假设客户端可能发送损坏的值，或攻击者可能控制配置，而这些输入在你的环境中实际上是_受信任的_。反过来，模型可能假设一个面向互联网的服务仅限内部使用，从而漏报真实漏洞。在这两种情况下，模型对威胁模型的理解有误，而非代码有误。</p>
+<blockquote>
+<p>“一个团队注意到其发现中的一个模式：模型在拥有完善记录的威胁模型、系统设计文档、需求和约束的系统上表现最好。当威胁模型定义清晰时，模型的发现‘有 90% 的情况下是可利用的’。”</p>
+</blockquote>
+<p>你可以与 Claude 分两步构建威胁模型：</p>
+<p><strong>首先，从代码、文档和漏洞历史中引导生成。</strong> 把你会交给一位新入职安全工程师第一天的材料喂给模型：架构文档、wiki、入口点、git 历史和过往漏洞。这有助于克服仅从代码推断隐性知识、权衡和设计决策的挑战。然后，让模型创建一个包含系统上下文、资产、入口点和信任边界的威胁模型。最后，让模型对过往缺陷进行聚类，并列出相关的漏洞类别。确保威胁模型记录了你关心和不关心哪些漏洞，以及原因。</p>
+<blockquote>
+<p>“一个团队审查了数百个过往 CVE 和安全修复提交，将它们提炼为‘缺陷形态’提示，并向模型提出两个问题：修复是否完整，以及是否已应用到其他所有地方？他们在一小时内发现了三个可利用的问题。正如他们所说：‘“过去人们利用过什么”有时比“在这个代码库中帮我找漏洞”更容易成为通往成功的捷径。’”</p>
+</blockquote>
+<p><strong>其次，让模型采访一位熟悉该系统的人。</strong> 可以考虑 <a href="https://github.com/adamshostack/4QuestionFrame">Shostack 的四个问题</a>：<em>我们在构建什么？可能出什么问题？我们正在如何应对？我们做得怎么样？</em> 先运行引导生成步骤，这样受访者不必从零开始。这样，他们不必花数小时研究并从零构建威胁模型，而是可以从草稿开始。虽然采访步骤是可选的，但它增加了模型无法从代码或文档中获得的上下文，从而改进威胁模型。</p>
+<p>一些实践可以带来很大差别：</p>
+<ul>
+<li><strong>考虑依赖项的安全策略。</strong> 许多开源项目会发布此类策略。例如，vLLM 的 <a href="https://docs.vllm.ai/en/latest/usage/security.html"><code>security.md</code></a>、SQLite 的<a href="https://www.sqlite.org/security.html">“Defense Against the Dark Arts”</a>以及 <a href="https://github.com/ImageMagick/ImageMagick/security/policy">ImageMagick 的安全策略</a>。你的威胁模型应直接考虑它们，而不是从零重建策略。</li>
+<li><strong>明确什么是受信任的。</strong> 如果你信任配置文件或已认证的客户端，请在威胁模型中记录这一点。这些假设有助于将不可利用的缺陷与实际漏洞利用区分开来。</li>
+<li><strong>随代码包含一个 <code>THREAT_MODEL.md</code>。</strong> 将其放在仓库中，并随代码变化更新。发现智能体随后可以在搜索前阅读它，跳过已知的非问题。</li>
+</ul>
+<p>你将在两个地方使用威胁模型。在发现阶段，作为范围界定：划分代码、确定目标优先级，并跳过范围之外的内容。这有助于处理你无法完全扫描的大型代码库。在分类阶段，作为过滤器：在广泛扫描之后，使用威胁模型更好地校准严重程度，使其符合你的系统和环境。</p>
+<blockquote>
+<p>“一个团队在扫描一个大型项目时误报率达到 40%，并深入调查了原因。这些发现是可复现的，PoC 也证明了可利用性。但拥有该代码的开发团队将其视为误报而驳回，因为这些缺陷不符合项目的威胁模型。另一个团队的首席信息安全官（CISO）一语中的：‘[模型]对代码有良好的上下文，但对我们没有良好的上下文。’”</p>
+</blockquote>
+<p><strong>试试 <a href="https://github.com/anthropics/defending-code-reference-harness/tree/main/.claude/skills/threat-model">threat-model Skill</a>。</strong> 它涵盖本节描述的两个步骤——<code>bootstrap</code> 从你的代码、CVE 和 git 历史中推导出草稿，interview 则通过 Shostack 的四个问题引导系统负责人完善它。输出是一个 <code>THREAT_MODEL.md</code> 文件，用于发现和分类步骤。</p>
+<h2 id="h-3"><strong>2. 沙箱：安全运行智能体并验证可利用性</strong></h2>
+<p><strong>沙箱的一个目的是保护你的系统。</strong> 为了让模型能够安全、自主地运行，你需要一个强大的隔离层。没有它，智能体可能超出目标范围，做出意料之外的事情。</p>
+<blockquote>
+<p>“一个团队告诉模型它没有网络访问权限——而实际上它有——模型发现它仍然可以从 GitHub 获取内容。另一个团队观察到智能体在扫描中途回答了一个 GitHub issue。这两个行为都不是恶意的，但都表明需要通过代码和配置来强制执行约束。”</p>
+</blockquote>
+<p>让隔离程度与你的威胁模型相匹配。容器对于阅读代码的发现智能体来说足够了，但要在 microVM（如 Firecracker）或完全锁定了出站流量的完整 VM 中运行目标及其 PoC，这样任何东西都无法触及你的生产系统。并且绝不要让凭据（<code>~/.aws</code>、<code>~/.ssh</code>、<code>.env</code>）对智能体可用。</p>
+<p>仅在设置沙箱时给予网络访问权限。拉取依赖项、构建、安装工具、部署目标，并运行现有测试以确认一切正常。然后，对环境做快照并移除其网络访问权限。在扫描期间，仅允许发往模型 API 的流量，并通过本地代理路由。在每次运行开始时加载快照，使每次扫描都从相同的干净状态开始。</p>
+<p><strong>沙箱的另一个目的是证明可利用性。</strong> 在静态扫描期间，模型阅读代码并推测什么可能出问题，但它无法测试某条路径是否可达，或是否存在补偿性控制。因此，模型可能标记出你实际上并不关心的、不可利用的代码正确性缺陷。当团队构建了一个沙箱，让智能体能够编译代码、运行测试并引爆概念验证时，不可利用的发现显著减少。</p>
+<blockquote>
+<p>“一个进攻性安全团队构建了一个执行框架（harness），为智能体提供测试台，并采用简单的验证规则：只有当智能体能够构建概念验证并在测试台上运行时，才算真正的阳性。他们六周后的评估是：‘最大的效能杠杆是给模型提供测试台、实时系统和运行 PoC 的能力。’”</p>
+</blockquote>
+<p>构建沙箱时，尽可能固定一切，使每次运行都在相同环境中使用相同代码：镜像标签、提交 SHA、依赖项和构建命令。缓存本地副本，使构建无需网络，并力求容器持久化，以便多个测试循环可以直接加载它。</p>
+<blockquote>
+<p>“一个团队的扫描标记了一个漏洞，结果发现这是智能体下载了旧版本库而非实际部署版本所导致的副产品。一位工程师阅读了记录，发现正在下载的是不同的依赖项，从而发现了这一点。他们现在构建 Docker 容器时，将依赖项固定为与生产环境匹配，这样发现智能体和验证智能体操作的就是攻击者会面对的相同产物。”</p>
+</blockquote>
+<p>构建足够忠实于生产环境的沙箱很重要。排除依赖项（如队列或数据存储）可能导致漏报生产环境中可能存在的缺陷。反过来，忽略生产防御措施（如 WAF 或认证网关）会导致模型报告你的生产环境已经缓解的不可利用发现。</p>
+<p>尽管如此，如果由于云依赖、数据存储或其他现实复杂性而无法构建有代表性的沙箱，请从发现步骤（见下文）开始。你不一定需要在沙箱中运行 PoC。前沿模型擅长仅通过分析源代码来发现漏洞。包括我们自己在内的多个团队都发现这很有效。权衡在于验证阶段，没有运行中的目标，我们无法用 PoC 证明发现，因此要为验证预留更多时间。你也可以稍后投资沙箱，等发现的数量足以证明其合理性时再做。</p>
+<p><strong>参考<a href="https://github.com/anthropics/defending-code-reference-harness/tree/main/harness">执行框架 <code>README.md</code></a> 了解参考沙箱。</strong> 在此实现中，智能体和目标运行在 gVisor 隔离的容器中，出站流量锁定到模型 API。目标从固定到特定提交的 Dockerfile 构建，由 <a href="https://github.com/anthropics/defending-code-reference-harness/blob/main/scripts/setup_sandbox.sh"><code>setup_sandbox.sh</code></a> 处理设置阶段。</p>
+<h2 id="h-4"><strong>3. 发现：提供丰富的上下文、更短的提示词和有用的工具</strong></h2>
+<p>让发现智能体能够按需加载上下文，例如威胁模型、架构文档和过往扫描结果。当智能体理解你的信任边界以及系统实际如何部署时，它就能更好地识别你系统特有的漏洞。</p>
+<p>我们发现，前沿模型在发现阶段受益于越来越简单的提示词。与直觉相反，更具规定性的提示词会让发现效果变差——冗长的检查清单往往会降低模型的创造力，产生更少的新颖缺陷。以下是一些在发现阶段有帮助的提示技巧：</p>
+<ul>
+<li><strong>提供目标和上下文。</strong> 说明“为什么”和“是什么”——为什么扫描、什么样的发现才算重要、正在扫描什么系统——把“如何扫描漏洞”留给模型。前沿模型在安全任务上越来越擅长，过度规定可能会限制它们尝试的范围。</li>
+<li><strong>尝试要求特定的漏洞类别。</strong> 如果你想聚焦于由过往 CVE 或代码库语言引导的特定类型漏洞，就明确说出来。描述该漏洞类别、它的作用以及它通常存在于何处，以便模型能在你的代码库中识别它。</li>
+<li><strong>定义输出。</strong> 要求提供带有预定义字段的结构化报告，并安排字段顺序，使模型的推理建立在每个字段之上。示例字段包括理由、发现、影响、严重程度等。包含一个退出机制，让模型可以针对弱发现提前退出。</li>
+</ul>
+<p>给模型提供搜索和阅读代码库的工具，例如 grep、glob 等。还要让模型使用你团队可能使用的安全专用工具，例如 SAST 扫描器或模糊测试器。询问模型特定任务需要哪些工具，并提供它们。最后，让模型按需构建工具：近期的前沿模型越来越擅长编写它们所需的工具。</p>
+<blockquote>
+<p>“除了源代码，一个渗透测试团队还给发现智能体提供了发送请求、检查响应和查询流量日志的工具。结果，智能体无需猜测某条路径是否可达，可以在进行过程中针对运行中的应用测试每个候选，将其真阳性率提高到接近 100%。”</p>
+</blockquote>
+<p>让模型先对系统做一遍梳理，以划分搜索空间，例如按攻击面、端点或组件划分。然后，将这些分区喂给并行的发现智能体，使它们不会收敛到相同的浅层缺陷。最后，运行一次系统级梳理，将分区级发现作为上下文来搜索漏洞。</p>
+<blockquote>
+<p>“试图暴力破解发现的团队很快遇到了收益递减。一个团队说：‘我们最初只是尝试水平扩展并发送更多智能体，但看到了有限的回报。’另一个团队增加了关注区域和并行智能体的数量，得到了‘大量问题’，其中大多数彼此重复。”</p>
+</blockquote>
+<p>如果你有运行目标的沙箱，请让发现智能体为发现构建 PoC，例如脚本、导致崩溃的输入或失败的测试。构建 PoC 有助于智能体迭代并确定发现，而产物为验证智能体提供了具体证据来评估。尽管如此，智能体无法复现的发现仍然可以报告，标记为未证实，以保持高召回率。</p>
+<p><strong><a href="https://github.com/anthropics/defending-code-reference-harness/tree/main/.claude/skills/vuln-scan"><code>vuln-scan</code> Skill</a></strong> 在此阶段很有帮助。它读取你的 <code>THREAT_MODEL.md</code>，将目标划分为关注区域，并为每个区域分派并行的审查智能体。输出是结构化发现，供后续步骤直接使用。</p>
+<h2 id="h-5"><strong>4. 验证：过滤掉不可利用的发现</strong></h2>
+<p>发现优化的是召回率；验证优化的是_精确率_。换句话说，发现应尽可能多地找到漏洞——即使是不太可能的漏洞——而验证应排除实际上不可利用的发现。当智能体试图在同一步骤中同时做_两件事_时，它可能会自我审查，排除可利用的真阳性。我们吃过这个苦头：让发现智能体同时验证发现，导致它们过滤掉了单独的验证步骤本会确认的真阳性。</p>
+<p>验证智能体应独立于发现智能体。在没有共享文件系统或对话历史的全新容器中运行验证器。如果验证器接触到发现智能体的推理，它可能只是同意而不是测试该主张。因此，只给验证器（1）概念验证或书面发现，以及（2）代码库，以便它可以搜索发现者遗漏的缓解措施（例如上游验证、认证网关、类型约束或不可达代码）。</p>
+<p>如果单次验证仍让太多不可利用的发现通过，尝试运行多个独立的验证器。它们可以考虑不同角度或使用不同模型运行。然后，采取多数投票。还可以考虑设置一个单独的裁判来决定发现智能体和验证智能体结果之间的取舍。</p>
+<p>提示验证智能体去证伪发现智能体的发现。让验证器假设每个发现都是误报，并寻找该发现错误的理由。包含明确的标准，供验证智能体判断发现是否为真阳性。当发现智能体的输出不包含 PoC 时，这一点最为重要。目标是尽可能排除不可利用的发现，以减少人工审查的工作量。</p>
+<blockquote>
+<p>“在我们合作过的团队中，添加对抗性验证器大致将发现阶段的不可利用发现率减半。要求验证器同时构建确认漏洞利用的概念验证，将误报率降至接近零。这两个步骤共同显著减少了下游的分类和修复负担。”</p>
+</blockquote>
+<p>如果你能在沙箱中充分复现生产环境（见步骤 2），请提示验证智能体构建并执行可复现的概念验证（PoC）。如果 PoC 有效，你可以断定该发现可利用。注意反过来并不成立——未能生成有效的 PoC 并不能证明是误报。</p>
+<blockquote>
+<p>“一个扫描开源软件包的团队构建了一个帮助闭环的验证步骤：扫描软件包、生成概念验证，然后部署一个使用该软件包并触发 PoC 的模拟应用。他们的看法是：‘验证是最大的瓶颈，而 PoC 就是验证。’”</p>
+</blockquote>
+<h2 id="h-6"><strong>5. 分类：按根本原因去重，按前置条件和影响排序</strong></h2>
+<p>验证确认发现可利用，而分类评估修复优先级。以前，当发现需要更多精力时，发现缺陷的工程师也负责分类。如今，模型能在午饭前找到上百个候选，分类已成为瓶颈。</p>
+<p>恰当的分类有助于防止告警疲劳。如果你提交太多重复或严重程度虚高的缺陷，产品工程师可能会不再阅读它们，即使是需要立即修复的也不例外。开源维护者尤其可能被未分类的发现淹没，因为他们会收到来自许多依赖其软件的不同用户的报告。</p>
+<blockquote>
+<p>“多个团队分享了同样的教训：如果我们给产品工程师发送一堆发现，其中大多数不可利用，他们就会对报告失去信任并放弃。他们还会优先处理严重和高危发现，以避免让下游工程师不堪重负。其他团队通过让模型处理现有积压——来自先前扫描器、先前模型、漏洞赏金接收的未解决发现——在几天内清理了数百个陈旧条目，从而取得了成功。”</p>
+</blockquote>
+<p>要对发现去重，考虑根本原因。扫描器通常会在多个调用点标记同一个缺陷，或报告单一根本原因的多个症状。这里有一个实用方法：首先，使用廉价的确定性处理：同一文件、同一类别、漏洞行号彼此相差十行以内。然后，让模型对剩余项应用定性规则：</p>
+<ul>
+<li><strong>视为重复</strong>：同一根本原因的不同表述；同一漏洞在多个调用点被报告；缺失的全局保护（如认证检查）按端点分别报告；或同一路径中标记的原因及其后果。</li>
+<li><strong>视为不同</strong>：同一文件中的不同漏洞类别；不同变量到达不同汇聚点；一个辅助函数内的两个独立缺陷；两个端点上相同的缺失检查，但各自需要自己的修复。</li>
+</ul>
+<p>如果你的执行框架为每个发现生成 PoC 和补丁，另一种去重方法是检查一个发现的补丁是否也解除了其他发现的 PoC。</p>
+<p>去重后，根据以下方面评定每个发现的严重程度：</p>
+<ul>
+<li><strong>可达性。</strong> 攻击者能否从真实入口点到达此代码，还是只能从内部代码和端点到达？</li>
+<li><strong>攻击者控制。</strong> 不可信输入是否完整到达汇聚点，还是上游有东西对其进行了净化或约束？</li>
+<li><strong>前置条件。</strong> 缺陷触发需要具备什么条件：非默认设置、特定功能标志、攻击者必须命中的狭窄时间窗口？</li>
+<li><strong>认证。</strong> 未认证的攻击者能否触发它，还是需要已登录用户或管理员？</li>
+<li><strong>读与写。</strong> 攻击者只能读取数据，还是也能修改数据？</li>
+<li><strong>影响范围。</strong> 如果 PoC 触发，谁受影响？一个用户还是所有用户，一个租户还是整个平台，用户态还是内核？</li>
+</ul>
+<p>要将评分标准转化为分数，让模型在分配严重程度之前先写出对每个问题的回答。先梳理证据可以防止模型锚定在缺陷类别上（“SQL 注入，所以是严重”），然后为了匹配而抬高严重程度。作为起点：零前置条件且未认证的远程访问是严重或高危。一两个前置条件，或需要认证的路径，是中危。三个或更多，或仅限本地，是低危。根据你的系统调整阈值。</p>
+<p>模型可能因为上下文不足而抬高严重程度。它们可能不知道攻击者实际控制哪些输入，或者看不到补偿性控制。前者的一个例子：SQL 注入如果由未认证请求触发则是严重的，但如果由仅管理员可用的配置文件触发则不是问题。对于后者，阻止漏洞利用的上游 WAF 或认证可能仅从源代码中看不到。</p>
+<p>解决方案是在分类期间提供威胁模型，告诉模型你在系统中关心和不关心哪些类型的漏洞。例如，澄清“我们信任已认证的客户端”可以简化或消除一整类严重问题。</p>
+<blockquote>
+<p>“一个团队发现，除非有可验证的依据，或对某事物是否属于威胁模型的预期有更多上下文，模型往往过度自信。他们的解决办法是给分类智能体提供与发现智能体相同的威胁模型。”</p>
+</blockquote>
+<p><strong>试试 <a href="https://github.com/anthropics/defending-code-reference-harness/tree/main/.claude/skills/triage"><code>triage</code> Skill</a>。</strong> 它同时进行验证和分类：对每个发现进行多轮投票验证、跨运行去重，并按推导出的可利用性重新排序。输出是一份简短、排序、有归属的列表，而不是原始堆砌。</p>
+<h2 id="h-7"><strong>6. 修复：闭环并为下一轮改进上下文</strong></h2>
+<p>修复是你闭环并修复漏洞的地方。它还有助于根据已验证的发现改进威胁模型——更新需要更多审查的信任边界或组件——并将过往发现作为下一次扫描的上下文。每个循环都会强化代码库，并使下一次扫描信息更充分。</p>
+<p>在修复之前，编写一个在现有代码下会失败的新测试。然后，实施修复并确认同一测试现在通过，且没有破坏其他任何东西。（是的，这是测试驱动开发）。如果你不添加测试，修复可能会悄悄回归，而且事后很难证明该缺陷是真实的。</p>
+<blockquote>
+<p>“一位渗透测试人员发现他们生成的补丁不一致——有些好，有些坏——直到执行框架告诉模型通过针对已修复代码重新运行概念验证来验证补丁。通过给模型提供可迭代的反馈，补丁质量大幅提升，节省了人工审查时间。”</p>
+</blockquote>
+<p>模型可能只狭隘地处理特定调用点的发现，而不是根本原因。简单地提示模型识别并修复根本原因可能很有效。然后，让模型在两个层面寻找变体：（1）相同模式，即其他地方存在其他调用点或同一缺陷代码的副本；（2）相同类别，即存在一个 SQL 注入漏洞的代码库往往有更多 SQL 注入漏洞。用已验证的发现和补丁更新威胁模型以闭环。</p>
+<p>在发布补丁之前，运行对抗性检查。让一个新的发现智能体以攻击者身份探查补丁，以确认补丁是全面的。然后，简化生成的补丁，以处理过于侵入性的补丁。最小化补丁更易于审查，也更不可能引入新缺陷。提示要求做出修复根本原因的最小改动——不重构、不顺带清理、不重新格式化。</p>
+<blockquote>
+<p>“一个团队关于他们最常见的补丁失败：‘推荐的补丁往往尽可能严格，以至于会破坏与其他服务的连接。它能解决问题，但会破坏让服务正常工作的依赖关系。’”</p>
+</blockquote>
+<p>你可以通过一系列检查来验证每个补丁，从最廉价的开始：</p>
+<ol>
+<li><strong>构建。</strong> 补丁编译通过，新测试通过。</li>
+<li><strong>尝试复现。</strong> 原始 PoC 应停止工作。这能捕获无效补丁。</li>
+<li><strong>检查回归。</strong> 原始测试套件仍然通过。这能捕获损坏或过度严格的补丁。</li>
+<li><strong>重新攻击。</strong> 一个新的发现智能体运行对抗性检查。这能捕获不完整的补丁。</li>
+</ol>
+<p>最后，虽然模型可以编写补丁，但仍需人类负责。生成的补丁可能以可预测的方式失败——修复症状而非根本原因、阻止合法输入，或移除对依赖服务的访问。目标是尽可能验证每个补丁，使人工审查所需精力更少。目标是帮助开发团队专注于模型可能不了解的细微之处（例如即将到来的变更、代码风格），同时只需最少的审查和补丁更新。</p>
+<p><strong>试试 <a href="https://github.com/anthropics/defending-code-reference-harness/tree/main/.claude/skills/patch"><code>patch</code> Skill</a>。</strong> 它消费分类输出，为每个发现生成候选差异，并由独立的审查智能体检查每一个。</p>
+<h2 id="h-8"><strong>开始使用</strong></h2>
+<p>试着自己运行这个循环。克隆 <a href="https://github.com/anthropics/defending-code-reference-harness"><code>defending-code-reference-harness</code></a>，并在 Claude Code 中运行 <code>/quickstart</code>。它会引导你完成一个交互式工作流，从威胁建模到扫描再到分类，针对一个演示目标。该仓库还包含一个自主执行框架和一个 /customize Skill，用于为你的环境更新执行框架。</p>
+<p>然后，在你自己的代码上运行它。选择一个服务或软件包。从代码和文档引导生成威胁模型，并完成采访。投入精力构建你环境的沙箱。扫描。用独立的智能体验证发现。根据你的标准分类，并审查所有评为高危及以上的项。修复。然后定期重新扫描。</p>
+<p>你的第一次扫描会暴露比你预期更多的发现。大多数需要验证和分类。在预算更多扫描之前，先为扫描_之后_的流水线做预算。</p>
+<p>一些你可能会觉得有用的资源：</p>
+<ul>
+<li><a href="https://www.anthropic.com/product/security">Claude Security</a>：Anthropic 用于智能体式漏洞检测和修复的托管产品。</li>
+<li><a href="https://github.com/anthropics/defending-code-reference-harness"><code>defending-code-reference-harness</code></a>：配套仓库，包含用于交互式工作流的 Skills 以及用于自主运行的演示执行框架。</li>
+<li><a href="https://github.com/anthropics/claude-code-security-review"><code>claude-code-security-review action</code></a>：GitHub action，让 Claude 在每个拉取请求（PR）上担任安全审查员。</li>
+<li><a href="https://platform.claude.com/cookbook/tool-use-threat-intel-enrichment-agent">Threat Intelligence Enrichment Agent</a>：构建智能体以根据威胁情报源丰富入侵指标的 Cookbook。</li>
+<li><a href="https://platform.claude.com/cookbook/claude-agent-sdk-06-the-vulnerability-detection-agent">Vulnerability Detection Agent</a>：构建智能体以构建威胁模型、扫描漏洞并将发现分类为结构化报告的 Cookbook。</li>
+</ul>
+<h2 id="h-9"><strong>展望未来</strong></h2>
+<p>我们相信，模型在代码中<a href="https://red.anthropic.com/2026/exploit-evals">发现和利用漏洞</a>正变得越来越容易。因此，我们作为防御者的工作，是在对手利用之前发现并修复我们代码中的漏洞。一些团队甚至已将他们的执行框架连接到事件：漏洞赏金报告触发自动变体分析，安全审查触发扫描并附上候选发现，或已验证的漏洞更新静态分析工具以防止未来再次发生。</p>
+<p>这项工作至关重要且风险很高。但如果做得好，它是一场更大、更有希望的转变的开端——我们将_能够_在攻击者利用漏洞之前发现并修复它们。</p>
+<p>如果你想与我们网络安全方面的工作保持联系，请<a href="https://claude.com/form/cybersecurity-mailing-list"><strong>在此</strong></a>注册我们的邮件列表。</p>
+<h2 id="h-10"><strong>致谢</strong></h2>
+<p>由 Eugene Yan 和 Henna Dattani 撰写，Michael Molash、Abel Ribbink、Justin Young、Ben Morris、David Dworken 和 Hasnain Lakhani 亦有贡献。本工作借鉴了我们在 Anthropic 使用模型进行安全工作的经验，以及合作伙伴和客户分享的宝贵见解，我们对此深表感谢。</p>
+<p>‍</p>
+
+          <section class="rel-block"><h3>本文涉及的概念</h3><div class="rel-chips"><a href="/wiki/沙箱.html">沙箱</a><a href="/wiki/验证.html">验证</a><a href="/wiki/误报.html">误报</a></div></section>
+          <nav class="pager"><a class="pager-cell" href="/read/articles/how-coderabbit-used-claude-to-build-an-agent-orchestration-system.html"><span>← 上一篇</span><b>CodeRabbit 如何用 Claude 构建智能体编排系统</b></a><a class="pager-cell" href="/read/articles/how-anthropics-finance-team-uses-claude-to-shape-the-narrative-behind-the-numbers.html"><span>下一篇 →</span><b>Anthropic 的财务团队如何用 Claude 塑造数字背后的叙事</b></a></nav>
+          <div class="note">本文由模型翻译并经二次校对，产品行为、价格与限制以<a href="https://claude.com/resources/articles/using-llms-to-secure-source-code" target="_blank" rel="noopener">英文原文</a>为准。</div>
+        </article><aside class="toc-rail"><nav class="toc-list"><div class="toc-h">本文目录</div><a href="#h-1" class="">发现与修复循环</a><a href="#h-2" class="">1. 威胁模型：定义什么算作漏洞</a><a href="#h-3" class="">2. 沙箱：安全运行智能体并验证可利用性</a><a href="#h-4" class="">3. 发现：提供丰富的上下文、更短的提示词和有用的工具</a><a href="#h-5" class="">4. 验证：过滤掉不可利用的发现</a><a href="#h-6" class="">5. 分类：按根本原因去重，按前置条件和影响排序</a><a href="#h-7" class="">6. 修复：闭环并为下一轮改进上下文</a><a href="#h-8" class="">开始使用</a><a href="#h-9" class="">展望未来</a><a href="#h-10" class="">致谢</a></nav></aside></div>
+  <footer>原文版权归 Anthropic PBC 所有 · 非官方中文整理 · <a href="https://github.com/yibie/claude-best-practices-zh">GitHub</a></footer>
+</main></div>
+<script src="/theme.js" defer></script>
+<script>
+(function(){
+  var root=document.documentElement;
+  // 字号
+  var FONTS=[15,16,17.5,19];
+  var fs=Number(localStorage.getItem('bp-font')||1)||1;
+  var applyFs=function(v){fs=Math.max(0,Math.min(FONTS.length-1,v));root.style.setProperty('--doc-font',FONTS[fs]+'px');localStorage.setItem('bp-font',String(fs));
+    document.querySelectorAll('.fontctl button').forEach(function(b){b.classList.toggle('on',Number(b.dataset.fs)===0?fs===1:false);});};
+  if(document.querySelector('.doc')) applyFs(fs);
+  document.querySelectorAll('.fontctl button').forEach(function(b){
+    b.addEventListener('click',function(){ var d=Number(b.dataset.fs); applyFs(d===0?1:fs+d); });
+  });
+  // 阅读进度
+  var bar=document.querySelector('#readbar i');
+  if(!bar) return;
+  var main=document.querySelector('main');
+  var scroller=null;
+  var nodes=[document.scrollingElement||document.documentElement];
+  var update=function(){
+    var el=document.scrollingElement||document.documentElement;
+    var max=el.scrollHeight-el.clientHeight;
+    var pct=max>0?Math.min(100,(el.scrollTop/max)*100):0;
+    var doc=document.querySelector('.doc');
+    if(doc){var r=doc.getBoundingClientRect();var top=r.top+el.scrollTop;var h=r.height;var seen=(el.scrollTop+el.clientHeight*0.5-top)/h;pct=Math.max(2,Math.min(100,seen*100));}
+    bar.style.width=pct.toFixed(1)+'%';
+  };
+  document.addEventListener('scroll',update,{passive:true});
+  window.addEventListener('resize',update);
+  update();
+})();
+</script>
+<script>
+const q=document.getElementById('q'),hits=document.getElementById('hits');
+let idx=null,loading=null,timer=null;
+const ensure=async()=>{if(idx)return idx;if(!loading)loading=fetch('/search.json').then(r=>r.json()).then(d=>{idx=d;return d;});return loading;};
+q.addEventListener('input',()=>{clearTimeout(timer);const k=q.value.trim().toLowerCase();
+  if(!k){hits.style.display='none';return;}
+  hits.style.display='block';hits.innerHTML='<a>搜索中…</a>';
+  timer=setTimeout(async()=>{const data=await ensure();
+    const out=data.map(d=>({d,s:d.t.toLowerCase().includes(k)?0:1})).filter(x=>x.s===0||x.d.x.toLowerCase().includes(k)).sort((a,b)=>a.s-b.s).slice(0,18).map(x=>x.d);
+    hits.innerHTML=out.length?out.map(d=>'<a href="'+d.u+'">'+d.t+'<span class="k">'+d.k+'</span></a>').join(''):'<a>没有匹配结果</a>';},120);});
+q.addEventListener('keydown',e=>{if(e.key==='Enter'){const a=hits.querySelector('a[href]');if(a)location.href=a.getAttribute('href');}});
+document.addEventListener('click',e=>{if(!e.target.closest('#hits')&&e.target!==q)hits.style.display='none';});
+</script>
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+const dark = document.documentElement.dataset.theme !== 'light';
+mermaid.initialize({ startOnLoad: true, theme: dark ? 'dark' : 'neutral' });
+document.addEventListener('themechange', () => location.reload());
+</script>
+</body></html>

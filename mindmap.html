@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Claude 最佳实践 · 思维导图</title>
+<script>(function(){try{var c=localStorage.getItem('bp-theme')||'auto';var m=window.matchMedia('(prefers-color-scheme: dark)').matches;var t=c==='auto'?(m?'dark':'light'):c;document.documentElement.dataset.theme=t;document.documentElement.dataset.choice=c;}catch(e){}})();</script>
+<style>
+  :root{--bg:#0d0f13;--bar:rgba(21,25,34,.94);--line:#232a36;--fg:#e8eaed;--muted:#8b93a1;
+    --btn:#1c2230;--btn-line:#2b3444;--btn-fg:#cdd4e0;--code:#f0c674;--code-bg:#1c2230}
+  html[data-theme="light"]{--bg:#f6f5f2;--bar:rgba(255,254,250,.94);--line:rgba(20,22,26,.12);
+    --fg:#15171b;--muted:#5a6068;--btn:#fffefa;--btn-line:rgba(20,22,26,.14);--btn-fg:#3f444b;
+    --code:#a8542e;--code-bg:#ece9e2}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+  #bar{position:fixed;top:0;left:0;right:0;height:46px;display:flex;align-items:center;gap:10px;padding:0 14px;
+       background:var(--bar);border-bottom:1px solid var(--line);z-index:10;font-size:13px;color:var(--muted)}
+  #bar b{color:var(--fg);font-weight:600;margin-right:8px}
+  #bar .sp{flex:1}
+  button{background:var(--btn);border:1px solid var(--btn-line);color:var(--btn-fg);border-radius:8px;
+    padding:5px 11px;cursor:pointer;font-size:12px}
+  button:hover{border-color:#d97757;color:#d97757}
+  #mm{position:fixed;top:46px;left:0;width:100%;height:calc(100vh - 46px);
+      --markmap-text-color:var(--fg);--markmap-circle-open-bg:var(--bg);--markmap-circle-stroke:#4C9AFF;
+      --markmap-code-color:var(--fg);--markmap-code-bg:var(--code-bg);--markmap-a-color:#7aa7ff;--markmap-a-hover-color:#d97757}
+  #mm text{fill:var(--fg) !important}
+  #mm .markmap-foreign, #mm .markmap-foreign *, #mm foreignObject div{color:var(--fg) !important}
+  #mm .markmap-foreign a, #mm .markmap-foreign a *{color:#7aa7ff !important}
+  #mm .markmap-foreign code{color:var(--code) !important;background:var(--code-bg) !important}
+  #mm .markmap-node>circle{fill:var(--bg);stroke-width:2}
+</style>
+</head><body>
+<div id="bar"><b>Claude 最佳实践 · 思维导图</b>
+  <button id="lv1">只看分类</button><button id="lv2">展开一层</button><button id="lvAll">展开全部</button><button id="fit">适应窗口</button>
+  <span class="sp"></span><span style="font-size:11.5px;color:var(--muted)">滚轮缩放 · 拖拽平移 · 点击节点折叠</span>
+  <div class="theme-slot"></div>
+</div>
+<svg id="mm"></svg>
+<script src="/theme.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="https://cdn.jsdelivr.net/npm/markmap-view"></script>
+<script src="https://cdn.jsdelivr.net/npm/markmap-lib/dist/browser/index.js"></script>
+<script type="text/template" id="md">
+# Claude 最佳实践 · 知识地图
+
+## 智能体架构
+### 子代理 <small>30</small>
+#### 智能体编程（用于）
+#### 上下文工程（用于）
+### 智能体 <small>18</small>
+#### Claude Code（属于）
+#### Claude 平台（用于）
+### 智能体工作流 <small>8</small>
+### 动态工作流 <small>7</small>
+### 智能体循环 <small>6</small>
+#### Claude Agent SDK（启用）
+### 智能体框架 <small>5</small>
+#### Claude Agent SDK（依赖）
+### 记忆 <small>4</small>
+### 长时运行智能体 <small>4</small>
+#### Claude Code（用于）
+### 多智能体系统 <small>3</small>
+### 会话 <small>2</small>
+#### Claude 托管智能体（启用）
+### 智能体蓝图 <small>2</small>
+### 任务委派 <small>2</small>
+### 自我改进循环 <small>2</small>
+## Claude Code 与编程
+### Claude Code <small>79</small>
+#### 智能体（属于）
+#### 模型上下文协议（用于）
+### 智能体编程 <small>15</small>
+#### 子代理（用于）
+### Claude Agent SDK <small>12</small>
+#### 智能体循环（启用）
+#### 智能体框架（依赖）
+### 代码审查 <small>3</small>
+### 代码现代化 <small>3</small>
+### 技术债务 <small>3</small>
+### 计划模式 <small>2</small>
+### 合并队列 <small>2</small>
+### 测试驱动开发 <small>2</small>
+### 调试 <small>2</small>
+### 根因分析 <small>2</small>
+## 上下文工程
+### 上下文工程 <small>24</small>
+#### 子代理（用于）
+#### 渐进式披露（属于）
+### 上下文窗口 <small>13</small>
+#### 渐进式披露（解决）
+#### 子代理（解决）
+### 提示工程 <small>10</small>
+### 渐进式披露 <small>9</small>
+#### 技能（启用）
+#### 上下文窗口（解决）
+### CLAUDE.md <small>8</small>
+#### Claude Code（用于）
+### 上下文压缩 <small>7</small>
+### 工具搜索 <small>4</small>
+#### Claude Code（依赖）
+### 上下文 <small>3</small>
+## 工具与扩展
+### 技能 <small>46</small>
+#### 渐进式披露（启用）
+#### 技能创建器（用于）
+### 模型上下文协议 <small>31</small>
+#### Claude Code（用于）
+#### 插件（依赖）
+### 插件 <small>10</small>
+#### Claude Cowork（用于）
+#### 模型上下文协议（依赖）
+### 连接器 <small>7</small>
+#### Claude Cowork（启用）
+### MCP 服务器 <small>7</small>
+#### 模型上下文协议（启用）
+### 钩子 <small>7</small>
+### 插件市场 <small>3</small>
+### 技能创建器 <small>3</small>
+#### 技能（用于）
+### 定时任务 <small>3</small>
+#### Claude Cowork（启用）
+### 程序化工具调用 <small>3</small>
+## 模型与能力
+### 努力等级 <small>8</small>
+#### 验证（启用）
+#### 单任务成本（衡量）
+### Claude Fable 5 <small>7</small>
+### 自适应思考 <small>3</small>
+### 扩展思考 <small>2</small>
+### Claude Opus 5.5 <small>2</small>
+### 前沿模型 <small>2</small>
+## 评估与验证
+### 验证 <small>8</small>
+#### 努力等级（启用）
+### 评估 <small>6</small>
+### 评估框架 <small>5</small>
+### 评分器 <small>2</small>
+## 成本与性能
+### 提示缓存 <small>11</small>
+#### 令牌成本（解决）
+#### Claude Code（启用）
+### 单任务成本 <small>5</small>
+#### 努力等级（衡量）
+### 模型路由 <small>5</small>
+### 令牌成本 <small>5</small>
+#### 提示缓存（解决）
+### 投资回报率 <small>4</small>
+### 顾问策略 <small>3</small>
+### 令牌效率 <small>2</small>
+### 爬山优化 <small>2</small>
+### 快速模式 <small>2</small>
+### 延迟 <small>2</small>
+### 缓存命中率 <small>2</small>
+## 安全与治理
+### 人在回路 <small>10</small>
+### 提示注入 <small>7</small>
+### 护栏 <small>4</small>
+### 沙箱 <small>4</small>
+#### Claude 托管智能体（启用）
+### 自动模式 <small>4</small>
+### 幻觉 <small>4</small>
+### 可观测性 <small>4</small>
+#### Claude 托管智能体（启用）
+### AI治理 <small>4</small>
+### 分类器 <small>2</small>
+### 审计追踪 <small>2</small>
+### 监管合规 <small>2</small>
+### 事件响应 <small>2</small>
+### 事故分诊 <small>2</small>
+### 误报 <small>2</small>
+### 受保护健康信息 <small>2</small>
+## 企业落地与组织
+### 工作流自动化 <small>6</small>
+#### 技能（用于）
+### 功能开关 <small>3</small>
+### 内部试用 <small>3</small>
+### 企业AI转型 <small>3</small>
+#### Claude 平台（用于）
+### 最佳实践 <small>3</small>
+### 成熟度模型 <small>2</small>
+### 人机团队 <small>2</small>
+### 生产部署 <small>2</small>
+### 定时部署 <small>2</small>
+### 研究预览 <small>2</small>
+### 现场演示 <small>2</small>
+#### Claude Code（用于）
+### 业务拓展代表 <small>2</small>
+## 产品线与功能
+### Claude 平台 <small>26</small>
+#### 智能体（用于）
+#### Claude Code（属于）
+### Claude Cowork <small>23</small>
+#### 技能（依赖）
+#### 定时任务（启用）
+### Claude Tag <small>10</small>
+### Claude 托管智能体 <small>7</small>
+#### 会话（启用）
+#### 沙箱（启用）
+## 行业与场景
+### 商务智能体 <small>2</small>
+### 对话式 AI <small>2</small>
+#### Claude Cowork（替代）
+### 自助式数据分析 <small>2</small>
+### 金融服务 <small>2</small>
+### 遗留系统迁移 <small>2</small>
+### 商家智能体 <small>2</small>
+
+## 入口
+### [维基索引](https://github.com/yibie/claude-best-practices-zh/blob/main/wiki/INDEX.md)
+### [译文目录](https://github.com/yibie/claude-best-practices-zh/blob/main/docs/README.md)
+### [交互式知识图谱](graph.html)
+</script>
+<script>
+(async () => {
+  const md = document.getElementById('md').textContent;
+  const { Transformer } = window.markmap;
+  const { root } = new Transformer().transform(md);
+  const map = window.markmap.Markmap.create('#mm', {
+    colorFreezeLevel: 2, maxWidth: 240, spacingVertical: 8, paddingX: 12,
+    initialExpandLevel: 2, duration: 300
+  }, root);
+  const fit = () => { map.fit(); setTimeout(() => map.fit(), 350); };
+  const setLevel = (lv) => {
+    const walk = (n, d) => { n.payload = { ...(n.payload || {}), fold: d >= lv }; (n.children||[]).forEach(c => walk(c, d+1)); };
+    walk(map.state.data, 0);
+    map.renderData();
+    setTimeout(() => {
+      if (lv <= 1) { fit(); return; }
+      const rect = document.querySelector('#mm').getBoundingClientRect();
+      const t = d3.zoomIdentity.translate(140, rect.height / 2).scale(lv > 2 ? 0.5 : 0.8);
+      map.svg.transition().duration(320).call(map.zoom.transform, t);
+    }, 380);
+  };
+  setTimeout(fit, 400);
+  document.getElementById('lv1').onclick = () => setLevel(1);
+  document.getElementById('lv2').onclick = () => setLevel(2);
+  document.getElementById('lvAll').onclick = () => setLevel(99);
+  document.getElementById('fit').onclick = () => fit();
+  window.addEventListener('resize', () => map.fit());
+})();
+</script>
+</body></html>

@@ -1,0 +1,954 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>The AI-native SDLC playbook · Claude Best Practices</title>
+<meta name="description" content="How to transform your software development lifecycle with AI—stage by stage.
+
+‍"/>
+<meta name="theme-color" content="#0a0b0d"/>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23e0795c'/></svg>"/>
+<script>(function(){try{var c=localStorage.getItem('bp-theme')||'auto';var m=window.matchMedia('(prefers-color-scheme: dark)').matches;var t=c==='auto'?(m?'dark':'light'):c;document.documentElement.dataset.theme=t;document.documentElement.dataset.choice=c;}catch(e){}})();</script>
+<style>
+:root{
+  --bg:#0a0b0d; --bg2:#0c0e12; --panel:#101318; --panel2:#151a21;
+  --ink:#eceef1; --dim:#9aa1ab; --faint:#5d646e;
+  --line:rgba(255,255,255,.09); --line-strong:rgba(255,255,255,.16);
+  --accent:#e0795c; --accent-soft:rgba(224,121,92,.14);
+  --link:#8fb0ff; --code-bg:#151c27; --mark:rgba(224,121,92,.28);
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+html[data-theme="light"]{
+  --bg:#f6f5f2; --bg2:#efece7; --panel:#fffefa; --panel2:#f2efe9;
+  --ink:#15171b; --dim:#5a6068; --faint:#8b9099;
+  --line:rgba(20,22,26,.12); --line-strong:rgba(20,22,26,.24);
+  --accent:#c05a3a; --accent-soft:rgba(192,90,58,.12);
+  --link:#2f5bd0; --code-bg:#ece9e2; --mark:rgba(192,90,58,.2);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration:none}
+a:hover{text-decoration:underline}
+.layout{display:flex;min-height:100vh}
+
+/* sidebar */
+.side{width:272px;flex:0 0 272px;border-right:1px solid var(--line);background:var(--bg2);position:sticky;top:0;height:100vh;overflow:auto;padding-bottom:36px}
+.brand{display:block;padding:18px 20px 14px;border-bottom:1px solid var(--line)}
+.brand b{display:block;font-family:var(--mono);font-size:13px;color:var(--ink);letter-spacing:.02em}
+.brand span{font-size:11.5px;color:var(--faint);font-family:var(--mono)}
+.quick{display:flex;gap:6px;padding:11px 16px;border-bottom:1px solid var(--line)}
+.quick a{font-size:11.5px;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-family:var(--mono)}
+.quick a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+.nav{padding:10px 10px}
+.group{margin-bottom:12px}
+.glabel{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--faint);text-transform:uppercase;padding:6px 8px}
+details{margin:1px 0}
+summary{cursor:pointer;padding:5px 8px;border-radius:6px;font-size:13px;color:var(--dim);display:flex;justify-content:space-between;gap:8px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:hover{background:var(--panel);color:var(--ink)}
+summary span{color:var(--faint);font-size:11px;font-family:var(--mono)}
+details ul{list-style:none;margin:2px 0 6px;padding:0 0 0 6px;border-left:1px solid var(--line)}
+details li a{display:block;padding:3px 8px;font-size:12.5px;color:var(--dim);border-radius:5px;line-height:1.5}
+details li a:hover{background:var(--panel);color:var(--ink);text-decoration:none}
+details li.on a{color:var(--ink);background:var(--panel2);box-shadow:inset 2px 0 0 var(--accent)}
+
+/* main */
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 26px;
+  background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar input{flex:1;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--ink);
+  padding:7px 11px;font-size:13px;outline:none;font-family:var(--sans)}
+.topbar input::placeholder{color:var(--faint)}
+.topbar input:focus{border-color:var(--accent)}
+.topbar .meta{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--faint);white-space:nowrap}
+#hits{position:absolute;top:52px;left:26px;width:min(520px,70vw);max-height:62vh;overflow:auto;background:var(--panel);
+  border:1px solid var(--line-strong);border-radius:12px;display:none;z-index:30;box-shadow:0 18px 48px rgba(0,0,0,.35)}
+#hits a{display:block;padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink);font-size:13px}
+#hits a:last-child{border-bottom:none}
+#hits a:hover{background:var(--panel2);text-decoration:none}
+#hits .k{color:var(--faint);font-size:11px;display:block;font-family:var(--mono);margin-top:2px}
+
+article{max-width:840px;padding:40px 28px 96px;margin:0 auto;width:100%}
+article h1{font-size:clamp(26px,3.4vw,34px);line-height:1.3;margin:0 0 12px;letter-spacing:-.015em}
+article h2{font-size:20px;margin:40px 0 12px;padding-top:12px;border-top:1px solid var(--line)}
+article h3{font-size:16.5px;margin:26px 0 8px}
+article p{margin:12px 0}
+article ul,article ol{padding-left:22px}
+article li{margin:5px 0}
+article blockquote{margin:16px 0;padding:10px 16px;border-left:2px solid var(--accent);background:var(--panel);color:var(--dim);border-radius:0 8px 8px 0}
+article code{background:var(--code-bg);padding:1px 5px;border-radius:4px;font-size:13.5px;font-family:var(--mono)}
+article pre{margin:16px 0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto}
+article pre code{background:none;padding:0;font-size:13px;line-height:1.65}
+article table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;display:block;overflow:auto}
+article th,article td{border:1px solid var(--line);padding:7px 11px;text-align:left;vertical-align:top}
+article th{background:var(--panel);font-weight:600;font-family:var(--mono);font-size:12.5px;letter-spacing:.02em}
+article img{max-width:100%;border-radius:8px;margin:14px 0;border:1px solid var(--line)}
+article hr{border:none;border-top:1px solid var(--line);margin:30px 0}
+
+.meta-line{color:var(--faint);font-size:12.5px;margin-bottom:24px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-family:var(--mono)}
+.tag{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:1px 9px;background:var(--panel);font-family:var(--mono)}
+.mermaid{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin:18px 0;text-align:center;overflow:auto}
+.note{font-size:13px;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:16px 0}
+footer{padding:16px 28px 40px;border-top:1px solid var(--line);color:var(--faint);font-size:12px;text-align:center;font-family:var(--mono)}
+footer a{color:var(--faint)}
+
+/* 索引表 */
+.idx-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin:34px 0 10px;
+  border-bottom:1px solid var(--line);padding-bottom:8px}
+.idx-head h2{font-family:var(--mono);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:0;border:none;padding:0}
+.idx-head .n{font-family:var(--mono);font-size:11.5px;color:var(--faint)}
+.idx-row{display:grid;grid-template-columns:1fr auto;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.idx-row:hover{background:color-mix(in srgb,var(--panel) 60%,transparent)}
+.idx-row .t{font-size:15px;color:var(--ink);line-height:1.5}
+.idx-row .t small{display:block;color:var(--faint);font-size:12px;font-family:var(--mono);margin-top:2px}
+.idx-row .m{font-family:var(--mono);font-size:11px;color:var(--faint);white-space:nowrap;text-align:right}
+.row-links{display:inline-flex;gap:8px;margin-left:8px}
+.row-links a{font-size:10.5px;color:var(--faint);border-bottom:1px dotted var(--line-strong)}
+.row-links a:hover{color:var(--accent);text-decoration:none}
+.idx-row .m b{color:var(--accent);font-weight:500}
+.cat-block{margin:34px 0 44px;scroll-margin-top:70px}
+.cat-block h3{font-size:15px;margin:0 0 4px;display:flex;justify-content:space-between;align-items:baseline}
+.cat-block h3 span{font-family:var(--mono);font-size:11px;color:var(--faint)}
+.hero-mini{padding:44px 0 18px}
+.hero-mini h1{font-size:clamp(30px,4.4vw,44px);line-height:1.15;letter-spacing:-.02em;margin:0 0 12px}
+.hero-mini h1 em{font-style:normal;color:var(--accent)}
+.hero-mini p{color:var(--dim);font-size:16px;margin:0;max-width:640px}
+
+
+/* 阅读进度与字号 */
+#readbar{position:fixed;top:0;left:0;right:0;height:2px;z-index:40;background:transparent;pointer-events:none}
+#readbar i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s linear}
+.fontctl{display:inline-flex;align-items:center;gap:1px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:1px}
+.fontctl button{background:none;border:0;color:var(--dim);font-family:var(--mono);font-size:11px;padding:3px 7px;border-radius:6px;cursor:pointer}
+.fontctl button:hover{color:var(--ink);background:var(--panel2)}
+.fontctl button.on{color:var(--accent)}
+
+/* 文章页排版 */
+article.doc{max-width:760px}
+.doc-sub{color:var(--faint);font-size:13px;margin:-6px 0 26px;font-family:var(--mono)}
+.doc h1{font-size:clamp(25px,3vw,32px);line-height:1.28}
+.doc h2{font-size:20px;margin:38px 0 12px}
+.doc h3{font-size:16.5px}
+.doc p{font-size:var(--doc-font,16px);line-height:1.85;color:var(--dim)}
+.doc li{font-size:calc(var(--doc-font,16px) - 0.5px);line-height:1.8}
+.doc blockquote{font-size:calc(var(--doc-font,16px) - 0.5px)}
+.doc h2{font-size:calc(var(--doc-font,16px) + 4px)}
+.doc blockquote{font-size:15.5px}
+.doc table{table-layout:auto}
+.doc td:first-child,.doc th:first-child{min-width:4.5em}
+.doc pre{font-size:13px;line-height:1.65}
+.doc-foot{color:var(--faint);font-size:12px;margin-top:36px}
+.rel-block{margin:44px 0 8px;border-top:1px solid var(--line);padding-top:18px}
+.rel-block h3{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin:0 0 10px}
+.rel-chips{display:flex;gap:7px;flex-wrap:wrap}
+.rel-chips a{font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:3px 11px;color:var(--dim);background:var(--panel)}
+.rel-chips a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:34px 0 10px}
+.pager-cell{display:flex;flex-direction:column;gap:3px;border:1px solid var(--line);border-radius:12px;padding:11px 14px;background:var(--panel);color:var(--dim)}
+.pager-cell:hover{border-color:var(--line2);text-decoration:none;color:var(--ink)}
+.pager-cell span{font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+.pager-cell b{font-weight:500;font-size:13.5px;line-height:1.5}
+.pager-cell.empty{border:none;background:none}
+.doc-layout{max-width:1120px;margin:0 auto;padding:36px 28px 80px;display:grid;grid-template-columns:minmax(0,1fr);gap:36px;align-items:start}
+.doc-layout article.doc{max-width:760px;padding:0;margin:0}
+.toc-rail{display:none}
+@media(min-width:1240px){
+  .doc-layout{grid-template-columns:minmax(0,760px) 220px}
+  .toc-rail{display:block;position:sticky;top:24px;padding-top:4px}
+  .toc-list{border-left:1px solid var(--line);padding-left:14px;max-height:calc(100vh - 90px);overflow:auto}
+  .toc-list .toc-h{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin-bottom:8px}
+  .toc-list a{display:block;font-size:12.5px;color:var(--dim);padding:3px 0;line-height:1.5}
+  .toc-list a.lv3{padding-left:10px;font-size:12px;color:var(--faint)}
+  .toc-list a:hover{color:var(--accent);text-decoration:none}
+}
+
+@media(max-width:900px){
+  .side{display:none}
+  .topbar .meta{display:none}
+  article{padding:26px 18px 80px}
+  .idx-row{grid-template-columns:1fr}
+  .idx-row .m{text-align:left}
+}
+</style></head><body>
+<div class="layout">
+<aside class="side">
+  <a class="brand" href="/"><b>Claude 最佳实践</b><span>中文知识库</span></a>
+  <div class="quick">
+    <a href="/graph.html">知识图谱 ↗</a>
+    <a href="/mindmap.html">思维导图 ↗</a>
+  </div>
+  <nav class="nav">
+    <div class="group"><div class="glabel">概念维基</div><details><summary><a href="/wiki/INDEX.html#c-0" style="color:inherit;text-decoration:none;flex:1">智能体架构</a><span>13</span></summary><ul><li><a href="/wiki/子代理.html">子代理</a></li><li><a href="/wiki/智能体.html">智能体</a></li><li><a href="/wiki/智能体工作流.html">智能体工作流</a></li><li><a href="/wiki/动态工作流.html">动态工作流</a></li><li><a href="/wiki/智能体循环.html">智能体循环</a></li><li><a href="/wiki/智能体框架.html">智能体框架</a></li><li><a href="/wiki/记忆.html">记忆</a></li><li><a href="/wiki/长时运行智能体.html">长时运行智能体</a></li><li><a href="/wiki/多智能体系统.html">多智能体系统</a></li><li><a href="/wiki/会话.html">会话</a></li><li><a href="/wiki/智能体蓝图.html">智能体蓝图</a></li><li><a href="/wiki/任务委派.html">任务委派</a></li><li><a href="/wiki/自我改进循环.html">自我改进循环</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-1" style="color:inherit;text-decoration:none;flex:1">Claude Code 与编程</a><span>11</span></summary><ul><li><a href="/wiki/Claude-Code.html">Claude Code</a></li><li><a href="/wiki/智能体编程.html">智能体编程</a></li><li><a href="/wiki/Claude-Agent-SDK.html">Claude Agent SDK</a></li><li><a href="/wiki/代码审查.html">代码审查</a></li><li><a href="/wiki/代码现代化.html">代码现代化</a></li><li><a href="/wiki/技术债务.html">技术债务</a></li><li><a href="/wiki/计划模式.html">计划模式</a></li><li><a href="/wiki/合并队列.html">合并队列</a></li><li><a href="/wiki/测试驱动开发.html">测试驱动开发</a></li><li><a href="/wiki/调试.html">调试</a></li><li><a href="/wiki/根因分析.html">根因分析</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-2" style="color:inherit;text-decoration:none;flex:1">上下文工程</a><span>8</span></summary><ul><li><a href="/wiki/上下文工程.html">上下文工程</a></li><li><a href="/wiki/上下文窗口.html">上下文窗口</a></li><li><a href="/wiki/提示工程.html">提示工程</a></li><li><a href="/wiki/渐进式披露.html">渐进式披露</a></li><li><a href="/wiki/CLAUDE-md.html">CLAUDE.md</a></li><li><a href="/wiki/上下文压缩.html">上下文压缩</a></li><li><a href="/wiki/工具搜索.html">工具搜索</a></li><li><a href="/wiki/上下文.html">上下文</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-3" style="color:inherit;text-decoration:none;flex:1">工具与扩展</a><span>10</span></summary><ul><li><a href="/wiki/技能.html">技能</a></li><li><a href="/wiki/模型上下文协议.html">模型上下文协议</a></li><li><a href="/wiki/插件.html">插件</a></li><li><a href="/wiki/连接器.html">连接器</a></li><li><a href="/wiki/MCP-服务器.html">MCP 服务器</a></li><li><a href="/wiki/钩子.html">钩子</a></li><li><a href="/wiki/插件市场.html">插件市场</a></li><li><a href="/wiki/技能创建器.html">技能创建器</a></li><li><a href="/wiki/定时任务.html">定时任务</a></li><li><a href="/wiki/程序化工具调用.html">程序化工具调用</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-4" style="color:inherit;text-decoration:none;flex:1">模型与能力</a><span>6</span></summary><ul><li><a href="/wiki/努力等级.html">努力等级</a></li><li><a href="/wiki/Claude-Fable-5.html">Claude Fable 5</a></li><li><a href="/wiki/自适应思考.html">自适应思考</a></li><li><a href="/wiki/扩展思考.html">扩展思考</a></li><li><a href="/wiki/Claude-Opus-5-5.html">Claude Opus 5.5</a></li><li><a href="/wiki/前沿模型.html">前沿模型</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-5" style="color:inherit;text-decoration:none;flex:1">评估与验证</a><span>4</span></summary><ul><li><a href="/wiki/验证.html">验证</a></li><li><a href="/wiki/评估.html">评估</a></li><li><a href="/wiki/评估框架.html">评估框架</a></li><li><a href="/wiki/评分器.html">评分器</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-6" style="color:inherit;text-decoration:none;flex:1">成本与性能</a><span>11</span></summary><ul><li><a href="/wiki/提示缓存.html">提示缓存</a></li><li><a href="/wiki/单任务成本.html">单任务成本</a></li><li><a href="/wiki/模型路由.html">模型路由</a></li><li><a href="/wiki/令牌成本.html">令牌成本</a></li><li><a href="/wiki/投资回报率.html">投资回报率</a></li><li><a href="/wiki/顾问策略.html">顾问策略</a></li><li><a href="/wiki/令牌效率.html">令牌效率</a></li><li><a href="/wiki/爬山优化.html">爬山优化</a></li><li><a href="/wiki/快速模式.html">快速模式</a></li><li><a href="/wiki/延迟.html">延迟</a></li><li><a href="/wiki/缓存命中率.html">缓存命中率</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-7" style="color:inherit;text-decoration:none;flex:1">安全与治理</a><span>15</span></summary><ul><li><a href="/wiki/人在回路.html">人在回路</a></li><li><a href="/wiki/提示注入.html">提示注入</a></li><li><a href="/wiki/护栏.html">护栏</a></li><li><a href="/wiki/沙箱.html">沙箱</a></li><li><a href="/wiki/自动模式.html">自动模式</a></li><li><a href="/wiki/幻觉.html">幻觉</a></li><li><a href="/wiki/可观测性.html">可观测性</a></li><li><a href="/wiki/AI治理.html">AI治理</a></li><li><a href="/wiki/分类器.html">分类器</a></li><li><a href="/wiki/审计追踪.html">审计追踪</a></li><li><a href="/wiki/监管合规.html">监管合规</a></li><li><a href="/wiki/事件响应.html">事件响应</a></li><li><a href="/wiki/事故分诊.html">事故分诊</a></li><li><a href="/wiki/误报.html">误报</a></li><li><a href="/wiki/INDEX.html#c-7" style="color:var(--faint)">查看全部 15 个 →</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-8" style="color:inherit;text-decoration:none;flex:1">企业落地与组织</a><span>12</span></summary><ul><li><a href="/wiki/工作流自动化.html">工作流自动化</a></li><li><a href="/wiki/功能开关.html">功能开关</a></li><li><a href="/wiki/内部试用.html">内部试用</a></li><li><a href="/wiki/企业AI转型.html">企业AI转型</a></li><li><a href="/wiki/最佳实践.html">最佳实践</a></li><li><a href="/wiki/成熟度模型.html">成熟度模型</a></li><li><a href="/wiki/人机团队.html">人机团队</a></li><li><a href="/wiki/生产部署.html">生产部署</a></li><li><a href="/wiki/定时部署.html">定时部署</a></li><li><a href="/wiki/研究预览.html">研究预览</a></li><li><a href="/wiki/现场演示.html">现场演示</a></li><li><a href="/wiki/业务拓展代表.html">业务拓展代表</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-9" style="color:inherit;text-decoration:none;flex:1">产品线与功能</a><span>4</span></summary><ul><li><a href="/wiki/Claude-平台.html">Claude 平台</a></li><li><a href="/wiki/Claude-Cowork.html">Claude Cowork</a></li><li><a href="/wiki/Claude-Tag.html">Claude Tag</a></li><li><a href="/wiki/Claude-托管智能体.html">Claude 托管智能体</a></li></ul></details><details><summary><a href="/wiki/INDEX.html#c-10" style="color:inherit;text-decoration:none;flex:1">行业与场景</a><span>6</span></summary><ul><li><a href="/wiki/商务智能体.html">商务智能体</a></li><li><a href="/wiki/对话式-AI.html">对话式 AI</a></li><li><a href="/wiki/自助式数据分析.html">自助式数据分析</a></li><li><a href="/wiki/金融服务.html">金融服务</a></li><li><a href="/wiki/遗留系统迁移.html">遗留系统迁移</a></li><li><a href="/wiki/商家智能体.html">商家智能体</a></li></ul></details></div>
+    <div class="group"><div class="glabel">中文译文</div><details><summary><a href="/read/index.html#articles" style="color:inherit;text-decoration:none;flex:1">文章</a><span>144</span></summary><ul><li><a href="/read/articles/building-always-on-agents.html">构建常驻智能体</a></li><li><a href="/read/articles/claude-tag-guide-for-startups.html">面向初创企业的 Claude Tag 指南</a></li><li><a href="/read/articles/how-curative-is-building-a-national-provider-network-with-agents-on-claude.html">Curative 如何借助 Claude 上的智能体构建全国医疗服务提供方网络</a></li><li><a href="/read/articles/safely-scaling-multi-agent-teams-with-fable-5-2.html">使用 Claude Fable 5.2 安全扩展多智能体团队</a></li><li><a href="/read/articles/which-claude-model-should-you-build-with.html">该用哪个 Claude 模型来构建？</a></li><li><a href="/read/articles/how-to-manage-costs-and-demonstrate-roi-for-claude-code-on-google-cloud.html">在 Google Cloud 上管理 Claude Code 的成本并展示投资回报</a></li><li><a href="/read/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop.html">构建智能体：何时将子智能体折叠进主智能体循环</a></li><li><a href="/read/articles/redesigning-source-control.html">在 Anthropic 重新设计源代码管理</a></li><li><a href="/read/articles/how-an-anthropic-japan-business-development-representative-runs-his-day.html">Anthropic 日本的一位 BDR 如何用 Claude Managed Agents 度过一天</a></li><li><a href="/read/articles/solving-code-review-at-anthropic.html">Claude Code 团队如何进行代码审查</a></li><li><a href="/read/articles/building-effective-agent-automations.html">构建高效的智能体自动化</a></li><li><a href="/read/articles/automating-eval-design-and-hillclimbing.html">用 Claude 自动化评估设计与爬山优化</a></li><li><a href="/read/index.html#articles" style="color:var(--faint)">查看全部 144 篇 →</a></li></ul></details><details><summary><a href="/read/index.html#guides" style="color:inherit;text-decoration:none;flex:1">指南</a><span>14</span></summary><ul><li><a href="/read/guides/the-ai-investment-firm.html">AI 投资公司</a></li><li><a href="/read/guides/claude-science-product-guide.html">Claude Science 产品指南</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide-for-life-sciences.html">生命科学企业 AI 转型指南</a></li><li><a href="/read/guides/claude-cowork-product-guide.html">Claude Cowork 产品指南</a></li><li><a href="/read/guides/zero-trust-for-ai-agents.html">AI 智能体的零信任</a></li><li><a href="/read/guides/the-founders-playbook-building-an-ai-native-startup.html">创始人实战手册：打造 AI 原生初创公司</a></li><li><a href="/read/guides/deploying-claude-across-your-organization.html">在整个组织内部署 Claude：Anthropic 如何使用 Cowork</a></li><li><a href="/read/guides/the-code-modernization-playbook.html">代码现代化实战手册</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide-for-retail.html">零售企业 AI 转型指南</a></li><li><a href="/read/guides/the-complete-guide-to-building-skills-for-claude.html">构建 Claude Skills 完整指南</a></li><li><a href="/read/guides/building-effective-ai-agents.html">构建高效的 AI 智能体：架构模式与实现框架</a></li><li><a href="/read/guides/the-enterprise-ai-transformation-guide.html">企业 AI 转型指南</a></li><li><a href="/read/index.html#guides" style="color:var(--faint)">查看全部 14 篇 →</a></li></ul></details><details><summary><a href="/read/index.html#webinars" style="color:inherit;text-decoration:none;flex:1">网络研讨会</a><span>16</span></summary><ul><li><a href="/read/webinars/build-agents-with-claude-platform-on-google-cloud.html">在 Google Cloud 上使用 Claude 模型构建智能体</a></li><li><a href="/read/webinars/claude-for-nonprofits-a-staff-guide-to-making-claude-useful-on-day-one.html">Claude for Nonprofits：让 Claude 在第一天就发挥作用的员工指南</a></li><li><a href="/read/webinars/unified-claude-what-it-means-for-admins.html">统一版 Claude：对管理员意味着什么</a></li><li><a href="/read/webinars/building-claude-commerce-agents.html">构建 Claude 商业智能体</a></li><li><a href="/read/webinars/claude-code-maximizing-value.html">最大化 Claude Code 的价值</a></li><li><a href="/read/webinars/claude-on-vertex-ai.html">在 Vertex AI 上使用 Claude 构建高级智能体能力</a></li><li><a href="/read/webinars/claude-code-service-delivery.html">面向服务交付的 Claude Code：向 Claude Code 负责人 Boris Cherny 学习</a></li><li><a href="/read/webinars/claude-code-for-financial-services-boris-cherny.html">面向金融服务业的 Claude Code：向 Claude Code 负责人 Boris Cherny 学习</a></li><li><a href="/read/webinars/building-with-claude-in-europe-agent-fundamentals.html">在欧洲使用 Claude 构建：智能体基础</a></li><li><a href="/read/webinars/agent-skills-transform-claude-from-assistant-to-specialized-agent.html">Agent Skills：将 Claude 从助手转变为专用智能体</a></li><li><a href="/read/webinars/deloitte-code-modernization.html">将遗留系统转化为战略资产：借助 AI 实现代码现代化</a></li><li><a href="/read/webinars/claude-code-best-practices-lightspeed.html">Claude Code 最佳实践：来自 Lightspeed 投资组合公司的高级用户洞见</a></li><li><a href="/read/index.html#webinars" style="color:var(--faint)">查看全部 16 篇 →</a></li></ul></details></div>
+    <div class="group"><div class="glabel">仓库</div>
+      <details><summary><a href="/en/index.html" style="color:inherit;text-decoration:none;flex:1">英文原文快照</a></summary></details>
+      <details><summary><a href="https://github.com/yibie/claude-best-practices-zh" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;flex:1">GitHub 仓库 ↗</a></summary></details>
+    </div>
+  </nav>
+</aside>
+<main>
+  <div id="readbar"><i></i></div>
+  <div class="topbar">
+    <input id="q" type="search" placeholder="搜索概念与文章…" autocomplete="off"/>
+    <span class="meta">100 概念 · 173 译文</span>
+    <div class="fontctl" role="group" aria-label="字号">
+      <button type="button" data-fs="-1" title="减小字号">A−</button>
+      <button type="button" data-fs="0" title="默认字号">A</button>
+      <button type="button" data-fs="1" title="放大字号">A+</button>
+    </div>
+    <div class="theme-slot"></div>
+    <div id="hits"></div>
+  </div>
+  <div class="doc-layout"><article class="doc doc-en">
+          <div class="meta-line">
+            <span class="tag">文章</span>
+            <span>2026-08-21</span>
+            <span>40 min</span>
+            <span class="tag">Claude Enterprise</span><span class="tag">Claude Code</span>
+            <a href="/read/articles/the-ai-native-sdlc-playbook.html">中文译文</a>
+            <a href="https://claude.com/resources/articles/the-ai-native-sdlc-playbook" target="_blank" rel="noopener">原文 ↗</a>
+          </div>
+          <h1>The AI-native SDLC playbook</h1>
+          <p class="doc-sub">英文原文快照 · 抓取自 2026-11-18</p>
+          <p>Prefer a PDF?</p>
+<p><strong>This playbook is also available for download</strong> — the same six stages, plays, and worked examples, laid out for reading offline or sharing with your team.</p>
+<p><a href="https://assets.claude.com/5f640b0ae71b855ddd9989d43952da707f62866f.pdf">Download the PDF ↓</a></p>
+<h2 id="h-1">Code is no longer the bottleneck</h2>
+<p>Organizations have started using AI to write code at a speed unthinkable one year ago, yet the processes around the code haven't changed at the same pace.</p>
+<p>Many engineering teams still have the same approval gates, reviews, handoffs, and policies, stalling productivity gains made by using agentic coding solutions like <a href="https://claude.com/product/claude-code">Claude Code</a>.</p>
+<p>The software development lifecycle (SDLC) is the process that takes software from idea to production. Most organizations run some version of the same six stages, covering planning, design, building, testing, deploying, and maintaining software. Traditionally, each stage is a discrete phase owned by a different role. Product managers write requirements, technical architects turn them into designs, engineers build the designs, QA teams at regulated enterprises verify it, releases teams ship it, and operations monitors what is running. Work moves between the phases through documents, tickets, and sign-offs.</p>
+<p>The traditional software development lifecycle (SDLC) is process-heavy to ensure accountability and control at each step. However, the traditional SDLC was designed to maximize efficiency in an era where the most time-consuming and expensive stage was writing and implementing code, which is no longer the case. PRDs, estimation rituals, and product security reviews all existed to force alignment during what could be weeks, months, or quarters of development work.</p>
+<p>The traditional SDLC also features controls that assume every step is performed by humans. The organizations generating the most value have rebuilt their process around what agentic AI can now do, while ensuring that humans stay in the loop. In this guide, we walk through several of our Applied AI team's best practices for integrating Claude internally across each stage of the SDLC to accelerate development and make processes run faster, inspired by working with our customers.</p>
+<p>When code is no longer the bottleneck and the build phase runs faster than the traditional SDLC allows for, three things become true:</p>
+<ul>
+<li>The bottleneck moves to the steps to the left and right of the build phase. This is mainly plan, review/test, and deploy, which still run at human speed.</li>
+<li>The controls stop matching reality and become intractable. Reviewing each line by hand made sense when a person had written it, but it can't keep up once agents write most of the diff.</li>
+<li>Governance costs increase because exceptions still route through meetings and committees that meet weekly or monthly.</li>
+</ul>
+<p>Build is no longer the constraint — the human-speed steps around it are. Human-speed stages keep their length while build collapses to hours.</p>
+<p>Let's use a security bottleneck as an example. Security teams are sized for human output, so when agents multiply code output, either the review queue builds or code ships under-reviewed. A regulated organization can't accept either outcome, so its security and policy checks have to keep pace with the agents.</p>
+<p>To better realize the productivity gains of and secure agentic AI, the traditional SDLC lifecycle requires the same level of transformation as the implementation phase has undergone.</p>
+<h2 id="h-2">What is an AI-native SDLC?</h2>
+<p>The AI-native SDLC is a reimagined process that combines the old control objectives with new enforcement. Instead of a linear flow, the process becomes a loop, and AI is embedded at each point. The AI-native SDLC promotes automated handover and triggering of subsequent plays, helping to address the manual and clunky nature of handoff between the phases of the traditional SDLC.</p>
+<p>You'll also hear this shift called the agentic SDLC, the AI SDLC, or simply agentic software development — the labels differ, but they describe the same thing.</p>
+<h3 id="h-3">The shifts across the six stages of an AI-native SDLC</h3>
+<p>The table below highlights the ends of the spectrum between traditional SDLC and AI-native SDLC, supported by Claude. Most organizations sit somewhere between the two columns.</p>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Traditional SDLC</th>
+<th>AI-native SDLC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Plan</td>
+<td>Requirements gathered by committee, distilled through workshops and sign-offs, written up by hand</td>
+<td>Claude synthesizes pain points straight from the sources and captures them within <code>intent.md</code> which is human readable and machine actionable</td>
+</tr>
+<tr>
+<td>Design</td>
+<td>Spec written by analysts, parsed by designers</td>
+<td>Requirements and design compressed into one working session with an agent, guided by standards encoded as skills, versioned in git</td>
+</tr>
+<tr>
+<td>Build</td>
+<td>Tests and code are handwritten and documentation is written after the main development happens</td>
+<td>Tests and code are generated by AI and institutional knowledge is maintained as versioned machine-readable <code>CLAUDE.md</code> files and skills</td>
+</tr>
+<tr>
+<td>Test</td>
+<td>QA gates at stage boundaries</td>
+<td>Continuous evals woven through implementation</td>
+</tr>
+<tr>
+<td>Deploy</td>
+<td>Humans review every line of code and governance occurs in review cycles, often inconsistently</td>
+<td>Layers of agentic review with human review reserved for regulated and critical code. Governance is enforced as the AI acts, with hooks as approval gates</td>
+</tr>
+<tr>
+<td>Maintain</td>
+<td>Humans watch production for bugs</td>
+<td>Agents monitor live deployments. Any breached control band is diagnosed and written back into the loop as a new <code>intent.md</code></td>
+</tr>
+</tbody>
+</table>
+<p>The thread running through the right-hand column is the committed artifact. Each stage ends by writing one to version control (including <code>intent.md</code>, <code>spec.md</code>, <code>plan.md</code>, the diff and its tests, the PR with its review findings, and the incident record) and the next stage begins by reading it. For the early stages, .md files are the predominant artifact because a product owner and an agent can both read and act on the same file. From Build onward, the artifact is code and its records. The chain of commits is also the audit trail: who asked for what, what the agent produced, and who approved it.</p>
+<p>Humans remain accountable for every decision that requires judgment. In the agentic SDLC world, the human attention shifts along with the artifacts that must be reviewed.</p>
+<p>Every stage commits an artifact the next stage can read. Together, the intent, the spec, the plan, the diff and the review findings are the audit trail.</p>
+<h2 id="h-4">Plays</h2>
+<p>The plays are the core of the playbook and are grouped into six non-linear stages (Plan, Design, Build, Test, Deploy, Maintain), which together cover the complete lifecycle.</p>
+<p>Each play covers:</p>
+<ul>
+<li>What changes;</li>
+<li>Getting started;</li>
+<li>Concrete steps for implementation;</li>
+<li>Governance considerations; and</li>
+<li>How you measure whether it worked.</li>
+</ul>
+<p>The steps are modular and organizations may choose to prioritize transforming different stages at different times based on their unique needs. Each play names its dependencies under &quot;Prerequisites,&quot; which the dependency graph further illustrates.</p>
+<p>A stage ends by committing an artifact with the commit initiating the next stage. An accepted <code>intent.md</code> triggers the requirements and design pass, an approved <code>spec.md</code> triggers plan mode, a merged PR triggers the pipeline, and a breached control band in production writes the next <code>intent.md</code> and so the loop continues.</p>
+<p>First, you prompt each step by hand with the end state being a loop in which each accepted artifact fires the next gate. Human attention concentrates at the gates, reviewing what the agent flagged rather than starting each stage from scratch.</p>
+<p>The plays are listed with stage; the arrows give the order to adopt them in. The two are not the same. Start with any clay play — nothing points into it, so it needs nothing first. For any other play, the arrows pointing into it are the plays to adopt before it.</p>
+<p><strong>01</strong></p>
+<h2 id="h-5">Plan</h2>
+<p>Ideas stop waiting for someone to write them up. Intent is captured once, in the originator's own words, as a version-controlled artifact the next stage can act on.</p>
+<h3 id="h-6">Capture as intent.md</h3>
+<p>The <code>intent.md</code>, which kicks off the software development process, can enter through different routes. A person has an idea, a ticket is filed, or an incident is surfaced via an alert (see Stage 6: Maintenance).</p>
+<p>When a person has an idea, they brainstorm with Claude and produce a markdown proto-spec. In the traditional SDLC, the same person must then convince a member of the product team to write the idea up with them or on their behalf.</p>
+<p>The proto-spec generated by Claude is human readable, version-controlled, and immediately consumable by the next stage. The proto-spec is saved as an <code>intent.md</code>.</p>
+<p>Regardless of whether the intent originates from an event trigger or an agent, the same steps apply: the product owner reviews and corrects the agent-written <code>intent.md</code> before it is committed.</p>
+<p>TraditionalAn idea passes through backlog entries, user stories, story points, and refinement meetings before anyone can act on it. Ownership transfers at each handoff, so what reaches engineering is several steps removed from what the originator meant.</p>
+<p>AI-nativeThe originator brainstorms with Claude and writes the result down as <code>intent.md</code>, a proto-spec in the originator's own terms. The artifact contains what is wanted, why, and under which constraints. Repeat processes are encoded via skills.</p>
+<p>Getting started</p>
+<p><strong>Prerequisites</strong></p>
+<p>None.</p>
+<p><strong>Infrastructure</strong></p>
+<p>Claude access for people who are not engineers (claude.ai or <a href="https://claude.com/product/cowork">Cowork</a>); an agreed <code>intent.md</code> template; a shared, version-controlled home for intent that the product owner watches. For a single product the simplest home is an <code>intent/</code> folder in the product repo. This setup keeps the artifact chain next to the code derived from it. A dedicated intent repo is only worth the overhead when intent spans many repositories, and in a monorepo it is a directory. The Stage 3: Build sidebar covers how this home relates to a Jira or requirements tool that already holds the record.</p>
+<p>Setting this up is a one-time task for the platform or engineering team. A technical team member needs to stand up the intent home and decide who can write to it, since many contributors will come from across the organization.</p>
+<p>Once the repository exists, contributors without git experience don't need to use git directly. Instead a connector to the version-control system (e.g. GitHub) lets Claude commit markdown files on their behalf from claude.ai or Cowork.</p>
+<h4 id="h-7">How to execute it</h4>
+<ol>
+<li>The originator describes the problem to Claude in their own words. The originator may describe what they cannot do today, who is affected by the idea, what better looks like, or what is out of scope. No formal language is required.</li>
+<li>Brainstorm until the idea is concrete. Claude asks the questions an analyst would ask: scope, users, constraints, and what success looks like.</li>
+<li>Ask Claude to write the result as <code>intent.md</code> using the organization's template, which can be encoded as a skill set up by a technical team member and signed off by a lead. This can cover the problem, proposed outcome, affected users and systems, constraints, and open questions.</li>
+<li>The originator corrects anything Claude misunderstood.</li>
+<li>Commit <code>intent.md</code> to the shared home. Author and timestamp join the record, and the product owner picks the idea up from there.</li>
+</ol>
+<pre class="code"><code># Intent: claims status self-service
+Author: J. Ortiz (claims operations). Status: draft.
+
+## Problem
+Customers phone the contact center to ask where their claim is.
+Handlers spend roughly a third of call time on status-only queries.
+
+## Proposed outcome
+Customers see claim status, next step and expected date in the portal.
+
+## Affected users and systems
+Claims handlers, portal team, claims-core API.
+
+## Constraints
+No new PII in the portal session. Existing authentication only.
+
+## Open questions
+Do third-party loss adjusters need access too?
+</code></pre><h4 id="h-8">Governance considerations</h4>
+<p>The evidence is the committed <code>intent.md</code>, which lists the author, the timestamp and the full revision history. It's logged in the git history of the intent home. The product owner approves, and the accept or reject decision that sends the intent into Stage 2: Design is recorded as the merge or the closing review.</p>
+<p>How to measure it</p>
+<p><strong>Leading indicator</strong></p>
+<p>Time from first conversation to a committed <code>intent.md</code>, read from git history on the intent home, which records author and time stamp. The expectation is to fall from a multi-week elicitation and refinement cycle to hours.</p>
+<p><strong>Lagging indicator</strong></p>
+<p>The survival rate, or the share of <code>intent.md</code> files that the product owner accepts into Stage 2: Design rather than closes. The accept or reject decision is recorded as the merge of the artifact or the closed review. Additionally, the number of changes made to the <code>intent.md</code> that are made after the first <code>spec.md</code> commit for the same change.</p>
+<p><strong>02</strong></p>
+<h2 id="h-9">Design</h2>
+<p>Requirements and design collapse into one session. Policy is applied while the spec is written, not discovered in a review weeks later.</p>
+<h3 id="h-10">Requirements and design</h3>
+<p>Once approved by the product owner, Claude takes the accepted <code>intent.md</code> and produces a requirements and design spec. This is guided by the organization's <a href="https://code.claude.com/docs/en/skills">skills</a> for brand, security, compliance, and UX.</p>
+<p>The product owner reviews that spec, but doesn't write it. The goal of this process is to create a spec the engineering team can plan against, with flagged areas of concern.</p>
+<p>Front-end work is the clearest example. Once the <code>intent.md</code> is accepted, the product owner mocks the design up in <a href="https://claude.com/product/design">Claude Design</a> (beta) from the <code>intent.md</code>, iterates on the mock, and then exports it to Claude Code to build.</p>
+<p>TraditionalRequirements and design are separate phases run by separate teams. Analysts formalize the idea into requirements and designers then parse those back into a design. The separation exists for accountability, but it is slow and lossy.</p>
+<p>AI-nativeBoth phases happen in a single prompted session. Claude takes <code>intent.md</code> and produces a requirements and design spec, constrained by the organization's skills, with areas of concern flagged.</p>
+<p>Getting started</p>
+<p><strong>Prerequisites</strong></p>
+<p>Write an <code>intent.md</code> file, with brand, security, compliance, and UX policies written as skills.</p>
+<p><strong>Infrastructure</strong></p>
+<p>A product owner with Claude access. No engineering skill is required.</p>
+<h4 id="h-11">How to execute it</h4>
+<ol>
+<li>The product owner opens a session with the organization's skills available and attaches the <code>intent.md</code>.</li>
+<li>The product owner's prompt points at the <code>intent.md</code>, names the constraints, and demands flagged concerns. Run it by hand at first, then codify it as an organization-level slash command. From there make the acceptance of <code>intent.md</code> in the intent home the trigger, with a non-interactive job that fires on the merge, runs the pass with the organization's skills loaded, and commit <code>spec.md</code> as a pull request (the CI/CD play in Stage 5: Deploy covers the plumbing). From that point the product owner's first involvement is the review.</li>
+<li>The same product owner reviews the spec against the idea. Does the spec solve the stated problem, and are the open questions from <code>intent.md</code> answered or carried forward?</li>
+<li>Work through the flagged concerns first as they are the points an analyst would have escalated. The product owner resolves each one with its policy owner before engineering sees the spec.</li>
+<li>Commit <code>spec.md</code> alongside <code>intent.md</code>. The file pair records what was asked for and what was decided.</li>
+<li>The product owner decides whether the spec and intent progress to build, consulting a technical lead for anything the organization classes as higher risk. A human team mate always makes this call, and accepting the spec is what starts the plan mode play in Stage 3: Build.</li>
+</ol>
+<h4 id="h-12">What it looks like (the prompt)</h4>
+<pre class="code"><code>Read the attached intent.md and produce a requirements and design spec for integrating it into our existing codebase. Apply the skills available to you so the plan conforms to our brand guidelines, security policies and UX standards. Document the spec fully as spec.md, ready to hand to the engineering team. Describe clearly any areas of concern, especially where you cannot satisfy contradicting policies.
+</code></pre><h4 id="h-13">Governance considerations</h4>
+<p>Instead of being discovered in a review weeks later, the live policy is read and applied while the spec is written. The organization's skills are applied as constraints on the spec. The spec, the prompt that produced it, and the skill versions in force are all logged in version control. The product owner signs off the spec, and routes flagged concerns to the named policy owners.</p>
+<p>How to measure it</p>
+<p><strong>Leading indicator</strong></p>
+<p>Elapsed time between the <code>intent.md</code> commit and the <code>spec.md</code> commit for the same change (two git timestamps), compared with the old requirements-plus-design cycle.</p>
+<p><strong>Lagging indicator</strong></p>
+<p>Requirements rework after build starts. Count <code>spec.md</code> commits dated after the first <code>plan.md</code> commit for the same change. Git log will give this directly.</p>
+<p><strong>03</strong></p>
+<h2 id="h-14">Build</h2>
+<p>Nothing is implemented without an accepted plan. Institutional knowledge becomes files the agent reads, and the guardrails run as code rather than as habits.</p>
+<h3 id="h-15">Claude Code plan mode as the default starting point</h3>
+<p>Engineers start Claude Code sessions in <a href="https://code.claude.com/docs/en/permission-modes">plan mode</a>, give Claude the approved <code>spec.md</code> from Stage 2: Design, and let it interview them, iterating on the plan until the engineer is happy with it.</p>
+<p>TraditionalAn engineer reads the design and starts writing code. How the change will be made, down to which files and which tests, stays in the engineer's head or at best a ticket comment. Nobody else can review it. The first thing a reviewer sees is the finished diff, and by then rework is slow.</p>
+<p>AI-nativeWork starts with a written plan that Claude produces in plan mode, where it can read the codebase without changing anything. The engineer corrects the plan before code is written, and the approved version is committed as <code>plan.md</code> for later stages to check against.</p>
+<p>Getting started</p>
+<p><strong>Prerequisites</strong></p>
+<p>The intent artifact (<code>intent.md</code> or <code>spec.md</code>) if one exists, and the <code>CLAUDE.md</code> file helps.</p>
+<p><strong>Infrastructure</strong></p>
+<p>Claude Code with access to the repository.</p>
+<h4 id="h-16">How to execute it</h4>
+<ol>
+<li>The engineer starts the session in plan mode with Claude.</li>
+<li>The engineer gives Claude the <code>intent.md</code> and the <code>spec.md</code> and asks for an implementation plan that names the files that change, the order of the work, and the tests that prove it.</li>
+<li>Interrogate the plan by asking what the change could break, which step is most risky, and what other options Claude chose not to do.</li>
+<li>Iterate until an engineer who has never seen the conversation could implement the change from the plan alone.</li>
+<li>Commit the approved plan as <code>plan.md</code>. The plan joins the audit trail, and the PR review play (Stage 5: Deploy) checks the eventual diff against it.</li>
+<li>Accept the plan and let Claude implement. With a solid plan, the implementation is often a single pass.</li>
+<li>When implementation departs from the plan, update <code>plan.md</code> in the same commit. Consider using a hook to enforce synchronization between the two.</li>
+</ol>
+<h4 id="h-17">What it looks like (plan.md)</h4>
+<pre class="code"><code># Plan: claims status self-service (from intent.md 2026-06-02)
+
+## Files that change
+portal/src/claims/StatusPanel.tsx (new), claims-api/routes/status.py,
+claims-api/tests/test_status.py
+
+## Order of work
+1. Add the status endpoint behind existing auth.
+2. Panel against the endpoint.
+3. Wire into the portal nav.
+
+## Risks
+The claims-core API rate-limits at 50 rps; the panel must cache.
+
+## Proof
+test_status.py covers the four claim states; screenshot matches the
+approved mock.
+</code></pre><h4 id="h-18">Governance considerations</h4>
+<p>Design review happens before any code is generated, when changing course is still a matter of editing a document. Plan mode enforces this itself, since Claude cannot edit files until the engineer accepts the plan. The plan and its revisions are logged along with who accepted it. Routine changes are approved by the engineer, and anything the organization classes as higher risk goes to a tech lead or architect.</p>
+<p>How to measure it</p>
+<p><strong>Leading indicator</strong>
+of changes that merge from the first implementation pass, and time from plan approval to merged PR with the required data within the PR metadata.</p>
+<p><strong>Lagging indicator</strong></p>
+<p>Rework cycles per change, again from the PR metadata, and how often the merged diff still matches the committed <code>plan.md</code>.</p>
+<h3 id="h-19">Claude Code on auto mode</h3>
+<p>Claude Code can also run in auto mode, where the engineer approves the plan and, once happy and iterated upon, Claude applies each change without a per-edit prompt. As the guardrails from the later plays mature (a tuned <code>CLAUDE.md</code>, skills that encode policy, hooks that block unsafe actions, and a test suite Claude can run), auto-accept becomes the default for routine work: a tight <code>spec.md</code>, a small blast radius, and code the tests already cover.</p>
+<p>The shift is now away from the user watching the agent make the edits and reviewing actions, towards the review of artifacts after longer autonomous sessions. Auto-accept mode further enables parallelism across individuals and the team when used with worktrees and is fundamental to running the SDLC autonomously and closing the loop as described in Stage 6: Maintenance.</p>
+<p>Sidebar</p>
+<h3 id="h-20">Legacy systems and the source of truth</h3>
+<p><em>Applies to every artifact the process produces.</em></p>
+<p>Existing SDLC processes likely already track artifacts, just not in markdown files. Work items may be in Jira, requirements in a tool with regulatory traceability built in, designs in Figma, and change approvals with a change board. Those systems are hard to displace because auditors and regulators already accept them and other teams depend on them, so the AI-native SDLC has to fit around what exists.</p>
+<p>When transitioning to the AI-native SDLC, for every artifact the process produces, name one system as the source of truth, with everything else holding a copy or a link to the original. The configurations below can be set up to have one source of truth, with the choice differing per artifact:</p>
+<p><strong>The repo as the source of truth.</strong> The markdown artifacts are the authoritative record and the legacy system references files within commits. This can be one of the cleanest configurations for engineering-led organizations, as all records live in one tool with one timestamp authority.</p>
+<p><strong>The legacy system as the source of truth.</strong> Jira, ServiceNow, or the requirements tool holds the authoritative record and the markdown artifacts are working copies. Claude reads the record at the start of the session and writes the outcome back through an <a href="https://code.claude.com/docs/en/mcp">MCP</a> connector in the same session that produced the spec or the plan.</p>
+<p><strong>Linkage as the minimum bar.</strong> All artifacts note the record ID and all legacy records contain the commit SHA of the markdown file. Linkage is a good place to start when transitioning to the AI-native SDLC, accepting that there are two sources of truth.</p>
+<p>Both the legacy system and the markdown-first system can coexist, so long as there is a link between the two or one is declared the source of truth.</p>
+<h3 id="h-21">The CLAUDE.md</h3>
+<p><a href="https://code.claude.com/docs/en/memory"><code>CLAUDE.md</code></a> gives Claude the context a new joiner would need, covering conventions, commands, architecture, and the mistakes the team sees most often. Knowledge that used to sit in people's heads and on wikis becomes a file the agent reads at the start of every session, maintained by the whole team and iterated on whenever a mistake is made.</p>
+<p>Getting started</p>
+<p><strong>Prerequisites</strong></p>
+<p>None.</p>
+<p><strong>Infrastructure</strong></p>
+<p>A repo, Claude Code installed, and one engineer who knows the codebase well.</p>
+<h4 id="h-22">How to execute it</h4>
+<ol>
+<li>Run <code>/init</code> in the repo. Claude generates a starting <code>CLAUDE.md</code> from what it finds.</li>
+<li>Cut the generated file down to what a new joiner would need on day one. Keep the build, test and lint commands, the conventions that matter, and the things Claude keeps getting wrong.</li>
+<li>Check <code>CLAUDE.md</code> into git at the repo root so the whole team shares one version and changes are reviewed like code.</li>
+<li>A working rule helps here. When Claude makes a mistake twice, the correction goes into <code>CLAUDE.md</code>.</li>
+<li>Keep it under a page, because Claude reads all of it at the start of a session and anything stale is taking up context for no benefit.</li>
+</ol>
+<h4 id="h-23">What it looks like (CLAUDE.md)</h4>
+<pre class="code"><code># Payments service
+
+## Commands
+- Build: make build
+- Test: make test (unit), make itest (integration, needs docker)
+- Lint: make lint (runs in CI; fix before pushing)
+
+## Conventions
+- Java 21, Spring Boot 3. No new Lombok.
+- Money is always BigDecimal, never double.
+- Every endpoint needs an integration test in src/itest.
+
+## Architecture
+- api/ holds REST controllers, core/ holds domain logic,
+  adapters/ talks to external systems.
+- Kafka events are defined in schemas/; never edit generated classes.
+
+## Things Claude gets wrong
+- Do not bump dependency versions; the platform team owns them.
+- The legacy v1/ package is frozen; changes go in v2/.
+</code></pre><h4 id="h-24">Governance considerations</h4>
+<p><code>CLAUDE.md</code> is version controlled, so the instructions the agent works to are reviewable and auditable. Team conventions are applied through the file, changes to it are logged in git history, and code owners approve those changes in PR review.</p>
+<p>How to measure it</p>
+<p><strong>Leading indicator</strong></p>
+<p>How often Claude repeats a mistake <code>CLAUDE.md</code> should have caught. The corrections or changes to the <code>CLAUDE.md</code> should be tracked within the git history.</p>
+<p><strong>Lagging indicator</strong></p>
+<p>Time to first merged PR for a new member of the team from PR history.</p>
+<h3 id="h-25">Skills as institutional knowledge</h3>
+<p>Skills are how an organization makes its institutional knowledge operational. The instructions are explicit, version-controlled, applied broadly, and updated centrally when policy changes. The rule of thumb: write a skill for institutional knowledge that must be applied consistently; don't write a skill for components that belong in <code>CLAUDE.md</code> or a prompt.</p>
+<p>Getting started</p>
+<p><strong>Prerequisites</strong></p>
+<p>None required. Having a <code>CLAUDE.md</code> helps, because it keeps the agent's working knowledge in the repo, but a skill does not depend on it.</p>
+<p><strong>Infrastructure</strong></p>
+<p>One policy with a named owner and a written source of truth.</p>
+<h4 id="h-26">How to execute it</h4>
+<ol>
+<li>Pick one piece of knowledge that is enforced inconsistently today. This could be a security standard, an API design convention, or a brand rule.</li>
+<li>Write it as a skill, a folder containing a <code>SKILL.md</code> whose frontmatter says when it triggers and whose body says what to do. An engineer writes it from the policy owner's source of truth, using Claude to help.</li>
+<li>Put the skill in the repo at <code>.claude/skills/&lt;name&gt;/</code> so it ships with the code, or distribute it organization-wide through a <a href="https://code.claude.com/docs/en/plugin-marketplaces">plugin</a>.</li>
+<li>Test that the skill triggers. Ask Claude to do the relevant task in different ways and confirm the skill loads each time.</li>
+<li>When the policy changes, change the skill and have the policy owner sign off the change.</li>
+<li>Engineers pick up the new version automatically in their next session.</li>
+</ol>
+<h4 id="h-27">What it looks like (.claude/skills/secure-api-review/SKILL.md)</h4>
+<pre class="code"><code>---
+name: secure-api-review
+description: Apply the API security standard. Use whenever creating or
+  modifying an external-facing endpoint, reviewing API code, or
+  generating an OpenAPI spec.
+---
+# Secure API review
+
+When you create or change an API endpoint:
+1. Authentication: every endpoint requires the gateway JWT;
+   no anonymous routes outside /health.
+2. Input validation: validate request bodies against the OpenAPI
+   schema and reject unknown fields.
+3. Audit: every state-changing endpoint emits an audit event with
+   actor, action, entity and timestamp.
+4. Data classification: fields tagged pii in the schema must never
+   appear in logs or error messages.
+
+Run scripts/check-endpoints.sh and include its output in your summary.
+</code></pre><h4 id="h-28">Governance considerations</h4>
+<p>A skill is a control, though an advisory one. It makes Claude likely to apply the policy while the code is written, and nothing forces a session to comply with it. A policy that must always hold needs something deterministic behind the skill, such as a hook that blocks the action or a review pass that re-checks the policy at the PR. The skill makes violations rare and the hook makes them close to impossible. Skill invocations are logged in session traces, and the policy owner reviews skill changes like code.</p>
+<p>How to measure it</p>
+<p><strong>Leading indicator</strong></p>
+<p>Time from the policy owner approving a policy change to the updated skill merging, taken from the PR on the skill folder.</p>
+<p><strong>Lagging indicator</strong></p>
+<p>PR reviews findings that cite the policy, which should fall towards zero once the skill is applying the policy while the code is written. Where the findings don't fall towards zero, either the skill isn't triggering or its text has drifted from the official policy.</p>
+<h3 id="h-29">Hooks as build-time guardrails</h3>
+<p>A skill is an advisory control while a <a href="https://code.claude.com/docs/en/hooks">hook</a> is the deterministic layer behind it. Most of Claude's actions are file edits and shell commands during implementation, so the build phase is where hooks can end up firing most often.</p>
+<p>Build-phase hooks can:</p>
+<ul>
+<li>Block edits to protected paths such as generated classes or a frozen package;</li>
+<li>Run the formatter and linter after file edits so drift never accumulates;</li>
+<li>Keep credentials out of the diff.</li>
+</ul>
+<p>Back any skill whose policy has to hold without exception. A hook runs on each action that matches it, so build-phase hooks should be fast and scoped to the file that changed. Heavier checks such as the full test suite belong at the commit or the PR.</p>
+<p>A hook that asks a human for approval belongs with the gates in Stage 5: Deploy, because an approval prompt during the build puts a person back on the critical path of all the sessions running in parallel.</p>
+<h3 id="h-30">Parallel sessions and subagents</h3>
+<p>One engineer can drive several streams of work at once.</p>
+<p>A parallel session is another full Claude Code instance, working a separate task in its own <a href="https://code.claude.com/docs/en/worktrees">git worktree</a>. Each independent session knows nothing about the others, and the engineer steering them is the only thing they share.</p>
+<p>A <a href="https://code.claude.com/docs/en/sub-agents">subagent</a> runs inside a single session as a scoped helper with its own context window and tool limits and suits jobs that recur in multiple tasks such as verifying the app runs as expected.</p>
+<p>Parallel sessions raise the number of tasks an engineer can have in flight, while subagents keep each session focused on its own task. The engineer's job is steering and reviewing all of them.</p>
+<p>TraditionalOne engineer works one task at a time and spends a significant portion of their day or week on builds, tests and reviewers. Switching between tasks while waiting is possible, but the context switch is tiring enough that few people choose to.</p>
+<p>AI-nativeOne engineer runs several Claude sessions at once, each in its own worktree on its own task. Repeated jobs become subagents with their own context and tool limits. The engineer's job shifts to orchestrating, and eventually, to building and monitoring loops.</p>
+<p>Getting started</p>
+<p><strong>Prerequisites</strong></p>
+<p>The <code>CLAUDE.md</code>, since all sessions read the file. The feedback loop (Stage 4: Test) also helps here, because less supervision from the engineer is needed when a session can verify its own work.</p>
+<p><strong>Infrastructure</strong></p>
+<p>A git repository, since isolation comes from worktrees and permission settings tuned so sessions are not waiting on approval prompts for commands the organization considers safe.</p>
+<h4 id="h-31">How to execute it</h4>
+<ol>
+<li>The engineer splits the work into tasks that touch different files, using the plan from the plan mode play (Stage 3: Build) to see where the work is independent. Tasks that share files run in a single session, one after another.</li>
+<li>Each parallel task gets its own worktree, for example <code>claude --worktree feature-auth</code> in one terminal and <code>claude --worktree fix-rate-limit</code> in another. A worktree is a separate checkout on its own branch, which stops sessions colliding on files.</li>
+<li>Two or three sessions is a sensible starting point. The practical ceiling is how many streams one person can review properly, so add sessions only while review is keeping up.</li>
+<li>Turn repeated jobs into subagents, as defined in markdown files in <code>.claude/agents/</code>, each with a name, a description of when to use it, and the tools it may touch. Examples include a code simplifier that strips needless complexity after the main agent finishes, a verifier that runs the app and checks behavior, a researcher that explores the codebase and reports back without flooding the main context. Check the definitions into git so the whole team shares them.</li>
+</ol>
+<h4 id="h-32">What it looks like (.claude/agents/verifier.md)</h4>
+<pre class="code"><code>---
+name: verifier
+description: Runs the app and checks the change works before the session
+  reports done
+tools: Bash, Read
+---
+Start the app with make run. Exercise the changed behavior and the two
+nearest neighboring flows. Report what you ran, what you saw, and any
+behavior that does not match plan.md. Do not fix anything; report only.
+</code></pre><h4 id="h-33">Governance considerations</h4>
+<p>More sessions means more output, so the controls have to come from configuration in the repo. Hooks and permission settings there apply to all sessions, and what a session does is logged and attributed to the engineer who ran it.</p>
+<p>How to measure it</p>
+<p><strong>Leading indicator</strong></p>
+<p>Concurrent sessions per engineer while review quality holds, counted from the OpenTelemetry export, and the share of the day spent steering rather than waiting.</p>
+<p><strong>Lagging indicator</strong></p>
+<p>Changes merged per engineer per week read alongside the rework rate as determined per the PR history.</p>
+<p><strong>04</strong></p>
+<h2 id="h-34">Test</h2>
+<p>Every session checks its own work before a human sees it, and the configuration that steers the agent gets regression-tested like the code it writes.</p>
+<h3 id="h-35">Give Claude a feedback loop</h3>
+<p>Always give Claude a way to <a href="https://claude.com/resources/articles/building-verification-loops-in-claude-code-with-skills">verify its own work</a>, whether tests, a build, or a screenshot diff. A session checks its own work and fixes its own mistakes before an engineer sees them.</p>
+<p>The feedback loop should not be confused with a verifier subagent (Stage 3: Build). The feedback loop runs through the whole task as many times as the work requires. The verifier subagent, on the other hand, is one way to package the final check by running a fresh context window once the session believes the work is done. This way the verdict is not colored by the assumptions that produced the code.</p>
+<p>TraditionalThe signal that code works arrives late. CI minutes later, a tester days later, production weeks later. With an agent producing the code, a late signal means a person has to check all of its output, and that person becomes the bottleneck.</p>
+<p>AI-nativeThe session is given a way to check its own work before a person sees it. Run the tests, run the build, take the screenshot. Claude iterates until the check passes, so what reaches the engineer has already passed it. Setting the loop up falls to the engineer running the session, and the steps below are written for them.</p>
+<p>Getting started</p>
+<p><strong>Prerequisites</strong></p>
+<p>None.</p>
+<p><strong>Infrastructure</strong></p>
+<p>A test suite and a build that run locally with one command each. For the UI work, a way for Claude to see the result is crucial, either a browser tool or a screenshot utility wired in via MCP.</p>
+<h4 id="h-36">How to execute it</h4>
+<ol>
+<li>If checking the work today takes a sequence of commands and some environment knowledge, wrap it in a single target such as &quot;make test&quot; or &quot;npm test&quot; that exits non-zero on failure.</li>
+<li>In the <code>CLAUDE.md</code>'s Commands section, list each command with an example of a healthy output.</li>
+<li>State a target and make it quantifiable so Claude can check the work without asking you, for example: &quot;All tests in test_status.py pass,&quot; &quot;the screenshot matches the attached mock,&quot; or &quot;the endpoint returns 200 with the new field&quot;.</li>
+<li>For bug fixes, write the failing test first. Ask Claude to reproduce the bug as a test, run it, and confirm it fails for the reason you expect. Commit that test. Only then ask Claude to make it pass without editing the test, with the test-file hook from the final step enforcing the restriction. A test that existed before the fix, and that the agent couldn't rewrite, is proof the bug is gone.</li>
+<li>For UI work, close the loop with a visual check. Give Claude a browser or screenshot tool, give it the mock, and let it iterate. Implement, screenshot, compare, and adjust. Two or three rounds is normal, and the result should improve with each one.</li>
+<li>Make verification part of &quot;done.&quot; Instruction lives in <code>CLAUDE.md</code>. Run the tests before reporting a task complete, and show the output.</li>
+<li>Finally, the loop itself needs protecting, because an agent fixing code must not be able to weaken the check on that code. A hook that blocks edits to test files during a fix task does this. The alternative is to check the diff in review and reject any change that touches a test.</li>
+</ol>
+<h4 id="h-37">What it looks like (CLAUDE.md verification block)</h4>
+<pre class="code"><code>## Verifying your work
+
+- Build: make build (must finish with &quot;Build succeeded&quot;)
+- Test: make test (all green; never skip or delete a failing test)
+- Lint: make lint (zero warnings)
+
+Run all three before reporting any task complete, and paste the output.
+If a test fails, fix the code, not the test.
+</code></pre><p>Governance considerations</p>
+<p><strong>What is enforced</strong></p>
+<p>Verification before a task is reported done, and the block on the agent editing test files during a fix, both implemented as hooks where the organization wants them guaranteed.</p>
+<p><strong>What the evidence is</strong></p>
+<p>The literal output of &quot;make test,&quot; the build log, or the screenshot diff that Claude ran and pasted, so the evidence comes from the toolchain.</p>
+<p><strong>Where it is logged</strong></p>
+<p>In the session transcript, which the OpenTelemetry export forwards to the organization's observability stack, and in the PR's check run, where the reviewer and any later auditor can both see it.</p>
+<p><strong>Who approves</strong></p>
+<p>The code owner reviewing the PR, who can concentrate on intent and risk because the mechanical evidence is already attached.</p>
+<p>How to measure it</p>
+<p><strong>Leading indicator</strong></p>
+<p>First-pass CI success rate for agent-written changes, which the CI system already supports.</p>
+<p><strong>Lagging indicator</strong></p>
+<p>Review time per PR (from the PR metadata), which should fall once the tests catch what reviewers used to catch, and the change failure rate from an incident tracker.</p>
+<h3 id="h-38">Continuous evals in CI</h3>
+<p>Evals are the AI-native equivalent of stage-gate QA. In practice that means a suite that runs whenever the agent's configuration changes. When a new model is swapped in or a prompt is rewritten, the eval suite says whether the agent still does the work to the same standard.</p>
+<p>The evals should be seen as a live suite. As models improve, cases that once discriminated stop doing so and new ones must be added that arise from ongoing monitoring.</p>
+<p>Depending on the use case, some teams may prefer to run these evals offline on a set cadence rather than on every change. The steps below are for continuous evaluations.</p>
+<p>Getting started</p>
+<p><strong>Prerequisites</strong></p>
+<p>The <code>CLAUDE.md</code> and feedback loop (Stage 4: Test).</p>
+<p><strong>Infrastructure</strong></p>
+<p>CI that can run Claude Code non-interactively, and an API key with budget for eval runs.</p>
+<h4 id="h-39">How to execute it</h4>
+<ol>
+<li>The platform engineer collects 20 to 50 real tasks from recent work with its expected/accepted outcome.</li>
+<li>Write each task as an eval, meaning the prompt plus the checks that define acceptable (tests pass, lint clean, behavior unchanged, policy followed).</li>
+<li>The suite runs non-interactively in CI on a schedule and on any change to <code>CLAUDE.md</code>, skills or hooks, since that configuration steers the agent and deserves the regression testing that code gets.</li>
+<li>Gate configuration changes on the results. A skill change that drops the pass rate gets reviewed before it merges.</li>
+<li>Each production incident gets an eval, written by the team that owned the incident, and stays in the suite as a regression test.</li>
+</ol>
+<h4 id="h-40">What it looks like (.github/workflows/agent-evals.yml)</h4>
+<pre class="code"><code>name: Agent evals
+on:
+  pull_request:
+    paths: ['CLAUDE.md', '.claude/**']
+  schedule:
+    - cron: '0 2 * * *'
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install -g @anthropic-ai/claude-code
+      - name: Run eval suite
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          for eval in evals/*.json; do
+            claude -p &quot;$(jq -r '.prompt' $eval)&quot; \
+              --allowedTools &quot;Read,Edit,Bash(make test)&quot; \
+              --output-format json &gt; result.json
+            ./evals/check.sh &quot;$eval&quot; result.json
+          done
+</code></pre><h4 id="h-41">Governance considerations</h4>
+<p>Evals give QA a gate that keeps up with agent output. The pass-rate threshold is enforced as a merge check, runs are logged so results can be compared over time, and the team that owns the configuration change approves it.</p>
+<p>How to measure it</p>
+<p><strong>Leading indicator</strong></p>
+<p>The eval pass rate over time, reported by the suite on every run, and how long a production incident takes to become a permanent eval.</p>
+<p><strong>Lagging indicator</strong></p>
+<p>Regressions caught in CI compared with regressions found in production derived from the incident tracker.</p>
+<p><strong>05</strong></p>
+<h2 id="h-42">Deploy</h2>
+<p>Review runs in both directions, and governance is enforced as the agent acts. The agent does everything up to the production gate and nothing past it.</p>
+<h3 id="h-43">AI in the PR review loop</h3>
+<p>Claude both gives and receives reviews. It reviews incoming PRs against the organization's policies and addresses review comments on its own PRs. This allows engineers to focus on behavior in their PR review, which boils down to judging intent and risk.</p>
+<p>TraditionalReview capacity was planned around human output. A PR waits for a reviewer to read all of it, review quality varies with the reviewer's load, and the author chases while the backlog grows.</p>
+<p>AI-nativeAll PRs get an identical set of review passes, with findings ranked by severity. Human attention moves up a level, to whether the change does what the plan intended and whether the risk is acceptable.</p>
+<p>Getting started</p>
+<p><strong>Prerequisites</strong></p>
+<p>An updated <code>CLAUDE.md</code> file from Stage 3: Build; skills if the review passes enforce written policies, defined subagents.</p>
+<p><strong>Infrastructure</strong></p>
+<p>A repo with the Claude integration installed, either the managed <a href="https://code.claude.com/docs/en/code-review">Code Review</a> service enabled by an admin or the <a href="https://code.claude.com/docs/en/github-actions">claude-code-action</a> running in your own CI, with model calls through AWS Bedrock, Google Vertex or Microsoft Foundry where needed (the CI/CD play covers the deployment options). Branch protection policies that require a code owner's approval are also worthwhile.</p>
+<h4 id="h-44">How to execute it</h4>
+<ol>
+<li>The managed <a href="https://claude.com/resources/articles/code-review-is-now-generally-available">Code Review</a> service is the fastest start. An admin enables it and selects repositories. Run the review in your own CI with the claude-code-action when you need control of the pipeline or want API calls routed through your own cloud agreement (the CI/CD play covers that plumbing).</li>
+<li>The tech lead writes the review policy as <code>REVIEW.md</code> at the repo root, divided into the passes the organization cares about: bugs and logical errors; security and vulnerabilities; compliance against the spec (<code>spec.md</code> from the requirements play), the implementation plan (<code>plan.md</code> from the plan mode play) and design principles. <code>REVIEW.md</code> also defines what counts as Important as opposed to a Nit, and what to skip.</li>
+<li>The tech lead sets the human threshold. Findings do not approve or block a PR on their own, and branch protection still requires approval from a code owner. A platform engineer who wants to gate merges on findings can read the severity counts that the check run publishes as a machine-readable tally.</li>
+<li>When a reviewer or the author tags <code>@claude</code> on a review comment, Claude addresses the comment and pushes the fix. The PR thread records both the request and the change. This fix loop runs through the claude-code-action. In the managed service, commenting <code>@claude review</code> requests a fresh review instead. For PRs Claude opened, go further and let Claude babysit the PR to merge. Teams wrap the loop in a custom slash command that sweeps the unresolved review comments and failing checks on the PR, addresses them and pushes the fixes, until the PR is green and waiting only on code owner approval.</li>
+<li>Review findings feed back into <code>CLAUDE.md</code>. When a review flags a mistake for the second time, the correction goes into <code>CLAUDE.md</code> as part of that review, and because review reads <code>CLAUDE.md</code> the mistake is caught from the next PR onwards. Review also flags when a change has made <code>CLAUDE.md</code> outdated.</li>
+<li>Once a month the tech lead tunes the setup by rating findings so the reviewer improves and by capping Nit volume in <code>REVIEW.md</code>. Generated paths and anything CI already enforces are excluded.</li>
+</ol>
+<h4 id="h-45">What it looks like (REVIEW.md)</h4>
+<pre class="code"><code># Review instructions
+
+## Passes
+Run three passes and tag each finding with its pass:
+- Bugs: logic errors, broken edge cases, subtle regressions
+- Security: injection risks, authentication gaps, PII in logs
+- Compliance: the change matches spec.md, plan.md and our design principles
+
+## What Important means here
+Reserve Important for findings that would break behavior, leak data
+or breach a policy. Style and naming are nits.
+
+## Cap the nits
+Report at most five nits per review; summarize the rest as a count.
+
+## Do not report
+Generated files under src/gen/ and anything CI already enforces.
+</code></pre><h4 id="h-46">Governance considerations</h4>
+<p>Separation of duties is preserved, because the agent that wrote the code has no way to approve it. The review policy in <code>REVIEW.md</code> is applied to all PRs, and findings, fixes, ratings and approvals are logged in the PR history, so the PR is the audit record. Approval comes from a human through branch protection, informed by the findings.</p>
+<p>For how these controls compose at production scale, see <a href="https://claude.com/resources/articles/how-anthropic-secures-its-ai-native-software-development-lifecycle">securing an AI-native SDLC at Anthropic</a>.</p>
+<p>How to measure it</p>
+<p><strong>Leading indicator</strong></p>
+<p>Time to first review, which should fall to minutes, and the share of review comments resolved without a human touching the branch with data stored directly on Git.</p>
+<p><strong>Lagging indicator</strong></p>
+<p>Defects and vulnerabilities caught before merge set against those escaping to production, from the PR history and the incident tracker.</p>
+<h3 id="h-47">Hooks as approval gates</h3>
+<p>The build phase used hooks as guardrails, allowing or blocking actions with no human involved (Stage 3: Build). A hook can also ask, pausing the action until a specific person approves, which is what release gating needs.</p>
+<p>The play sits in Stage 5: Deploy because the release gate is the clearest case, but hooks are not deploy-specific: they run wherever Claude acts. For example, hooks can block edits to migrations and infra without a change ticket during Stage 3: Build, and stop the agent editing test files during a fix task in Stage 4: Test.</p>
+<p>Getting started</p>
+<p><strong>Prerequisites</strong></p>
+<p>None.</p>
+<p><strong>Infrastructure</strong></p>
+<p>A written list of the approvals the change process requires.</p>
+<h4 id="h-48">How to execute it</h4>
+<ol>
+<li>Engineering leadership, with change management and compliance, lists the human approval gates that must survive, such as change management sign-off, release authorization, and edits to protected paths.</li>
+<li>The platform engineer expresses each gate as a hook, a script that runs before Claude acts that can allow, ask, or block.</li>
+<li>Team hooks go in <code>.claude/settings.json</code> in git, and non-negotiable hooks go in managed settings owned by the platform or IT admin, where individual engineers cannot switch them off.</li>
+<li>A block should explain itself, so when a hook stops an action the reason and the route to approval appear in Claude's output.</li>
+</ol>
+<h4 id="h-49">What it looks like (.claude/settings.json)</h4>
+<pre class="code"><code>{
+    &quot;hooks&quot;: {
+      &quot;PreToolUse&quot;: [
+        {
+          &quot;matcher&quot;: &quot;Bash&quot;,
+          &quot;hooks&quot;: [
+            { &quot;type&quot;: &quot;command&quot;,
+              &quot;command&quot;: &quot;${CLAUDE_PROJECT_DIR}/.claude/hooks/production-gate.sh&quot; }
+          ]
+        }
+      ]
+    }
+}
+</code></pre><h4 id="h-50">And the gate itself (.claude/hooks/production-gate.sh)</h4>
+<pre class="code"><code>#!/bin/bash
+# Production deploys require a named release authorization
+cmd=$(jq -r '.tool_input.command' &lt; /dev/stdin)
+if [[ &quot;$cmd&quot; == *&quot;deploy&quot;* &amp;&amp; &quot;$cmd&quot; == *&quot;production&quot;* ]]; then
+   if [ -z &quot;$RELEASE_APPROVAL&quot; ]; then
+     echo &quot;Production deploys need a release authorization.&quot; &gt;&amp;2
+     exit 2 # exit 2 blocks the action; the message goes to Claude
+   fi
+fi
+exit 0
+</code></pre><h4 id="h-51">Governance considerations</h4>
+<p>Hooks are the approval gates. The gate condition is enforced every time, for everyone. Allow and block decisions are logged with a timestamp. The gate also defines what counts as approval, whether that's an approved change ticket or the release manager's sign-off.</p>
+<p>Worked example</p>
+<h3 id="h-52">Managed settings for a regulated enterprise</h3>
+<p><em>Deployed by the platform team via MDM or the admin console; engineers cannot edit or override any of it.</em></p>
+<pre class="code"><code>{ &quot;permissions&quot;: { &quot;deny&quot;: [ &quot;Read(.env*)&quot;, &quot;Read(./secrets/**)&quot;, &quot;WebFetch&quot;, &quot;Bash(curl *)&quot;, &quot;Bash(wget *)&quot; ], &quot;allow&quot;: [ &quot;Bash(git *)&quot;, &quot;Bash(make build)&quot;, &quot;Bash(make test)&quot;, &quot;Bash(make lint)&quot; ], &quot;disableBypassPermissionsMode&quot;: &quot;disable&quot; }, &quot;allowManagedPermissionRulesOnly&quot;: true, &quot;sandbox&quot;: { &quot;enabled&quot;: true, &quot;failIfUnavailable&quot;: true, &quot;allowUnsandboxedCommands&quot;: false, &quot;network&quot;: { &quot;allowedDomains&quot;: [&quot;git.internal.example.com&quot;, &quot;registry.npmjs.org&quot;] }, &quot;credentials&quot;: { &quot;files&quot;: [ { &quot;path&quot;: &quot;~/.ssh&quot;, &quot;mode&quot;: &quot;deny&quot; }, { &quot;path&quot;: &quot;~/.aws/credentials&quot;, &quot;mode&quot;: &quot;deny&quot; } ], &quot;envVars&quot;: [ { &quot;name&quot;: &quot;GITHUB_TOKEN&quot;, &quot;mode&quot;: &quot;deny&quot; } ] } }, &quot;allowManagedHooksOnly&quot;: true, &quot;disableSideloadFlags&quot;: true, &quot;allowManagedMcpServersOnly&quot;: true, &quot;strictKnownMarketplaces&quot;: [ { &quot;source&quot;: &quot;github&quot;, &quot;repo&quot;: &quot;example-corp/approved-plugins&quot; } ], &quot;requiredMinimumVersion&quot;: &quot;2.1.193&quot; }
+</code></pre><p>What each line buys, in control terms</p>
+<p><code>permissions.deny</code> keeps secrets out of the agent's context and blocks arbitrary network egress through tools; <code>permissions.allow</code> pre-approves the safe inner loop so the deny list doesn't turn into prompt fatigue.</p>
+<p><code>disableBypassPermissionsMode</code> plus <code>allowManagedPermissionRulesOnly</code> means no engineer, project file or command-line flag can widen the rules.</p>
+<p><code>sandbox</code> closes the gap permissions cannot. A tool-level deny on WebFetch doesn't stop a shell command reaching the network; the OS-level domain allowlist blocks egress outright.</p>
+<p><code>failIfUnavailable</code> and <code>allowUnsandboxedCommands</code> make the sandbox a gate: Claude Code refuses to start when the sandbox cannot initialize, and a command that fails inside the sandbox cannot be retried outside it.</p>
+<p><code>credentials</code> closes the gap the deny rules leave open. <code>permissions.deny</code> governs Claude's file tools, but a sandboxed shell command could still read <code>~/.ssh</code> or <code>~/.aws/credentials</code> by default; this block denies those reads and strips the named secrets from the environment of every sandboxed command.</p>
+<p><code>allowManagedHooksOnly</code> means the approval gates from this play are the only hooks that run; nothing local can add to or replace them.</p>
+<p><code>disableSideloadFlags</code> and <code>strictKnownMarketplaces</code> mean every skill, agent, hook and MCP server on an engineer's machine arrived through the organization's approved plugin marketplace, never from a home directory.</p>
+<p><code>allowManagedMcpServersOnly</code> makes the agent's tool surface an allowlist owned by the platform team.</p>
+<p><code>requiredMinimumVersion</code> refuses to start on a version below the approved floor, so the controls are enforced by a build the organization has actually assessed.</p>
+<p>Consider the above a starting point to tailor, rather than a recommendation to copy. Every deny trades against capability, and the right balance depends on the data classification of the repo. The settings reference documents every key, including the managed-only ones: <a href="https://code.claude.com/docs/en/settings">code.claude.com/docs/en/settings</a></p>
+<p>How to measure it (for the hooks themselves)</p>
+<p><strong>Leading indicator</strong></p>
+<p>Time spent waiting on each approval gate. Every hook decision is written to the OpenTelemetry export with a timestamp and an allow or block verdict, so the wait is visible per gate.</p>
+<p><strong>Lagging indicator</strong></p>
+<p>Gate violations reaching production before and after hooks from the incident tracker.</p>
+<h3 id="h-53">CI/CD integration and deployment</h3>
+<p>Run Claude Code non-interactively inside the CI/CD pipeline, sandbox the execution so long-running agents run safely, expose deployment through MCP integrations, and rehearse the rollback paths before the agent ever needs them.</p>
+<p>TraditionalPipelines run deterministic scripts, and anything that needs judgment waits for a human. For example, triaging the flaky test, writing the changelog, or working out why the build broke. Deployment and rollback are runbooks a human follows under pressure.</p>
+<p>AI-nativeClaude runs non-interactively inside the pipeline for the judgment steps, in a sandbox with scoped credentials. Deployment tooling is exposed to the agent through MCP, so the workflow that wrote and tested the change can also ship it and roll it back, inside gates the organization defines per environment.</p>
+<p>Getting started</p>
+<p><strong>Prerequisites</strong></p>
+<p>Claude in the PR review loop and hooks as approval gates, because the gates must exist before automation accelerates anything through them.</p>
+<p><strong>Infrastructure</strong></p>
+<p>A CI platform with the claude-code-action installed, or any runner that can call <code>claude -p</code>; model access through the API, or Bedrock, Foundry, or Vertex where traffic must stay on the organization's cloud agreement; MCP servers for the deployment targets; a sandbox profile for agent jobs with no standing production credentials.</p>
+<h4 id="h-54">How to execute it</h4>
+<ol>
+<li>The platform engineer starts with read-only judgment steps. Use <code>claude -p</code> in a pipeline job to triage a failed build, summarize a flaky test, or draft the changelog.</li>
+<li>Add write steps behind the existing gates for jobs like fixing lint, updating generated docs, or addressing review comments via the <code>@claude</code> mentions. Anything the agent writes arrives as a PR through branch protection, and the agent has no route to push to main.</li>
+<li>Execution is sandboxed. Agent jobs run in containers under a network policy with short-lived scoped tokens, and hold no production credentials by default.</li>
+<li>Expose deployment through MCP. Deploy, status, and rollback become tools, scoped per environment, so the agent's deployment powers are an allowlist rather than a shell script with credentials.</li>
+<li>Tier the autonomy by environment. In development, the agent deploys freely. In production, the agent prepares the release and the release manager authorizes it, and a hook enforces the production gate. Staging sits somewhere in the middle.</li>
+<li>Rollback should be the most rehearsed path in the pipeline, a single command that the agent can run and that is exercised regularly in staging. The closing the loop play (Stage 6: Maintenance) calls this rollback when a control band is breached, so it has to be proven in advance.</li>
+</ol>
+<h4 id="h-55">What it looks like (pipeline step)</h4>
+<pre class="code"><code>- name: Triage failed build
+  if: failure()
+  run: &gt;
+    claude -p &quot;Read the build log at out/build.log. Identify the most
+    likely cause, say whether the failure looks flaky or real, and write a
+    three-line summary for the PR thread.&quot; &gt;&gt; triage.md
+</code></pre><h4 id="h-56">Governance considerations</h4>
+<p>The governing principle is that the agent may act up to the production gate and cannot pass it. The controls below enforce this principle.</p>
+<ul>
+<li>Branch protection turns anything the agent writes into a PR, with no direct path to main.</li>
+<li>The production deploy hook blocks the release until a named release manager authorizes it. Each non-interactive run acts under the agent's own identity, so the pipeline log separates what the agent did from what the engineer who triggered it did.</li>
+<li>Per-environment permission tiers set how much the agent may do on the way to the gate.</li>
+</ul>
+<p>How to measure it</p>
+<p><strong>Leading indicator</strong></p>
+<p>The share of pipeline failures triaged without paging a human taken from the CI/CD pipeline logs.</p>
+<p><strong>Lagging indicator</strong></p>
+<p>DevOps Research and Assessment (DORA) measures, which the CI system and deployment tooling already emit.</p>
+<p><strong>06</strong></p>
+<h2 id="h-57">Maintain</h2>
+<p>The loop closes. A trigger invokes Claude with no person in the invocation path, and what it finds re-enters the pipeline as <code>intent.md</code>.</p>
+<h3 id="h-58">Maintenance and closing the loop</h3>
+<p>So far, we've discussed how to add Claude to each stage of the SDLC process, with each stage requiring a human to launch the initial steps. This stage, however, shifts the focus to autonomous running of Claude to close the loop.</p>
+<p>For example, a continuously running monitoring agent could, off the back of a bug ticket being raised, create an <code>intent.md</code>, and flow through the requirements, plan, build, test, and review phases. Stage 6: Maintenance runs headless, with an independent confidence gate between stages, a deterministic check or an adversarial reviewing agent, deciding whether the previous stage's output continues or is escalated to a human.</p>
+<p>TraditionalMaintenance is a reactive phase. All tickets or incidents wait on a person to act on it and restart the process. An alert fires at 3 a.m. and can be missed, a ticket can sit in the backlog until someone picks it up, and post-mortem actions may not reach the codebase at all if another fire starts first.</p>
+<p>AI-nativeA trigger such as a control-band breach, a ticket, a channel message or a schedule invokes Claude without a person in the path. Claude diagnoses, acts only through gated routes, and writes what it finds as <code>intent.md</code>, which then goes through the stages described above. People triage and review that work, and no longer have to start it.</p>
+<h3 id="h-59">Closing the loop</h3>
+<p>A deterministic script watches production and invokes Claude when a control band is breached. Monitoring of a breach is a helpful example of the pattern for the loop running autonomously, while the <a href="https://claude.com/product/tag">Claude Tag</a> (public beta) section at the end of the stage covers work arriving through different channels.</p>
+<p>Getting started</p>
+<p><strong>Prerequisites</strong></p>
+<p><code>Intent.md</code> which gives the loop a structured output to restart. Claude accelerated PR reviews, hooks as an action boundary, and a rollback path for CI/CD (which the highest autonomy tier invokes).</p>
+<p><strong>Infrastructure</strong></p>
+<p>A metrics store the detection script can query (Prometheus, the CI system's API, or equivalents), read access to the repository, a way to run Claude Code non-interactively in CI, or the <a href="https://platform.claude.com/docs/en/agent-sdk/overview">Agent SDK</a> for a service that receives webhooks.</p>
+<h4 id="h-60">How to execute it</h4>
+<ol>
+<li>The service owner or platform engineer picks one metric with a stable rolling baseline, such as CI test failure rate, post-deploy 5xx rate, or PR cycle time.</li>
+<li>They write the detection script, typically mean and standard deviation over a rolling window with rules (Western Electric or similar) so the bands catch slow drift as well as spikes. The script is version controlled and unit tested, and detection stays entirely deterministic, with no model involved.</li>
+<li>Response tiers are defined in version-controlled config (<code>bands.yaml</code> below). At 1σ the script only logs, at 2σ it invokes Claude read-only to diagnose, and at 3σ Claude may act, though only by opening a PR into the review gate or triggering a pre-approved runbook.</li>
+<li>The trigger layer can be a scheduled workflow in GitHub or GitLab, a webhook from the existing monitoring stack, or a Cron Job inside the network. Claude runs stateless, either as a non-interactive step on a CI runner or as an Agent SDK service in a sandboxed container, and the CI/CD play covers the deployment and model-access options. Because the run is stateless and non-interactive, a loop can begin and end without anyone starting it.</li>
+<li>The agent writes its diagnosis as <code>intent.md</code> in the Stage 1: Plan format, covering the anomaly and its evidence, a proposed outcome, the affected systems and any open questions. From there the finding goes through the pipeline like anything else.</li>
+<li>The service owner or on-call engineer triages the queue, routing product-facing findings to the product owner. Fix now, schedule, or dismiss. Dismissals tune the bands and help to reduce noise.</li>
+<li>When a fix ships, add an eval for the incident (the continuous evals play) to ensure that such issues are protected against going forwards.</li>
+</ol>
+<h4 id="h-61">What it looks like (for example, a bands.yaml monitoring CI test failure rate)</h4>
+<pre class="code"><code>metric: ci_test_failure_rate
+baseline: rolling_30d
+rules: western_electric
+tiers:
+  1sigma: { action: log }
+  2sigma: { action: diagnose,
+            tools: &quot;Read,Grep,Bash(gh run view *)&quot; }
+  3sigma: { action: propose,
+            routes: [pull_request, runbook:rollback-deploy] }
+</code></pre><h4 id="h-62">Governance considerations</h4>
+<p>The tier boundaries are enforced from version-controlled config, with permissions and managed settings denying production access. Invocations, findings and triage decisions are logged with a timestamp. A service owner triages and approves findings, resulting changes go through the normal PR review gate, and the runbooks the agent may trigger were approved in advance.</p>
+<p>How to measure it</p>
+<p><strong>Leading indicator</strong></p>
+<p>Time from band breach to an <code>intent.md</code> in the triage queue, against the old time from incident to post-mortem action. The detection script's log has the breach timestamp and tier of incident.</p>
+<p><strong>Lagging indicator</strong></p>
+<p>The share of findings that become merged fixes (triage queue against actual PR history), and repeat incidents of the same class, which should fall as the fixes add cases to the eval suite.</p>
+<h4 id="h-63">Examples</h4>
+<ul>
+<li>When the CI test failure rate breaches 3σ, the agent quarantines the flaky test or opens a revert PR, and the review gate decides.</li>
+<li>When the post-deploy 5xx rate breaches 3σ with a deployment in the window, the agent triggers the existing rollback pipeline.</li>
+<li>When PR cycle time trips a drift rule, the agent writes a report for engineering leadership, which shows the harness works for process metrics as well as production ones.</li>
+</ul>
+<p>Detection stays deterministic. Claude is invoked once a band is breached, and the tier sets what it may do.</p>
+<h3 id="h-64">Recurring codebase scans</h3>
+<p>A security scan is a point-in-time statement about a codebase under a particular model, and both halves go stale: the code changes every week, and each model generation finds vulnerabilities the previous one missed. The AI-native answer is to run the scan on a schedule, without a human in the invocation path, and to send what it finds through the same gates as any other change to the codebase.</p>
+<p><a href="https://claude.com/product/claude-security">Claude Security</a> is the hosted form of scheduled scanning. Connect a GitHub repository, and scans run on Claude Mythos 5 in Anthropic's infrastructure, with each finding validated before it is reported and a confidence rating attached. Suggested patches are reviewed and applied in Claude Code on the web. The organization gets the findings without needing access to the model itself.</p>
+<p>TraditionalSecurity scanning is an event with a scan launched before a release or an audit. The report goes to a tracker, and the backlog is worked down by hand until the next event. Code written in between is covered by whatever the PR review caught.</p>
+<p>AI-nativeScans run on a schedule against every connected repository, on the most capable model available, with findings validated before anyone reads them. Each finding is handled the way a breached control band is: a fix that fits in one PR goes through the review gate, and anything larger becomes an <code>intent.md</code>. Coverage is dated from the last run, not from the first</p>
+<p>Getting started</p>
+<p><strong>Prerequisites</strong></p>
+<p>The PR review gate and hooks as approval gates (<a href="#sd-s5">Stage 5: Deploy</a>), so that findings go through review like any other change. The <code>intent.md</code> format from <a href="#sd-s1">Stage 1: Plan</a> for findings too large for a single PR.</p>
+<p><strong>Infrastructure</strong></p>
+<p>Claude Security is available to Claude Enterprise organizations in public beta. It needs the Anthropic GitHub App installed on the target repositories (cloud-hosted github.com), Claude Code on the Web enabled, Extra Usage turned on with a spend limit set, premium seats for the people who run scans, and the feature switched on by an admin at <code>claude.ai/admin-settings/claude-code</code>. Scans are billed on consumption at Mythos 5 rates, so the spend limit should match the size and number of repositories.</p>
+<h4 id="h-65">How to execute it</h4>
+<ol>
+<li>The security lead connects the repositories and organizes them into projects by repo, service, or team, so ownership of findings is clear from the start.</li>
+<li>Run a first full scan of the most critical repositories, including ones that have been scanned before by other tools or by earlier models. Treat the first scan as the baseline. The first scan will likely surface findings in code that was considered clean.</li>
+<li>Set a schedule per project. Weekly is a sensible default for actively developed services; scope scans to a directory or branch where a repository is large or mixed.</li>
+<li>Triage findings with the confidence rating in hand. Dismiss with a reason, so the dismissal is recorded and the same finding does not return as new on the next run.</li>
+<li>For a bounded finding, open the suggested patch in Claude Code on the Web, review it, and send it through the PR review gate like any other change. The agent that proposed the fix has no route to approve it.</li>
+<li>For anything wider than one patch, such as an architectural weakness or a pattern repeated across services, write it up as <code>intent.md</code> in the Stage 1 format and start it at Plan.</li>
+<li>When a fix is released to production, add an eval for the vulnerability class to the suite from the continuous evals play, so the configuration that steers the agent is tested against that class from then on.</li>
+<li>Export findings as CSV or Markdown, or use webhooks, to keep the organization's existing tracker and audit systems as the system of record where auditors already expect them.</li>
+</ol>
+<h4 id="h-66">Governance considerations</h4>
+<p>The scan runs under the organization's admin controls meaning what repositories are connected, who holds a scan seat, and the spend limit are all set centrally. Every finding has a validation result and a confidence rating, and every dismissal has a reason, so the scan history is an audit record of what was found, fixed, and consciously accepted.</p>
+<p>Fixes reach production through the PR review gate and branch protection rather than from the scan itself. Claude Security augments existing static analysis and dependency scanning. The deterministic checks stay in CI, and the model-driven scan covers the context-dependent vulnerabilities those checks are not built to find.</p>
+<p>How to measure it</p>
+<p><strong>Leading indicator</strong>
+of connected repositories on a schedule, and time from a finding being reported to its patch entering the PR review gate, read from the scan history and the PR metadata.</p>
+<p><strong>Lagging indicator</strong></p>
+<p>Vulnerabilities found by the scheduled scan set against those found in production or by external report, from the incident tracker; and the trend in findings per scan on repositories that have been through several runs, which should fall as fixes and evals accumulate.</p>
+<h3 id="h-67">Claude on call with Claude Tag</h3>
+<p>Incidents can also arrive via other means such as workplace communication apps, like Slack or Teams. Incidents can look like a 10pm Slack message for an urgent fix on an incident channel and can now be actioned immediately. Claude Tag (public beta currently available in Slack) makes Claude a member of those channels under its own identity, so each new incident gets a first responder and the response itself becomes part of the loop and memory for future incidents.</p>
+<p>The conversation and institutional knowledge stay in the channel, with anyone in the channel able to guide and action the response. Any team member can test hypotheses, explore new options and investigate in real time with the channel history adding to the auditability. Through access to MCP Claude verifies the metric is back at baseline and confirms it in the thread, writes the post-mortem to a version-controlled lessons file that future investigations can read.</p>
+<p>Incidents are not the only work Claude Tag picks up. Tagged on a ticket over MCP or asked in the channel, Claude triages the work the same way. A small, well-bounded fix arrives as a PR through the review gate, and anything larger is written up as <code>intent.md</code> for Stage 1: Plan, at which point the loop starts feeding itself. See: <a href="https://claude.com/resources/articles/ai-ci-cd-on-call">how Claude Tag runs on-call for CI/CD at Anthropic</a>.</p>
+<p>The channel is the audit trail: request, diagnosis, human authorization and fix all stay where the incident was handled.</p>
+<h2 id="h-68">Closing thoughts</h2>
+<p>Models and harnesses have become more advanced, allowing organizations to not just transform how they produce code, but the entire software development lifecycle.</p>
+<p>This transformation keeps human judgement central to the process and considers the governance and regulation requirements of large enterprise organizations.</p>
+<p>This guide consolidated many of the real best practices our Applied AI team executes on a daily basis for our customers, and we hope you found it a practical and actionable resource.</p>
+<p>The loop keeps running. Human judgement stays above it.</p>
+<h3 id="h-69">Resources and acknowledgments</h3>
+<p>The documentation below is what a platform team needs to set those controls up, in roughly the order you would roll them out.</p>
+<p>Thanks to Jim Blackhurst, Will Steuk, and Jamal Arif for their contributions to this guide, which was inspired by and built on much of their previous work.</p>
+
+          <div class="note">这是抓取当天的英文原文快照，供对照；正式版本以<a href="https://claude.com/resources/articles/the-ai-native-sdlc-playbook" target="_blank" rel="noopener">claude.com 原文</a>为准。</div>
+        </article><aside class="toc-rail"><nav class="toc-list"><div class="toc-h">本文目录</div><a href="#h-1" class="">Code is no longer the bottleneck</a><a href="#h-2" class="">What is an AI-native SDLC?</a><a href="#h-3" class="lv3">The shifts across the six stages of an AI-native SDLC</a><a href="#h-4" class="">Plays</a><a href="#h-5" class="">Plan</a><a href="#h-6" class="lv3">Capture as intent.md</a><a href="#h-9" class="">Design</a><a href="#h-10" class="lv3">Requirements and design</a><a href="#h-14" class="">Build</a><a href="#h-15" class="lv3">Claude Code plan mode as the default starting point</a><a href="#h-19" class="lv3">Claude Code on auto mode</a><a href="#h-20" class="lv3">Legacy systems and the source of truth</a><a href="#h-21" class="lv3">The CLAUDE.md</a><a href="#h-25" class="lv3">Skills as institutional knowledge</a><a href="#h-29" class="lv3">Hooks as build-time guardrails</a><a href="#h-30" class="lv3">Parallel sessions and subagents</a><a href="#h-34" class="">Test</a><a href="#h-35" class="lv3">Give Claude a feedback loop</a><a href="#h-38" class="lv3">Continuous evals in CI</a><a href="#h-42" class="">Deploy</a><a href="#h-43" class="lv3">AI in the PR review loop</a><a href="#h-47" class="lv3">Hooks as approval gates</a><a href="#h-52" class="lv3">Managed settings for a regulated enterprise</a><a href="#h-53" class="lv3">CI/CD integration and deployment</a><a href="#h-57" class="">Maintain</a><a href="#h-58" class="lv3">Maintenance and closing the loop</a><a href="#h-59" class="lv3">Closing the loop</a><a href="#h-64" class="lv3">Recurring codebase scans</a><a href="#h-67" class="lv3">Claude on call with Claude Tag</a><a href="#h-68" class="">Closing thoughts</a><a href="#h-69" class="lv3">Resources and acknowledgments</a></nav></aside></div>
+  <footer>原文版权归 Anthropic PBC 所有 · 非官方中文整理 · <a href="https://github.com/yibie/claude-best-practices-zh">GitHub</a></footer>
+</main></div>
+<script src="/theme.js" defer></script>
+<script>
+(function(){
+  var root=document.documentElement;
+  // 字号
+  var FONTS=[15,16,17.5,19];
+  var fs=Number(localStorage.getItem('bp-font')||1)||1;
+  var applyFs=function(v){fs=Math.max(0,Math.min(FONTS.length-1,v));root.style.setProperty('--doc-font',FONTS[fs]+'px');localStorage.setItem('bp-font',String(fs));
+    document.querySelectorAll('.fontctl button').forEach(function(b){b.classList.toggle('on',Number(b.dataset.fs)===0?fs===1:false);});};
+  if(document.querySelector('.doc')) applyFs(fs);
+  document.querySelectorAll('.fontctl button').forEach(function(b){
+    b.addEventListener('click',function(){ var d=Number(b.dataset.fs); applyFs(d===0?1:fs+d); });
+  });
+  // 阅读进度
+  var bar=document.querySelector('#readbar i');
+  if(!bar) return;
+  var main=document.querySelector('main');
+  var scroller=null;
+  var nodes=[document.scrollingElement||document.documentElement];
+  var update=function(){
+    var el=document.scrollingElement||document.documentElement;
+    var max=el.scrollHeight-el.clientHeight;
+    var pct=max>0?Math.min(100,(el.scrollTop/max)*100):0;
+    var doc=document.querySelector('.doc');
+    if(doc){var r=doc.getBoundingClientRect();var top=r.top+el.scrollTop;var h=r.height;var seen=(el.scrollTop+el.clientHeight*0.5-top)/h;pct=Math.max(2,Math.min(100,seen*100));}
+    bar.style.width=pct.toFixed(1)+'%';
+  };
+  document.addEventListener('scroll',update,{passive:true});
+  window.addEventListener('resize',update);
+  update();
+})();
+</script>
+<script>
+const q=document.getElementById('q'),hits=document.getElementById('hits');
+let idx=null,loading=null,timer=null;
+const ensure=async()=>{if(idx)return idx;if(!loading)loading=fetch('/search.json').then(r=>r.json()).then(d=>{idx=d;return d;});return loading;};
+q.addEventListener('input',()=>{clearTimeout(timer);const k=q.value.trim().toLowerCase();
+  if(!k){hits.style.display='none';return;}
+  hits.style.display='block';hits.innerHTML='<a>搜索中…</a>';
+  timer=setTimeout(async()=>{const data=await ensure();
+    const out=data.map(d=>({d,s:d.t.toLowerCase().includes(k)?0:1})).filter(x=>x.s===0||x.d.x.toLowerCase().includes(k)).sort((a,b)=>a.s-b.s).slice(0,18).map(x=>x.d);
+    hits.innerHTML=out.length?out.map(d=>'<a href="'+d.u+'">'+d.t+'<span class="k">'+d.k+'</span></a>').join(''):'<a>没有匹配结果</a>';},120);});
+q.addEventListener('keydown',e=>{if(e.key==='Enter'){const a=hits.querySelector('a[href]');if(a)location.href=a.getAttribute('href');}});
+document.addEventListener('click',e=>{if(!e.target.closest('#hits')&&e.target!==q)hits.style.display='none';});
+</script>
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+const dark = document.documentElement.dataset.theme !== 'light';
+mermaid.initialize({ startOnLoad: true, theme: dark ? 'dark' : 'neutral' });
+document.addEventListener('themechange', () => location.reload());
+</script>
+</body></html>
